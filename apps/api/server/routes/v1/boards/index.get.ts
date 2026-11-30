@@ -1,5 +1,5 @@
 import { defineEventHandler, getQuery } from 'h3';
-import { initParseForBoards, requireAuth, getBoardsForUser } from '#root/server/utils/boardUtils';
+import { initParseForBoards, requireAuthOrKey, getBoardsForUser } from '#root/server/utils/boardUtils';
 
 defineRouteMeta({
   openAPI: {
@@ -24,7 +24,7 @@ defineRouteMeta({
 
 export default defineEventHandler(async (event) => {
   initParseForBoards();
-  const auth = await requireAuth(event);
+  const auth = await requireAuthOrKey(event);
   const query = getQuery(event);
   const limit = Math.min(parseInt(query.limit as string) || 200, 500);
   const includeArchived = query.includeArchived === 'true' || query.includeArchived === true;

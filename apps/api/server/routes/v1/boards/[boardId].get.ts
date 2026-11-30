@@ -1,6 +1,6 @@
 import { defineEventHandler, getRouterParam, getQuery } from 'h3';
 import {
-  initParseForBoards, requireAuth, getBoardAccessOrThrow, serializeBoardItems,
+  initParseForBoards, requireAuthOrKey, getBoardAccessOrThrow, serializeBoardItems,
   getBoardBookmarkEntries, countBoardBookmarks, sanitizeBoard,
 } from '#root/server/utils/boardUtils';
 
@@ -23,7 +23,7 @@ defineRouteMeta({
 
 export default defineEventHandler(async (event) => {
   initParseForBoards();
-  const auth = await requireAuth(event);
+  const auth = await requireAuthOrKey(event);
   const boardId = getRouterParam(event, 'boardId')!;
   const query = getQuery(event);
   const limit = Math.min(parseInt(query.limit as string) || 50, 500);

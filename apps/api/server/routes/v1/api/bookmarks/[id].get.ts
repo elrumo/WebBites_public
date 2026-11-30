@@ -21,5 +21,11 @@ export default defineEventHandler(async (event) => {
   query.notContainedIn('hiddenFrom', ['library', 'everywhere'])
   const row = await query.get(String(getRouterParam(event, 'id')), { useMasterKey: true }).catch(() => null)
   if (!row) throw createError({ statusCode: 404, statusMessage: 'Bookmark not found' })
-  return serializeBookmark(row)
+  // What the reader shows beside the screenshot: the extracted article, as the
+  // markup file when there is one and the flat text otherwise.
+  return {
+    ...serializeBookmark(row),
+    extractedFileUrl: row.get('siteBodyFile')?.url?.() ?? null,
+    extractedText: String(row.get('siteBody') ?? '').slice(0, 60_000) || null,
+  }
 })

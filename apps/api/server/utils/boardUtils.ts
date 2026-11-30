@@ -5,8 +5,9 @@
 
 import Parse from 'parse/node.js';
 import crypto from 'crypto';
-import { createError } from 'h3';
+import { createError, getHeader } from 'h3';
 import { validateParseToken } from './raycast-auth.js';
+import { requireUserId } from './requireUser';
 import {
   MAX_BOARD_DEPTH,
   type BoardMode,
@@ -50,6 +51,20 @@ export function initParseForBoards() {
  */
 export async function requireAuth(event: any): Promise<AuthUser> {
   return await validateParseToken(event) as AuthUser;
+}
+
+/**
+ * Like `requireAuth`, but also takes a WebBites API key (`wb_live_…`), for the
+ * read-only routes a device signed in with a key (the Kobo app) needs. It
+ * resolves the user the same way the other routes that accept both do.
+ * Anything that changes a board stays on `requireAuth`.
+ */
+export async function requireAuthOrKey(event: any): Promise<AuthUser> {
+  const token = getHeader(event, 'authorization')?.replace(/^Bearer\s+/i, '').trim();
+  if (!token || token.startsWith('r:')) return requireAuth(event);
+  const userId = await requireUserId(event);
+  const user = await new Parse.Query(Parse.User).get(userId, { useMasterKey: true });
+  return { userId, username: user.get('username'), email: user.get('email'), sessionToken: '', user };
 }
 
 // ─── ACL ─────────────────────────────────────────────────────────────────────
