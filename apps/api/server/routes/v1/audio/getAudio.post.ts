@@ -82,7 +82,7 @@ defineRouteMeta({
                                 endpoint: {
                                     type: 'string',
                                     description: 'URL endpoint for streaming audio with embedded token. When called, this endpoint will stream audio/mpeg content or return error responses.',
-                                    example: 'http://localhost:3003/v1/audio/streamAudio?token=eyJ3ZWJzaXRlSWQi...&text=Hello%20world&userId=user-456'
+                                    example: 'http://localhost:3003/v1/audio/streamAudio?token=<signed-token>&text=Hello%20world&userId=user-456'
                                 }
                             }
                         }
