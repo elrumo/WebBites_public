@@ -1,11 +1,12 @@
 import { captureException } from '#root/server/utils/sentry.js';
-import { defineEventHandler, readBody, createError, H3Event } from 'h3';
+import { defineHandler, readBody, HTTPError, H3Event } from 'nitro/h3';
 import Parse from 'parse/node.js';
 import { saveToSearchIndex as runSaveToSearchIndex } from '#root/server/utils/jobs/processJob.js';
 import { incrementPendingBookmarkCount } from '#root/server/utils/distributedBookmarkCounter';
 import { dispatchWebhooks } from '#root/server/utils/webhooks';
 import { serializeBookmark } from '#root/server/utils/publicApi';
 import { getRedisClient, ensureRedisConnected, isRedisAvailable } from '#root/server/utils/redis';
+import { defineRouteMeta } from 'nitro'
 
 /**
  * How long re-index writes for one row are batched. The enrichment stages
@@ -308,27 +309,27 @@ async function afterSaveWebsites(websiteId: string, userId: string, isNewWebsite
     }
 }
 
-export default defineEventHandler(async (event: H3Event) => {
+export default defineHandler(async (event: H3Event) => {
     try {
         const body: { websiteId?: string; userId?: string; isNewWebsite?: boolean; changedKeys?: string[] } = await readBody(event);
         const { websiteId, userId, isNewWebsite, changedKeys } = body;
 
         if (!websiteId) {
-            throw createError({
+            throw new HTTPError({
                 statusCode: 400,
                 statusMessage: 'websiteId is required'
             });
         }
 
         if (!userId) {
-            throw createError({
+            throw new HTTPError({
                 statusCode: 400,
                 statusMessage: 'userId is required'
             });
         }
 
         if (typeof isNewWebsite !== 'boolean') {
-            throw createError({
+            throw new HTTPError({
                 statusCode: 400,
                 statusMessage: 'isNewWebsite is required and must be a boolean'
             });
@@ -343,7 +344,7 @@ export default defineEventHandler(async (event: H3Event) => {
         console.error('[AFTER SAVE WEBSITES] Error in afterSaveWebsites:', error?.message || String(error));
         captureException(error);
 
-        throw createError({
+        throw new HTTPError({
             statusCode: (error as any).statusCode || 500,
             statusMessage: (error as any).statusMessage || 'Internal server error'
         });

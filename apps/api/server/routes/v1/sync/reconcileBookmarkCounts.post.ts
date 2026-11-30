@@ -6,8 +6,9 @@
  * caused by race conditions during bulk imports.
  */
 
-import { defineEventHandler, readBody } from 'h3';
+import { defineHandler, readBody } from 'nitro/h3';
 import Parse from 'parse/node.js';
+import { defineRouteMeta } from 'nitro'
 
 // Initialize Parse
 Parse.initialize(
@@ -172,7 +173,7 @@ defineRouteMeta({
   }
 });
 
-export default defineEventHandler(async (event): Promise<ReconcileResponse> => {
+export default defineHandler(async (event): Promise<ReconcileResponse> => {
   const body = await readBody(event) as ReconcileRequest;
   const userId = body.userId;
 

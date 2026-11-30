@@ -1,7 +1,7 @@
 import { MeiliSearch } from 'meilisearch';
 import { askJev } from '#root/server/utils/aiClients';
 import { jevOn, rerankRequest, rerankBy } from '#root/server/utils/jevJudgments';
-import { defineEventHandler, readBody, H3Event } from 'h3';
+import { defineHandler, readBody, H3Event } from 'nitro/h3';
 import { validateParseToken } from '../../../utils/raycast-auth';
 import Parse from 'parse/node.js';
 import { LRUCache } from 'lru-cache';
@@ -11,6 +11,10 @@ import { sanitizeMeilisearchFilters } from '#root/server/utils/meilisearchFilter
 import { performRegularSearch, performEmbeddingSearch } from '#root/server/utils/bookmarkSearch';
 import { searchEmbeddingsEnabled } from '#root/server/utils/searchEmbedding';
 import { createHash } from 'crypto';
+import { validateApiKeyFromEvent } from '../../../utils/api-keys'
+import { log } from '../../../utils/bookmarkLogger'
+import { defineRouteMeta } from 'nitro'
+import { HTTPError, getHeader } from 'nitro/h3'
 
 Parse.initialize(process.env.VITE_PARSE_ID as string, process.env.VITE_PARSE_JS_KEY as string, process.env.VITE_PARSE_MASTER_KEY as string);
 Parse.serverURL = process.env.VITE_PARSE_URL as string;
@@ -250,7 +254,7 @@ defineRouteMeta({
   }
 });
 
-export default defineEventHandler(async (event: H3Event) => {
+export default defineHandler(async (event: H3Event) => {
   try {
     let body: SearchBody | string = await readBody(event);
 
@@ -373,7 +377,7 @@ async function handleMeilisearch(body: SearchBody, userId: string) {
 
   // Validate required parameters
   if (body.query !== undefined && typeof body.query !== 'string') {
-    throw createError({
+    throw new HTTPError({
       statusCode: 400,
       statusMessage: 'Query parameter must be a string'
     });
@@ -417,14 +421,14 @@ async function handleMeilisearch(body: SearchBody, userId: string) {
 
   // Validate parameters
   if (effectiveLimit < 1 || effectiveLimit > 1000) {
-    throw createError({
+    throw new HTTPError({
       statusCode: 400,
       statusMessage: 'Limit/hitsPerPage must be between 1 and 1000'
     });
   }
 
   if (effectiveOffset < 0) {
-    throw createError({
+    throw new HTTPError({
       statusCode: 400,
       statusMessage: 'Offset/page must be non-negative'
     });
@@ -453,7 +457,7 @@ async function handleMeilisearch(body: SearchBody, userId: string) {
   if (useEmbeddings && query.trim() !== "") {
     // Perform embedding-based search
     if (!searchEmbeddingsEnabled()) {
-      throw createError({
+      throw new HTTPError({
         statusCode: 500,
         statusMessage: 'LiteLLM proxy not configured for embedding search'
       });

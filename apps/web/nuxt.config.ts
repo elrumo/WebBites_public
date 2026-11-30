@@ -274,6 +274,40 @@ export default defineNuxtConfig({
     },
   },
 
+  // ─── Images ─────────────────────────────────────────────────────────
+  // IPX resizes on the server with sharp and keeps no cache of its own. At its
+  // default `max-age=60` a CDN drops every variant after a minute and the next
+  // visitor waits while the server re-encodes it. 30 days, like the originals under /images.
+  image: {
+    ipx: { maxAge: 60 * 60 * 24 * 30 },
+  },
+
+  // Top level rather than under `nitro`: `nitro.routeRules` is deprecated since Nuxt 4.7.
+  routeRules: {
+    // The library is rendered per user and per bookmark: served from a cache
+    // (the browser's, a proxy's) it comes back with whatever bookmarks the
+    // page had when it was built, which is why the newest ones only showed
+    // up on a second reload. The client revalidates anyway; this stops the
+    // stale paint that preceded it.
+    '/app': {
+      headers: { 'cache-control': 'no-store, no-cache, must-revalidate' },
+    },
+    '/.well-known/apple-app-site-association': {
+      headers: { 'content-type': 'application/json' },
+    },
+    // The consent page an AI assistant sends you to. Never inside a frame
+    // (an invisible one over "Approve" is the classic clickjack), never
+    // cached, and the request id in its URL is not passed on as a referrer.
+    '/oauth/**': {
+      headers: {
+        'x-frame-options': 'DENY',
+        'content-security-policy': "frame-ancestors 'none'",
+        'cache-control': 'no-store',
+        'referrer-policy': 'no-referrer',
+      },
+    },
+  },
+
   // ─── Nitro ──────────────────────────────────────────────────────────
   nitro: {
     experimental: {
@@ -282,30 +316,6 @@ export default defineNuxtConfig({
     vercel: {
       functions: {
         maxDuration: 60,
-      },
-    },
-    routeRules: {
-      // The library is rendered per user and per bookmark: served from a cache
-      // (the browser's, a proxy's) it comes back with whatever bookmarks the
-      // page had when it was built, which is why the newest ones only showed
-      // up on a second reload. The client revalidates anyway; this stops the
-      // stale paint that preceded it.
-      '/app': {
-        headers: { 'cache-control': 'no-store, no-cache, must-revalidate' },
-      },
-      '/.well-known/apple-app-site-association': {
-        headers: { 'content-type': 'application/json' },
-      },
-      // The consent page an AI assistant sends you to. Never inside a frame
-      // (an invisible one over "Approve" is the classic clickjack), never
-      // cached, and the request id in its URL is not passed on as a referrer.
-      '/oauth/**': {
-        headers: {
-          'x-frame-options': 'DENY',
-          'content-security-policy': "frame-ancestors 'none'",
-          'cache-control': 'no-store',
-          'referrer-policy': 'no-referrer',
-        },
       },
     },
     // rollupConfig: {

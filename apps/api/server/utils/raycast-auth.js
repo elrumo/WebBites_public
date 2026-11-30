@@ -1,4 +1,4 @@
-import { createError, getHeader } from 'h3'
+import { HTTPError, getHeader } from 'nitro/h3'
 import { verifySession } from './sessionCache.js'
 
 export async function validateParseToken(event) {
@@ -8,7 +8,7 @@ export async function validateParseToken(event) {
   // console.log('allHeaders', allHeaders)
 
   if (!authHeader || !authHeader.startsWith('Bearer ')) {
-    throw createError({
+    throw new HTTPError({
       statusCode: 401,
       statusMessage: 'Missing or invalid authorization header'
     })
@@ -32,7 +32,7 @@ export async function validateParseToken(event) {
     }
   } catch (error) {
     console.error('[RaycastAuth] Parse session validation failed:', error.message)
-    throw createError({
+    throw new HTTPError({
       statusCode: 401,
       statusMessage: 'Invalid or expired session token'
     })

@@ -1,6 +1,8 @@
-import { setHeaders } from 'h3'
+import { setHeaders } from 'nitro/h3'
 import { validateParseToken } from '../../../utils/raycast-auth'
 import { createApiKey, pruneSessionKeys, SESSION_KEY_TTL_SECONDS } from '../../../utils/api-keys'
+import { defineRouteMeta } from 'nitro'
+import { HTTPError, defineHandler, getHeader, getRequestIP, readBody, setCookie } from 'nitro/h3'
 
 defineRouteMeta({
   openAPI: {
@@ -101,7 +103,7 @@ defineRouteMeta({
  * - All auth logic centralized in Nitro
  * - Frontend is stateless (just sends cookie)
  */
-export default defineEventHandler(async (event) => {
+export default defineHandler(async (event) => {
   const isDev = process.env.NODE_ENV === 'development'
   const requestId = Math.random().toString(36).substring(7)
   const clientIP = getRequestIP(event)
@@ -130,7 +132,7 @@ export default defineEventHandler(async (event) => {
       if (isDev) {
         console.error(`[AUTH:SESSION-LOGIN:${requestId}] ❌ Missing sessionToken in request body`)
       }
-      throw createError({
+      throw new HTTPError({
         statusCode: 400,
         message: 'sessionToken is required'
       })

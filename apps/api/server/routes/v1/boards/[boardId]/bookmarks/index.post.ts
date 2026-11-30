@@ -1,7 +1,8 @@
-import { defineEventHandler, readBody, getRouterParam, createError } from 'h3';
+import { defineHandler, readBody, getRouterParam, HTTPError } from 'nitro/h3';
 import {
   initParseForBoards, requireAuth, getBoardAccessOrThrow, addBookmarksToBoardForUser,
 } from '#root/server/utils/boardUtils';
+import { defineRouteMeta } from 'nitro'
 
 defineRouteMeta({
   openAPI: {
@@ -31,7 +32,7 @@ defineRouteMeta({
   },
 });
 
-export default defineEventHandler(async (event) => {
+export default defineHandler(async (event) => {
   initParseForBoards();
   const auth = await requireAuth(event);
   const boardId = getRouterParam(event, 'boardId')!;
@@ -39,7 +40,7 @@ export default defineEventHandler(async (event) => {
   const { websiteIds, source = 'manual' } = body;
 
   if (!websiteIds || !Array.isArray(websiteIds) || websiteIds.length === 0) {
-    throw createError({ statusCode: 400, statusMessage: 'websiteIds array is required' });
+    throw new HTTPError({ statusCode: 400, statusMessage: 'websiteIds array is required' });
   }
 
   const { board } = await getBoardAccessOrThrow(auth.user, boardId, 'editor');

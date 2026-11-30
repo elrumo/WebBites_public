@@ -1,6 +1,7 @@
-import { defineEventHandler } from 'h3'
+import { defineHandler } from 'nitro/h3'
 import { requireAdmin } from '#root/server/utils/requireAdmin'
 import { parseStatus } from '#root/server/utils/settings/parseControl'
+import { defineRouteMeta } from 'nitro'
 
 defineRouteMeta({
   openAPI: {
@@ -10,7 +11,7 @@ defineRouteMeta({
   },
 })
 
-export default defineEventHandler(async (event) => {
+export default defineHandler(async (event) => {
   await requireAdmin(event)
   return { api: { up: true, uptimeSeconds: Math.round(process.uptime()) }, parse: await parseStatus() }
 })

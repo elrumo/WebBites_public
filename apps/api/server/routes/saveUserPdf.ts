@@ -24,7 +24,7 @@
  *              to be optimistic.
  */
 
-import { defineEventHandler, getHeader, readBody, readMultipartFormData } from 'h3';
+import { defineHandler, getHeader, readBody, readMultipartFormData } from 'nitro/h3';
 import Parse from 'parse/node.js';
 import {
     compressBase64Image,
@@ -45,6 +45,7 @@ import {
 } from '#root/server/utils/pdfUrl';
 import { readPdfDocument, renderPdfCover, pdfDescription } from '#root/server/utils/pdfDocument';
 import { resolveActingUserId } from '#root/server/utils/requireUser';
+import { defineRouteMeta } from 'nitro'
 
 Parse.initialize(process.env.VITE_PARSE_ID, process.env.VITE_PARSE_JS_KEY, process.env.VITE_PARSE_MASTER_KEY);
 Parse.serverURL = process.env.VITE_PARSE_URL;
@@ -166,7 +167,7 @@ function parseTags(raw: string[] | undefined): string[] {
 /** Every part a picker or a FormData might use for the file itself. */
 const FILE_PART_NAMES = ['file', 'files', 'file[]', 'files[]', 'pdf', 'pdfs', 'document', 'upload'];
 
-export default defineEventHandler(async (event) => {
+export default defineHandler(async (event) => {
     try {
         const contentType = (getHeader(event, 'content-type') || '').toLowerCase();
 

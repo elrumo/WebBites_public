@@ -1,10 +1,11 @@
-import { defineEventHandler, readBody, createError } from 'h3';
+import { defineHandler, readBody, HTTPError } from 'nitro/h3';
 import { initParseForBoards, requireAuth } from '#root/server/utils/boardUtils';
 import {
   backupsRefusal, requireBackupConfig, saveBackupDestination, serializeBackupConfig,
 } from '#root/server/utils/backups';
 import { BACKUP_FREQUENCIES, nextRunAfter, type BackupFrequency } from '#root/server/utils/backupFormat';
 import { normalizeS3Secret, s3Label, testS3Destination } from '#root/server/utils/backupDestinations';
+import { defineRouteMeta } from 'nitro'
 
 defineRouteMeta({
   openAPI: {
@@ -39,7 +40,7 @@ defineRouteMeta({
   },
 });
 
-export default defineEventHandler(async (event) => {
+export default defineHandler(async (event) => {
   initParseForBoards();
   const auth = await requireAuth(event);
   const body = (await readBody(event).catch(() => ({}))) || {};
@@ -60,7 +61,7 @@ export default defineEventHandler(async (event) => {
 
   if (body.frequency !== undefined) {
     if (!BACKUP_FREQUENCIES.includes(body.frequency)) {
-      throw createError({ statusCode: 400, statusMessage: `frequency must be one of: ${BACKUP_FREQUENCIES.join(', ')}` });
+      throw new HTTPError({ statusCode: 400, statusMessage: `frequency must be one of: ${BACKUP_FREQUENCIES.join(', ')}` });
     }
     const frequency = body.frequency as BackupFrequency;
     // Reschedule from the last backup; a run in progress keeps its lease.
@@ -72,7 +73,7 @@ export default defineEventHandler(async (event) => {
 
   if (typeof body.enabled === 'boolean') {
     if (body.enabled && row.get('needsReconnect')) {
-      throw createError({ statusCode: 400, statusMessage: 'Reconnect your backup destination first' });
+      throw new HTTPError({ statusCode: 400, statusMessage: 'Reconnect your backup destination first' });
     }
     row.set('enabled', body.enabled);
   }

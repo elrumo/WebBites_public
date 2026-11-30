@@ -1,5 +1,5 @@
 import Parse from 'parse/node.js';
-import { createError, type H3Event } from 'h3';
+import { HTTPError, type H3Event } from 'nitro/h3';
 import { requireUserId } from './requireUser';
 import { initParseForBoards } from './boardUtils';
 
@@ -12,6 +12,6 @@ export async function requireAdmin(event: H3Event): Promise<{ userId: string; em
     const userId = await requireUserId(event);
     initParseForBoards();
     const user = await new Parse.Query(Parse.User).include('role').get(userId, { useMasterKey: true });
-    if (user.get('role')?.get('name') !== 'admin') throw createError({ statusCode: 403, statusMessage: 'Admins only' });
+    if (user.get('role')?.get('name') !== 'admin') throw new HTTPError({ statusCode: 403, statusMessage: 'Admins only' });
     return { userId, email: (user.get('email') as string) || '' };
 }

@@ -1,4 +1,6 @@
 import Parse from 'parse/node.js';
+import { defineRouteMeta } from 'nitro'
+import { defineHandler, readBody } from 'nitro/h3'
 
 defineRouteMeta({
   openAPI: {
@@ -52,7 +54,7 @@ defineRouteMeta({
   }
 });
 
-export default defineEventHandler(async (event) => {
+export default defineHandler(async (event) => {
   const startTime = Date.now();
 
   try {

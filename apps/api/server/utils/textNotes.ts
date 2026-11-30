@@ -1,5 +1,5 @@
 import Parse from 'parse/node.js'
-import { createError } from 'h3'
+import { HTTPError } from 'nitro/h3'
 import { getUserWithPlan, getBookmarkQuota } from './plans'
 import { initParseForBoards } from './boardUtils'
 
@@ -24,7 +24,7 @@ export async function createTextNote(input: CreateTextNoteInput): Promise<Parse.
   const { user, plan } = await getUserWithPlan(input.userId)
 
   if (getBookmarkQuota(user, plan).exceeded) {
-    throw createError({
+    throw new HTTPError({
       statusCode: 402,
       statusMessage: 'You have reached your bookmark limit. Upgrade your plan to save more.',
       data: { errorType: 'UsageError', quotaKind: 'bookmarks' },

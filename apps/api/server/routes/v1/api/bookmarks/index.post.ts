@@ -1,8 +1,9 @@
-import { defineEventHandler, readBody, createError } from 'h3'
+import { defineHandler, readBody, HTTPError } from 'nitro/h3'
 import { requireApiCaller, serializeBookmark } from '#root/server/utils/publicApi'
 import { SaveBookmark } from '#root/server/routes/v1/content/saveBookmark'
 import { enqueueEnrichment } from '#root/server/utils/jobs/processJob.js'
 import { isUrlAnImage } from '#root/server/utils/serverUtils.js'
+import { defineRouteMeta } from 'nitro'
 
 defineRouteMeta({
   openAPI: {
@@ -29,11 +30,11 @@ defineRouteMeta({
   },
 })
 
-export default defineEventHandler(async (event) => {
+export default defineHandler(async (event) => {
   const caller = await requireApiCaller(event)
   const body = (await readBody(event)) || {}
   const url = String(body.url || '').trim()
-  if (!url) throw createError({ statusCode: 400, statusMessage: 'url is required' })
+  if (!url) throw new HTTPError({ statusCode: 400, statusMessage: 'url is required' })
 
   const result: any = await new SaveBookmark().saveBookmark({
     userId: caller.userId,
@@ -45,7 +46,7 @@ export default defineEventHandler(async (event) => {
 
   if (!result || result.status === 'error') {
     const message = result?.error || 'Could not save bookmark'
-    throw createError({
+    throw new HTTPError({
       statusCode: /limit/i.test(message) ? 402 : 400,
       statusMessage: message,
       data: /limit/i.test(message) ? { errorType: 'UsageError', quotaKind: 'bookmarks' } : undefined,

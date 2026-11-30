@@ -1,5 +1,7 @@
 import { requireUserId } from '../../../utils/requireUser'
 import { listUserApiKeys } from '../../../utils/api-keys'
+import { defineRouteMeta } from 'nitro'
+import { HTTPError, defineHandler } from 'nitro/h3'
 
 defineRouteMeta({
   openAPI: {
@@ -44,11 +46,11 @@ defineRouteMeta({
   }
 })
 
-export default defineEventHandler(async (event) => {
+export default defineHandler(async (event) => {
   const userId = await requireUserId(event)
 
   if (!userId) {
-    throw createError({
+    throw new HTTPError({
       statusCode: 401,
       message: 'User ID not found in request context'
     })

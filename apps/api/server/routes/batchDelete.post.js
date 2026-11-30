@@ -3,6 +3,8 @@ import { countedByUser } from '#root/server/utils/bookmarkTrash';
 import { markDeletedInMeilisearch } from '#root/server/utils/meilisearchTrash';
 import { softDeleteBoardMembershipsForWebsites } from '#root/server/utils/boardUtils';
 import Parse from 'parse/node.js'
+import { defineRouteMeta } from 'nitro'
+import { HTTPError, defineHandler, readBody } from 'nitro/h3'
 
 
 Parse.initialize(import.meta.env.VITE_PARSE_ID, import.meta.env.VITE_PARSE_JS_KEY, import.meta.env.VITE_PARSE_MASTER_KEY);
@@ -82,7 +84,7 @@ defineRouteMeta({
   }
 });
 
-export default defineEventHandler(async (event) => {
+export default defineHandler(async (event) => {
     try {
         let body = await readBody(event)
         const {ids, userId, customId} = body;
@@ -95,7 +97,7 @@ export default defineEventHandler(async (event) => {
         return {success: true}
     } catch(error){
         console.error('[batchDelete] Error batchDelete: ', error);
-        throw createError({
+        throw new HTTPError({
             statusCode: 500,
             statusMessage: `[batchDelete] Error: ${error.message}`,
         })

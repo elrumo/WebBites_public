@@ -1,5 +1,5 @@
 import Parse from 'parse/node.js'
-import { createError } from 'h3'
+import { HTTPError } from 'nitro/h3'
 import { getUserWithPlan, getBookmarkQuota } from './plans'
 import { initParseForBoards } from './boardUtils'
 import { applyRecipe, normalizeRecipe, recipeText } from './recipe'
@@ -26,13 +26,13 @@ const cleanTags = (tags: unknown): string[] =>
 export async function saveRecipeBookmark(input: SaveRecipeInput): Promise<Parse.Object> {
   initParseForBoards()
   const recipe = normalizeRecipe(input.recipe, 'manual')
-  if (!recipe.title) throw createError({ statusCode: 400, statusMessage: 'A recipe needs a title' })
+  if (!recipe.title) throw new HTTPError({ statusCode: 400, statusMessage: 'A recipe needs a title' })
 
   if (input.id) {
     const row = await new Parse.Query('websites').get(input.id, { useMasterKey: true }).catch(() => null)
     // Someone else's row looks the same as one that is not there.
-    if (!row || row.get('user')?.id !== input.userId || row.get('isDeleted')) throw createError({ statusCode: 404, statusMessage: 'Recipe not found' })
-    if (row.get('type') !== 'recipe') throw createError({ statusCode: 400, statusMessage: 'That bookmark is not a recipe' })
+    if (!row || row.get('user')?.id !== input.userId || row.get('isDeleted')) throw new HTTPError({ statusCode: 404, statusMessage: 'Recipe not found' })
+    if (row.get('type') !== 'recipe') throw new HTTPError({ statusCode: 400, statusMessage: 'That bookmark is not a recipe' })
     // An edit keeps where the recipe came from.
     if (!recipe.sourceUrl) recipe.sourceUrl = row.get('recipe')?.sourceUrl || ''
     applyRecipe(row, recipe, { manual: true })
@@ -44,7 +44,7 @@ export async function saveRecipeBookmark(input: SaveRecipeInput): Promise<Parse.
 
   const { user, plan } = await getUserWithPlan(input.userId)
   if (getBookmarkQuota(user, plan).exceeded) {
-    throw createError({
+    throw new HTTPError({
       statusCode: 402,
       statusMessage: 'You have reached your bookmark limit. Upgrade your plan to save more.',
       data: { errorType: 'UsageError', quotaKind: 'bookmarks' },

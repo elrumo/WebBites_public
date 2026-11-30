@@ -1,4 +1,6 @@
 import { useParse } from '../../utils/serverUtils.js';
+import { defineRouteMeta } from 'nitro'
+import { defineHandler, readBody } from 'nitro/h3'
 
 defineRouteMeta({
     openAPI: {
@@ -74,7 +76,7 @@ defineRouteMeta({
   }
 })
 
-export default defineEventHandler(async (event) => {
+export default defineHandler(async (event) => {
     try {
       const body = await readBody(event);
       const { userId } = body;

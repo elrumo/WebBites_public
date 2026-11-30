@@ -1,9 +1,10 @@
 // server/api/v1/audio/getAudio.js
-import { defineEventHandler, readBody, setResponseStatus } from 'h3'
+import { defineHandler, readBody, setResponseStatus } from 'nitro/h3'
 import Parse from 'parse/node.js'
 import { validateApiKeyFromEvent } from '../../../utils/api-keys'
 import { buildAudioStreamEndpoint } from '../../../utils/audio-auth'
 import { getUserWithPlan, getAudioQuota } from '../../../utils/plans'
+import { defineRouteMeta } from 'nitro'
 
 Parse.initialize(
   process.env.VITE_PARSE_ID as string,
@@ -303,7 +304,7 @@ async function ownsWebsite(userId: string, websiteId: string): Promise<boolean> 
   }
 }
 
-export default defineEventHandler(async (event) => {
+export default defineHandler(async (event) => {
   try {
     let body: Partial<GetAudioRequestBody> = await readBody(event)
 

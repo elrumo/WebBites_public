@@ -4554,7 +4554,11 @@ kbd{
 }
 
 /* .tiptap { */
-.tiptap-checkbox {
+/* To-dos in the note editor. These were scoped to `.tiptap-checkbox`, a class
+   nothing in the app sets, so a task list rendered as a bulleted list with the
+   checkbox and its text on separate lines. */
+.tiptap-checkbox,
+.ProseMirror {
   /* Task list specific styles */
   ul[data-type='taskList'] {
     @apply list-none ml-0 p-0;

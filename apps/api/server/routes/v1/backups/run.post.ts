@@ -1,8 +1,9 @@
-import { defineEventHandler, createError } from 'h3';
+import { defineHandler, HTTPError } from 'nitro/h3';
 import { initParseForBoards, requireAuth } from '#root/server/utils/boardUtils';
 import {
   backupsRefusal, requireBackupConfig, serializeBackupConfig, startBackupRuns,
 } from '#root/server/utils/backups';
+import { defineRouteMeta } from 'nitro'
 
 defineRouteMeta({
   openAPI: {
@@ -13,15 +14,15 @@ defineRouteMeta({
   },
 });
 
-export default defineEventHandler(async (event) => {
+export default defineHandler(async (event) => {
   initParseForBoards();
   const auth = await requireAuth(event);
   const refusal = await backupsRefusal(event, auth.userId);
   if (refusal) return refusal;
 
   const row = await requireBackupConfig(auth.userId);
-  if (row.get('enabled') !== true) throw createError({ statusCode: 400, statusMessage: 'Turn backups on first' });
-  if (row.get('run') && !row.get('lastError')) throw createError({ statusCode: 409, statusMessage: 'A backup is already running' });
+  if (row.get('enabled') !== true) throw new HTTPError({ statusCode: 400, statusMessage: 'Turn backups on first' });
+  if (row.get('run') && !row.get('lastError')) throw new HTTPError({ statusCode: 409, statusMessage: 'A backup is already running' });
 
   await startBackupRuns([row]);
   return { success: true, backup: serializeBackupConfig(row) };

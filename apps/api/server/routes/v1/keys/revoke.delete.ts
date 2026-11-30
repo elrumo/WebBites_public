@@ -1,5 +1,7 @@
 import { requireUserId } from '../../../utils/requireUser'
 import { revokeUserApiKey } from '../../../utils/api-keys'
+import { defineRouteMeta } from 'nitro'
+import { HTTPError, defineHandler, readBody } from 'nitro/h3'
 defineRouteMeta({
   openAPI: {
     tags: ['API Keys'],
@@ -47,11 +49,11 @@ defineRouteMeta({
   }
 })
 
-export default defineEventHandler(async (event) => {
+export default defineHandler(async (event) => {
   const userId = await requireUserId(event)
 
   if (!userId) {
-    throw createError({
+    throw new HTTPError({
       statusCode: 401,
       message: 'User ID not found in request context'
     })
@@ -61,7 +63,7 @@ export default defineEventHandler(async (event) => {
   const keyToRevoke = body?.key
 
   if (!keyToRevoke) {
-    throw createError({
+    throw new HTTPError({
       statusCode: 400,
       message: 'API key is required'
     })
@@ -72,7 +74,7 @@ export default defineEventHandler(async (event) => {
   const revoked = await revokeUserApiKey(userId, String(keyToRevoke))
 
   if (!revoked) {
-    throw createError({
+    throw new HTTPError({
       statusCode: 404,
       message: 'API key not found'
     })

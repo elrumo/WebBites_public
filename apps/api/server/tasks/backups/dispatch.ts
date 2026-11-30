@@ -11,6 +11,7 @@
 
 import { withRedisLock, saveRssTaskExecution } from '#root/server/utils/rssUtils';
 import { findDueBackups, startBackupRuns } from '#root/server/utils/backups';
+import { defineTask } from 'nitro/task'
 
 const LOCK_TTL_SECONDS = 50 * 60;
 const LOCK_KEY = 'backups:dispatch:lock';

@@ -1,5 +1,5 @@
 import Parse from 'parse/node.js'
-import { defineEventHandler, readBody } from 'h3'
+import { defineHandler, readBody } from 'nitro/h3'
 import { htmlSourceManager } from '#root/server/utils/htmlSourceManager.js'
 import { removeHtmlTags, numTokensFromString, askGpt, getSiteById } from '#root/server/utils/serverUtils.js'
 import { log } from '#root/server/utils/bookmarkLogger'
@@ -22,7 +22,7 @@ interface RequestBody {
   fromCache?: boolean
 }
 
-export default defineEventHandler(async (event): Promise<void> => {
+export default defineHandler(async (event): Promise<void> => {
   const startTime = performance.now();
   const requestId = `${Date.now()}.${Math.random()}`;
 

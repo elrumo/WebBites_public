@@ -55,7 +55,7 @@ check('the unlimited plan is one shared in-memory object', plan === getUnlimited
 check('it is not saved anywhere', plan.id === undefined);
 check('its id is the self-hosted plan id', plan.get('planId') === UNLIMITED_PLAN_ID);
 
-check('limits are null (unlimited)', JSON.stringify(getPlanLimits(plan)) === '{"bookmarks":null,"audioGenerations":null}');
+check('limits are null (unlimited)', JSON.stringify(getPlanLimits(plan)) === '{"bookmarks":null,"audioGenerations":null,"aiRequests":null}');
 check('limits are unlimited even with no plan at all', getPlanLimits(null).bookmarks === null);
 check('limits ignore a stale free plan row', getPlanLimits(Object.assign(new (Parse.Object.extend('plans'))(), {}).set('bookmarkCountLimit', 100) as any).bookmarks === null);
 

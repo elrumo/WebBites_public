@@ -164,5 +164,5 @@ async function save(next) {
 
 <style scoped>
 .recipe-fact + .recipe-fact { border-left: 1px solid rgb(0 0 0 / 0.08); }
-:global(.dark) .recipe-fact + .recipe-fact { border-left-color: rgb(255 255 255 / 0.12); }
+.dark .recipe-fact + .recipe-fact { border-left-color: rgb(255 255 255 / 0.12); }
 </style>

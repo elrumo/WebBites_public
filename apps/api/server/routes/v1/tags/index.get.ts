@@ -1,6 +1,7 @@
-import { defineEventHandler, getQuery } from 'h3';
+import { defineHandler, getQuery } from 'nitro/h3';
 import { requireAuth } from '#root/server/utils/boardUtils';
 import { listUserTags } from '#root/server/utils/tagList';
+import { defineRouteMeta } from 'nitro'
 
 defineRouteMeta({
   openAPI: {
@@ -20,7 +21,7 @@ defineRouteMeta({
   },
 });
 
-export default defineEventHandler(async (event) => {
+export default defineHandler(async (event) => {
   const auth = await requireAuth(event);
   const query = getQuery(event);
   const q = String(query.q ?? '').trim();

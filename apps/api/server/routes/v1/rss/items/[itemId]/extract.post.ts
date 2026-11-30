@@ -1,4 +1,4 @@
-import { defineEventHandler, getRouterParam, createError, setResponseStatus } from 'h3';
+import { defineHandler, getRouterParam, HTTPError, setResponseStatus } from 'nitro/h3';
 import {
     initParseForRss,
     requireRssUserId,
@@ -8,6 +8,7 @@ import {
     usageErrorBody,
 } from '#root/server/utils/rssUtils';
 import { extractItemContent } from '#root/server/utils/rssService';
+import { defineRouteMeta } from 'nitro'
 
 defineRouteMeta({
     openAPI: {
@@ -27,12 +28,12 @@ defineRouteMeta({
     },
 });
 
-export default defineEventHandler(async (event) => {
+export default defineHandler(async (event) => {
     initParseForRss();
     const userId = await requireRssUserId(event);
 
     const itemId = getRouterParam(event, 'itemId');
-    if (!itemId) throw createError({ statusCode: 400, statusMessage: 'itemId is required' });
+    if (!itemId) throw new HTTPError({ statusCode: 400, statusMessage: 'itemId is required' });
 
     const item = await getItemOrThrow(itemId);
     await getSubscriptionForItem(userId, item);

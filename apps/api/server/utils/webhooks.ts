@@ -1,6 +1,6 @@
 import { createHmac, randomBytes, randomUUID } from 'crypto'
 import Parse from 'parse/node.js'
-import { createError } from 'h3'
+import { HTTPError } from 'nitro/h3'
 import { initParseForBoards, makeOwnerAcl } from './boardUtils'
 import { assertPublicHttpsUrl } from './automationRules'
 import { safeFetch } from './safeUrl'
@@ -56,15 +56,15 @@ export async function createWebhook(userId: string, input: { url?: string; event
   try {
     target = assertPublicHttpsUrl(input.url)
   } catch (error: any) {
-    throw createError({ statusCode: 400, statusMessage: error.message })
+    throw new HTTPError({ statusCode: 400, statusMessage: error.message })
   }
   const events = (input.events?.length ? input.events : [...WEBHOOK_EVENTS]).filter((e): e is WebhookEvent =>
     (WEBHOOK_EVENTS as readonly string[]).includes(e)
   )
-  if (!events.length) throw createError({ statusCode: 400, statusMessage: `events must be one of ${WEBHOOK_EVENTS.join(', ')}` })
+  if (!events.length) throw new HTTPError({ statusCode: 400, statusMessage: `events must be one of ${WEBHOOK_EVENTS.join(', ')}` })
 
   if ((await listWebhooks(userId)).length >= MAX_PER_USER) {
-    throw createError({ statusCode: 400, statusMessage: `At most ${MAX_PER_USER} webhooks per account` })
+    throw new HTTPError({ statusCode: 400, statusMessage: `At most ${MAX_PER_USER} webhooks per account` })
   }
 
   const row = new Parse.Object(WEBHOOKS_CLASS)
@@ -84,7 +84,7 @@ export async function getWebhook(userId: string, id: string) {
   const query = new Parse.Query(WEBHOOKS_CLASS)
   query.equalTo('user', userPointer(userId))
   const row = await query.get(id, { useMasterKey: true }).catch(() => null)
-  if (!row) throw createError({ statusCode: 404, statusMessage: 'Webhook not found' })
+  if (!row) throw new HTTPError({ statusCode: 404, statusMessage: 'Webhook not found' })
   return row
 }
 

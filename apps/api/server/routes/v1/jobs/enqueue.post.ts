@@ -1,5 +1,6 @@
-import { defineEventHandler, readBody, createError } from 'h3';
+import { defineHandler, readBody, HTTPError } from 'nitro/h3';
 import { enqueueJob } from '#root/server/utils/jobs/index';
+import { defineRouteMeta } from 'nitro'
 
 defineRouteMeta({
   openAPI: {
@@ -28,24 +29,24 @@ defineRouteMeta({
 // A batch is one request; keep it bounded.
 const MAX_BATCH = 100;
 
-export default defineEventHandler(async (event) => {
+export default defineHandler(async (event) => {
   const { message, isBatch = false, queueName = null } = (await readBody(event)) ?? {};
 
   if (message === undefined || message === null || typeof message !== 'object') {
-    throw createError({ statusCode: 400, statusMessage: '`message` must be an object or, with isBatch, an array of objects' });
+    throw new HTTPError({ statusCode: 400, statusMessage: '`message` must be an object or, with isBatch, an array of objects' });
   }
   if (isBatch) {
     if (!Array.isArray(message) || message.length === 0) {
-      throw createError({ statusCode: 400, statusMessage: 'isBatch needs a non-empty array' });
+      throw new HTTPError({ statusCode: 400, statusMessage: 'isBatch needs a non-empty array' });
     }
     if (message.length > MAX_BATCH) {
-      throw createError({ statusCode: 400, statusMessage: `A batch is limited to ${MAX_BATCH} messages` });
+      throw new HTTPError({ statusCode: 400, statusMessage: `A batch is limited to ${MAX_BATCH} messages` });
     }
   } else if (Array.isArray(message)) {
-    throw createError({ statusCode: 400, statusMessage: 'An array needs isBatch: true' });
+    throw new HTTPError({ statusCode: 400, statusMessage: 'An array needs isBatch: true' });
   }
   if (queueName !== null && (typeof queueName !== 'string' || queueName.length > 100)) {
-    throw createError({ statusCode: 400, statusMessage: '`queueName` must be a short string' });
+    throw new HTTPError({ statusCode: 400, statusMessage: '`queueName` must be a short string' });
   }
 
   const result = await enqueueJob(message, { isBatch: Boolean(isBatch), queueName });

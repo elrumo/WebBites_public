@@ -1,5 +1,8 @@
 import Parse from 'parse/node.js'
 import { validateImportAccess, calculateQuotaInfo, isUnlimitedAccess, generateAccessReason } from '../utils/serverUtils.js'
+import { errorLog, log } from '../utils/bookmarkLogger'
+import { defineRouteMeta } from 'nitro'
+import { defineHandler, readBody } from 'nitro/h3'
 
 Parse.initialize(import.meta.env.VITE_PARSE_ID, import.meta.env.VITE_PARSE_JS_KEY, import.meta.env.VITE_PARSE_MASTER_KEY);
 Parse.serverURL = import.meta.env.VITE_PARSE_URL;
@@ -173,7 +176,7 @@ defineRouteMeta({
   }
 });
 
-export default defineEventHandler(async (event) => {
+export default defineHandler(async (event) => {
     const body = await readBody(event)
     const userId = body?.userId
 

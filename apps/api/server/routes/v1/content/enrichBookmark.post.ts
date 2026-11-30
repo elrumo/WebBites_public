@@ -18,12 +18,13 @@
  * from one enriched inline.
  */
 
-import { defineEventHandler, readBody, createError } from 'h3';
+import { defineHandler, readBody, HTTPError } from 'nitro/h3';
 import Parse from 'parse/node.js';
 import { requireUserId } from '#root/server/utils/requireUser';
 import { sanitizeDeviceEnrichment, applyDeviceEnrichment, rehostCarousel } from '#root/server/routes/v1/content/saveBookmark';
 import type { BookmarkImage } from '#root/server/utils/bookmarkImages';
 import { captureException } from '#root/server/utils/sentry.js';
+import { defineRouteMeta } from 'nitro'
 
 Parse.initialize(
   process.env.VITE_PARSE_ID as string,
@@ -75,19 +76,19 @@ defineRouteMeta({
   }
 });
 
-export default defineEventHandler(async (event) => {
+export default defineHandler(async (event) => {
   const userId = await requireUserId(event);
   const body = await readBody(event);
 
   const customId = typeof body?.customId === 'string' ? body.customId.trim() : '';
   const objectId = typeof body?.objectId === 'string' ? body.objectId.trim() : '';
   if (!customId && !objectId) {
-    throw createError({ statusCode: 400, statusMessage: 'customId or objectId is required' });
+    throw new HTTPError({ statusCode: 400, statusMessage: 'customId or objectId is required' });
   }
 
   const enrichment = sanitizeDeviceEnrichment(body?.deviceEnrichment);
   if (!enrichment) {
-    throw createError({ statusCode: 422, statusMessage: 'deviceEnrichment was empty or malformed' });
+    throw new HTTPError({ statusCode: 422, statusMessage: 'deviceEnrichment was empty or malformed' });
   }
 
   try {
@@ -102,7 +103,7 @@ export default defineEventHandler(async (event) => {
 
     const website = await query.first({ useMasterKey: true });
     if (!website) {
-      throw createError({ statusCode: 404, statusMessage: 'Bookmark not found' });
+      throw new HTTPError({ statusCode: 404, statusMessage: 'Bookmark not found' });
     }
 
     applyDeviceEnrichment(website, enrichment);
@@ -132,6 +133,6 @@ export default defineEventHandler(async (event) => {
     if (error?.statusCode) throw error;
     console.error('[enrichBookmark] Error:', error);
     captureException(error);
-    throw createError({ statusCode: 500, statusMessage: 'Failed to apply enrichment' });
+    throw new HTTPError({ statusCode: 500, statusMessage: 'Failed to apply enrichment' });
   }
 });

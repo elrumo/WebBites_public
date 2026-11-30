@@ -1,6 +1,7 @@
-import { defineEventHandler, getQuery } from 'h3'
+import { defineHandler, getQuery } from 'nitro/h3'
 import Parse from 'parse/node.js'
 import { requireApiCaller, serializeBookmark } from '#root/server/utils/publicApi'
+import { defineRouteMeta } from 'nitro'
 
 defineRouteMeta({
   openAPI: {
@@ -18,7 +19,7 @@ defineRouteMeta({
   },
 })
 
-export default defineEventHandler(async (event) => {
+export default defineHandler(async (event) => {
   const caller = await requireApiCaller(event)
   const { limit, before, tag, type, q } = getQuery(event)
   const pageSize = Math.min(Math.max(Number(limit) || 50, 1), 100)

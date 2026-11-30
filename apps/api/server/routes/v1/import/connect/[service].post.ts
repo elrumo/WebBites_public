@@ -1,4 +1,4 @@
-import { defineEventHandler, getRouterParam, readBody, createError } from 'h3'
+import { defineHandler, getRouterParam, readBody, HTTPError } from 'nitro/h3'
 import { randomBytes } from 'crypto'
 import { requireUserId } from '#root/server/utils/requireUser'
 import {
@@ -10,6 +10,7 @@ import {
   rememberOAuthState,
   takeConnectorToken,
 } from '#root/server/utils/importConnectors'
+import { defineRouteMeta } from 'nitro'
 
 defineRouteMeta({
   openAPI: {
@@ -31,7 +32,7 @@ defineRouteMeta({
   },
 })
 
-export default defineEventHandler(async (event) => {
+export default defineHandler(async (event) => {
   const userId = await requireUserId(event)
   const service = connector(String(getRouterParam(event, 'service')))
   const body = (await readBody(event).catch(() => ({}))) || {}
@@ -45,7 +46,7 @@ export default defineEventHandler(async (event) => {
   }
 
   const token = String(body.token || '').trim()
-  if (!token) throw createError({ statusCode: 400, statusMessage: `${service.name} needs a token` })
+  if (!token) throw new HTTPError({ statusCode: 400, statusMessage: `${service.name} needs a token` })
   const bookmarks = service.id === 'pinboard' ? await fetchPinboard(token) : await fetchReadwise(token)
   return { service: service.id, bookmarks }
 })

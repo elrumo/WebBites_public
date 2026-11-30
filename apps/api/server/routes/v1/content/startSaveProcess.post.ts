@@ -1,7 +1,8 @@
-import { defineEventHandler, readBody, createError } from 'h3'
+import { defineHandler, readBody, HTTPError } from 'nitro/h3'
 import Parse from 'parse/node.js'
 import { requireRaycastAuth } from '../../../utils/raycast-auth.js'
 import { sendToQstash, getPartitionedQueue } from '../../../utils/serverUtils.js'
+import { defineRouteMeta } from 'nitro'
 
 Parse.initialize(
   process.env.VITE_PARSE_ID as string,
@@ -175,7 +176,7 @@ interface StartSaveBody {
   textNote?: string
 }
 
-export default defineEventHandler(async (event) => {
+export default defineHandler(async (event) => {
   try {
     const raycastUser = await requireRaycastAuth(event)
     const body = (await readBody(event)) as StartSaveBody
@@ -193,7 +194,7 @@ export default defineEventHandler(async (event) => {
     const isTextNote = textNote && !url
     
     if (!isTextNote && !url) {
-      throw createError({
+      throw new HTTPError({
         statusCode: 400,
         statusMessage: 'URL is required for bookmarks'
       })
@@ -223,7 +224,7 @@ export default defineEventHandler(async (event) => {
         }
       } catch (error) {
         console.error('Error saving text note:', error)
-        throw createError({
+        throw new HTTPError({
           statusCode: 500,
           statusMessage: 'Failed to save text note'
         })
@@ -296,7 +297,7 @@ export default defineEventHandler(async (event) => {
       throw error
     }
     
-    throw createError({
+    throw new HTTPError({
       statusCode: 500,
       statusMessage: 'Failed to queue bookmark for processing'
     })

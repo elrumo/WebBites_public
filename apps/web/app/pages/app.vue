@@ -48,6 +48,7 @@
 
 <script setup>
 import { ref, onBeforeMount, onMounted, onBeforeUnmount, computed, watch } from 'vue'
+import { useNoteLinks } from '~/composables/useNoteLinks'
 import Parse from 'parse'
 import { storeToRefs } from 'pinia'
 import { useStore } from '~/stores/myStore'
@@ -95,6 +96,7 @@ const {
 const runtimeConfig = useRuntimeConfig()
 const ssrSessionToken = useCookie('parse.session')
 const ssrApiKey = useCookie('wb_api_key')
+const requestHadApiKey = useState('auth:hasApiKey', () => false)
 const getParse = () => (import.meta.client && window.Parse ? window.Parse : Parse)
 
 // Sidebar scope ↔ URL query (?feed / ?board / ?type / ?private). Registering it
@@ -122,21 +124,20 @@ const mapBoardMembershipItems = (items) => (items || [])
 // client paints the reader/board/type grid directly instead of swapping into it.
 const route = useRoute()
 const { data: ssrData } = await useAsyncData('app-ssr', async () => {
-  let config = null
   let bookmarks = null
   let board = null
   let rss = null
   let privatePrompt = false
   const scope = parseScopeQuery(route.query)
 
-  try {
-    const configRes = await $fetch('/api/getParseConfig', { method: 'POST' })
-    if (!configRes.error && configRes.attributes) {
-      config = configRes.attributes
-    }
-  } catch (error) {
-    console.error("[APP] Error fetching config:", error)
-  }
+  // Config does not depend on the content below, so it is fetched alongside it
+  // rather than before it: one round trip less in front of the first byte.
+  const configPromise = $fetch('/api/getParseConfig', { method: 'POST' })
+    .then(configRes => (!configRes.error && configRes.attributes) ? configRes.attributes : null)
+    .catch((error) => {
+      console.error("[APP] Error fetching config:", error)
+      return null
+    })
 
   // Server-side only: fetch content directly from backend
   if (import.meta.server) {
@@ -283,6 +284,7 @@ const { data: ssrData } = await useAsyncData('app-ssr', async () => {
     }
   }
 
+  const config = await configPromise
   return { config, bookmarks, board, rss, privatePrompt, scope }
 })
 
@@ -461,14 +463,16 @@ onMounted(async () => {
 
   fetchCurrentUser()
 
-  // Ensure API key is generated immediately on app load
-  // This prevents the middleware warning and ensures the wb_api_key cookie is set
+  // Make sure the wb_api_key cookie exists and still works. Without one the
+  // data calls below need it minted first. With one (every visit but the first
+  // after signing in) checking it costs a backend round trip that nothing has
+  // to wait for: the /api/v1 proxy retries with the Parse session if the key
+  // turns out to be dead, and this call replaces it.
   const { ensureApiKey } = useAuth()
-  try {
-    await ensureApiKey()
-  } catch (error) {
+  const apiKeyReady = ensureApiKey().catch((error) => {
     console.error('[APP] Error generating API key:', error)
-  }
+  })
+  if (!requestHadApiKey.value) await apiKeyReady
 
   // Apply the URL scope before the init batch. A server-prefetched scope is
   // already in the store (this is a no-op then); a client-side navigation or a
@@ -502,9 +506,10 @@ onMounted(async () => {
 
   try {
     const params = Object.fromEntries(new URLSearchParams(window.location.search))
+    // A bookmark's own URL (`/app?bookmarkId=…`), which is also what a linked
+    // note points at, opens it — the same way following the link in-app does.
     if(params.bookmarkId){
-      await fetchSingleWebsite(params.bookmarkId);
-      showWebsiteModal.value = true
+      await useNoteLinks().openNote(params.bookmarkId)
     }
   } catch (error) {
     console.error('error in onMounted: ', error)

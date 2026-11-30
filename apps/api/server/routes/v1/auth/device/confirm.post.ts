@@ -8,11 +8,12 @@
  * holder can already create keys through `/v1/keys/create`.
  */
 
-import { createError, defineEventHandler, readBody } from 'h3';
+import { HTTPError, defineHandler, readBody } from 'nitro/h3';
 import { ensureRedisConnected, getRedisClient } from '#root/server/utils/redis';
 import { requireUserId } from '#root/server/utils/requireUser';
 import { cleanupOldApiKeys, createApiKey, revokeApiKey } from '#root/server/utils/api-keys';
 import { deviceKey, normalizeUserCode, userCodeKey, type DeviceAuthRequest } from '#root/server/utils/deviceAuthRules';
+import { defineRouteMeta } from 'nitro'
 
 /** Same cap `generate-api-key` keeps; the oldest key makes room. */
 const MAX_KEYS_PER_USER = 10;
@@ -45,11 +46,11 @@ defineRouteMeta({
     },
 });
 
-export default defineEventHandler(async (event) => {
+export default defineHandler(async (event) => {
     const userId = await requireUserId(event);
     const body = (await readBody(event).catch(() => ({}))) || {};
     const userCode = normalizeUserCode(body.userCode);
-    if (!userCode) throw createError({ statusCode: 400, statusMessage: 'INVALID_CODE' });
+    if (!userCode) throw new HTTPError({ statusCode: 400, statusMessage: 'INVALID_CODE' });
 
     const redis = getRedisClient();
     await ensureRedisConnected();
@@ -57,7 +58,7 @@ export default defineEventHandler(async (event) => {
     // a guess at it, finds nothing.
     const deviceCode = await redis.getDel(userCodeKey(userCode));
     const raw = deviceCode ? await redis.get(deviceKey(deviceCode)) : null;
-    if (!deviceCode || !raw) throw createError({ statusCode: 410, statusMessage: 'EXPIRED_CODE' });
+    if (!deviceCode || !raw) throw new HTTPError({ statusCode: 410, statusMessage: 'EXPIRED_CODE' });
 
     const request = JSON.parse(raw) as DeviceAuthRequest;
     const approved = body.approve === true;
@@ -69,7 +70,7 @@ export default defineEventHandler(async (event) => {
     // XX: if the request expired meanwhile, don't recreate it without a TTL.
     if (!(await redis.set(deviceKey(deviceCode), JSON.stringify(request), { expiration: 'KEEPTTL', condition: 'XX' }))) {
         if (request.apiKey) await revokeApiKey(request.apiKey);
-        throw createError({ statusCode: 410, statusMessage: 'EXPIRED_CODE' });
+        throw new HTTPError({ statusCode: 410, statusMessage: 'EXPIRED_CODE' });
     }
 
     return { success: true, approved, clientName: request.clientName };

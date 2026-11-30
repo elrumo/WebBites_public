@@ -1,5 +1,6 @@
 import { validateParseToken } from '#root/server/utils/raycast-auth.js'
-import { defineEventHandler, getRequestURL, readBody, createError } from 'h3'
+import { defineHandler, getRequestURL, readBody, HTTPError } from 'nitro/h3'
+import { defineRouteMeta } from 'nitro'
 
 defineRouteMeta({
   openAPI: {
@@ -77,7 +78,7 @@ defineRouteMeta({
   }
 })
 
-export default defineEventHandler(async (event) => {
+export default defineHandler(async (event) => {
     // Read request body
     // const body = await readBody(event)
 

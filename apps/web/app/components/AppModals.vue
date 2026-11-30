@@ -18,7 +18,10 @@
     <LazyOnboardingWizard/>
     <LazyQuestionnaireModal/>
     <LazyNewBookmark :isQuickSave="true"/>
-    <LazyWebsiteModal/>
+    <!-- Not server-rendered: the bookmark view (interactjs, gsap, the media and
+         reader views) would otherwise be preloaded ahead of the library on
+         every /app load. It mounts right after hydration instead. -->
+    <LazyWebsiteModal v-if="websiteModalMounted"/>
 
     <UModal
       v-model:open="showCommandBar"
@@ -59,6 +62,7 @@ const {
   showTrashModal,
   showTagManagerModal,
   showPrivateUnlockModal,
+  showWebsiteModal,
 } = storeToRefs(store)
 
 // Lazy load modals for better initial page load performance
@@ -96,6 +100,7 @@ const feedSettingsModalOpened = ref(false)
 const trashModalOpened = ref(false)
 const tagManagerModalOpened = ref(false)
 const privateUnlockModalOpened = ref(false)
+const websiteModalMounted = ref(false)
 
 
 // Watch store state to mark modals as opened
@@ -112,10 +117,12 @@ watch(showFeedSettingsModal, (val) => { if (val) feedSettingsModalOpened.value =
 watch(showTrashModal, (val) => { if (val) trashModalOpened.value = true })
 watch(showTagManagerModal, (val) => { if (val) tagManagerModalOpened.value = true })
 watch(showPrivateUnlockModal, (val) => { if (val) privateUnlockModalOpened.value = true })
+watch(showWebsiteModal, (val) => { if (val) websiteModalMounted.value = true })
 
 // Back from an OAuth round trip. The modals that read these params are lazy
 // and would not mount until something else opened them, so open them here.
 onMounted(() => {
+  websiteModalMounted.value = true
   const params = new URLSearchParams(window.location.search)
   if (params.has('importConnect')) showImportBookmarksModal.value = true
   if (params.has('backupConnect')) showSettingsModal.value = true

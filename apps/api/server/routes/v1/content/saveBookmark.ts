@@ -1,5 +1,5 @@
 import { captureException } from '#root/server/utils/sentry.js';
-import { defineEventHandler, readBody, createError } from 'h3';
+import { defineHandler, readBody, HTTPError } from 'nitro/h3';
 import Parse from 'parse/node.js'
 import { Meilisearch } from 'meilisearch';
 
@@ -37,6 +37,8 @@ import { enrichmentContext, immediateMessages } from '#root/server/utils/enrichm
 import { detectPdfUrl, looksLikePdfUrl, pdfTargetUrl } from '#root/server/utils/pdfUrl';
 import { resolveMediaBookmark, resolveMediaBookmarks, pool } from '#root/server/utils/mediaUrl';
 import { getRedisClient, ensureRedisConnected } from '#root/server/utils/redis';
+import { createFileName, saveBookmarkToUser } from '../../../utils/serverUtils'
+import { defineRouteMeta } from 'nitro'
 
 const Websites = Parse.Object.extend("websites");
 const WebsiteUrls = Parse.Object.extend('websiteUrls');
@@ -608,7 +610,7 @@ export { SaveBookmark };
 
 const fromCacheDefault = true;
 
-export default defineEventHandler(async (event) => {
+export default defineHandler(async (event) => {
     const requestStartTime = Date.now();
     let url: string | undefined;
 
@@ -639,8 +641,8 @@ export default defineEventHandler(async (event) => {
         const body = bodyParsed as SaveBookmarkBody
         url = body.url;
 
-        if(!body.userId) throw createError({ statusCode: 400, statusMessage: 'No user ID provided' });
-        if(!body.url) throw createError({ statusCode: 400, statusMessage: 'No URL provided' });
+        if(!body.userId) throw new HTTPError({ statusCode: 400, statusMessage: 'No user ID provided' });
+        if(!body.url) throw new HTTPError({ statusCode: 400, statusMessage: 'No URL provided' });
         log(`[SAVEBOOKMARK MAIN] Processing URL: ${body.url} for user: ${body.userId}`);
 
         // Add timeout protection for single bookmark operations (2 minutes)
@@ -669,7 +671,7 @@ export default defineEventHandler(async (event) => {
             }
         }
 
-        throw createError({
+        throw new HTTPError({
             statusCode: 500,
             statusMessage: errorMessage,
             data: { url, duration }

@@ -1,8 +1,9 @@
-import { createError, defineEventHandler, readBody } from 'h3'
+import { HTTPError, defineHandler, readBody } from 'nitro/h3'
 import { requireUserId } from '#root/server/utils/requireUser'
 import { getPendingRequest, issueCode, takePendingRequest } from '#root/server/utils/oauthStore'
 import { grantedScopes, oauthSecretsMatch, redirectWith } from '#root/server/utils/oauthRules'
 import { mcpIssuer } from '#root/server/utils/mcpConfig'
+import { defineRouteMeta } from 'nitro'
 
 /**
  * POST /v1/oauth/authorize/confirm — the signed-in user's answer on the
@@ -39,18 +40,18 @@ defineRouteMeta({
   },
 })
 
-export default defineEventHandler(async (event) => {
+export default defineHandler(async (event) => {
   const userId = await requireUserId(event)
   const body = (await readBody(event).catch(() => ({}))) || {}
   if (typeof body.request !== 'string' || typeof body.csrf !== 'string') {
-    throw createError({ statusCode: 400, statusMessage: 'INVALID_REQUEST' })
+    throw new HTTPError({ statusCode: 400, statusMessage: 'INVALID_REQUEST' })
   }
 
   const pending = await getPendingRequest(body.request)
-  if (!pending) throw createError({ statusCode: 410, statusMessage: 'EXPIRED_REQUEST' })
-  if (!oauthSecretsMatch(body.csrf, pending.csrf)) throw createError({ statusCode: 400, statusMessage: 'INVALID_CSRF' })
+  if (!pending) throw new HTTPError({ statusCode: 410, statusMessage: 'EXPIRED_REQUEST' })
+  if (!oauthSecretsMatch(body.csrf, pending.csrf)) throw new HTTPError({ statusCode: 400, statusMessage: 'INVALID_CSRF' })
   // Single use: whoever takes it first answers it.
-  if (!(await takePendingRequest(pending.id))) throw createError({ statusCode: 410, statusMessage: 'EXPIRED_REQUEST' })
+  if (!(await takePendingRequest(pending.id))) throw new HTTPError({ statusCode: 410, statusMessage: 'EXPIRED_REQUEST' })
 
   const iss = mcpIssuer()
   if (body.approve !== true) {

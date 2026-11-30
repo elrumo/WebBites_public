@@ -19,7 +19,7 @@ import { createWriteStream } from 'fs';
 import { stat, unlink } from 'fs/promises';
 import { tmpdir } from 'os';
 import { join } from 'path';
-import { createError, setResponseStatus, type H3Event } from 'h3';
+import { HTTPError, setResponseStatus, type H3Event } from 'nitro/h3';
 import { initParseForBoards } from './boardUtils';
 import { serializeBookmark } from './publicApi';
 import { getUserWithPlan, hasPlanFeature } from './plans';
@@ -440,6 +440,6 @@ export async function backupsRefusal(event: H3Event, userId: string) {
 /** 404 for "no backups set up yet", which the routes that act on a config share. */
 export async function requireBackupConfig(userId: string): Promise<Parse.Object> {
   const row = await getBackupConfig(userId);
-  if (!row) throw createError({ statusCode: 404, statusMessage: 'Backups are not set up' });
+  if (!row) throw new HTTPError({ statusCode: 404, statusMessage: 'Backups are not set up' });
   return row;
 }

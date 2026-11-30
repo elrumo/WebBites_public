@@ -7,6 +7,7 @@
  */
 
 import { initParseForBoards, purgeDeletedRecords } from '#root/server/utils/boardUtils';
+import { defineTask } from 'nitro/task'
 
 export default defineTask({
   meta: {

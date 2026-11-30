@@ -1,4 +1,12 @@
+import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
+import { defineConfig } from 'nitro';
+
+const pkg = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8'));
+const runtimeDependencies = [
+  ...Object.keys(pkg.dependencies || {}),
+  ...Object.keys(pkg.optionalDependencies || {}),
+];
 
 const wellKnown = (file: string) => fileURLToPath(new URL(`./server/wellKnown/${file}`, import.meta.url));
 
@@ -7,22 +15,24 @@ if (process.env.NODE_ENV === 'development' || !process.env.NODE_ENV) {
   process.env.NODE_TLS_REJECT_UNAUTHORIZED = '0';
 }
 
-//https://nitro.unjs.io/config
-export default defineNitroConfig({
+// https://nitro.build/config
+export default defineConfig({
   compatibilityDate: '2025-11-20',
-  srcDir: "server",
+  // Nitro 3 scans nothing unless told where the server code lives. Absolute, so a project that
+  // extends this config (webbites-cloud) still points at this directory.
+  serverDir: fileURLToPath(new URL('./server', import.meta.url)),
   preset: 'bun',
 
   // Build optimizations
   minify: true, // Enable minification for smaller output
-  sourceMap: true, // Enable source maps for Sentry error tracking
+  sourcemap: true, // readable stack traces in production
 
-  // Externalize tesseract.js and its core to avoid bundling WASM files
-  externals: {
-    inline: [
-      // External dependencies that should be bundled
-    ]
-  },
+  // Nitro 2 left every npm dependency outside the bundle and copied it into
+  // .output/server/node_modules. Nitro 3 bundles them, which breaks the ones
+  // that load files of their own at runtime (jsdom's xhr-sync-worker.js,
+  // BullMQ's Lua scripts, tesseract.js's workers and WASM, ...). Keep them
+  // external, as before.
+  traceDeps: runtimeDependencies,
 
   experimental:{
     openAPI: true,
@@ -40,7 +50,12 @@ export default defineNitroConfig({
     // RSS retention, soft-delete purge and unread counter reconciliation
     '0 4 * * *': ['rss:maintenance'],
     // Queue every user backup that is due (and resume stalled ones)
-    '20 * * * *': ['backups:dispatch']
+    '20 * * * *': ['backups:dispatch'],
+    // Custom digests (see docs/digest-feature-architecture.md). Scheduled, but
+    // each task is a no-op (one log line) unless DIGEST_SCHEDULER=on /
+    // DIGEST_STATS_SCHEDULER=on. Read the enable checklist before flipping them.
+    '*/15 * * * *': ['digest:dispatch'],
+    '5 * * * *': ['digest:statsDispatch']
   },
   
   openAPI: {
@@ -56,13 +71,18 @@ export default defineNitroConfig({
     }
   },
 
+  // CORS is no longer a route rule: Nitro 3's `cors` answers preflights before
+  // the middleware that answers them here (api-key.ts, cors-mcp.ts), and its
+  // `headers` rule overwrites headers a handler sets. The headers `cors: true`
+  // used to write now come from server/middleware/0-response-headers.ts.
   routeRules: {
     '/v1/search/saveToSearchIndex': {
-      cors: true,
       cache: false
     },
-    '/**': { cors: true }
   },
+
+  // Error bodies in Nitro 2's shape. See server/error.ts.
+  errorHandler: fileURLToPath(new URL('./server/error.ts', import.meta.url)),
   
   alias: {
     '#root': fileURLToPath(new URL('./', import.meta.url)),

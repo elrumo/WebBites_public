@@ -28,6 +28,13 @@ export interface PlanLimits {
     bookmarks: number | null;
     /** Audio generations per calendar month. `null` means unlimited. */
     audioGenerations: number | null;
+    /**
+     * AI writing requests per calendar month (the note editor's AI mode).
+     * Set in code by tier (`AI_WRITING_LIMITS`), not on the plan row: every
+     * plan is metered and the model is the same, only the allowance differs.
+     * `null` is unlimited (a deployment without billing).
+     */
+    aiRequests: number | null;
 }
 
 /**
@@ -97,6 +104,12 @@ export interface UsageResponse {
     bookmarks: QuotaResponse;
     /** Audio generations this month against the plan's monthly limit. */
     audio: QuotaResponse;
+    /**
+     * AI writing requests this month against the plan's allowance. Counted
+     * in Redis rather than on the user row; absent if the meter couldn't be
+     * read, so clients should treat it as optional.
+     */
+    ai?: QuotaResponse;
     /** Bookmarks added this month. Not metered — shown in the usage card. */
     bookmarksThisMonth: number;
     filesUploaded: number;

@@ -1,8 +1,9 @@
-import { defineEventHandler, getRequestIP, readRawBody } from 'h3'
+import { defineHandler, getRequestIP, readRawBody } from 'nitro/h3'
 import { TOKEN_PREFIX, hashOAuthToken, randomToken, validateRegistration, type ClientRecord } from '#root/server/utils/oauthRules'
 import { allowRegistration, saveClient } from '#root/server/utils/oauthStore'
 import { oauthError, oauthJson } from '#root/server/utils/oauthHttp'
 import { resolveClientIp } from '#root/server/utils/rateLimitTarget'
+import { defineRouteMeta } from 'nitro'
 
 /**
  * POST /oauth/register — Dynamic Client Registration (RFC 7591). Deprecated in
@@ -18,8 +19,8 @@ defineRouteMeta({
   },
 })
 
-export default defineEventHandler(async (event) => {
-  const ip = resolveClientIp(event.node.req.headers, getRequestIP(event))
+export default defineHandler(async (event) => {
+  const ip = resolveClientIp(Object.fromEntries(event.req.headers), getRequestIP(event))
   if (!(await allowRegistration(ip))) {
     return oauthError(event, 429, 'too_many_requests', 'Too many client registrations from this address; try again later', { 'Retry-After': '3600' })
   }

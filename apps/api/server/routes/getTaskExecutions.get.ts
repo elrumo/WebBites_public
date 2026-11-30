@@ -1,5 +1,6 @@
 import Parse from 'parse/node.js'
-import { defineEventHandler, getQuery } from 'h3';
+import { defineHandler, getQuery } from 'nitro/h3';
+import { defineRouteMeta } from 'nitro'
 
 // Initialize Parse
 Parse.initialize(process.env.VITE_PARSE_ID, process.env.VITE_PARSE_JS_KEY, process.env.VITE_PARSE_MASTER_KEY)
@@ -92,7 +93,7 @@ defineRouteMeta({
   }
 });
 
-export default defineEventHandler(async (event) => {
+export default defineHandler(async (event) => {
   try {
     const query: TaskExecutionQuery = getQuery(event);
     const limit = Math.min(Number(query.limit) || 50, 200); // Max 200

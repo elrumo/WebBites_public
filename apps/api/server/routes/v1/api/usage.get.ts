@@ -1,8 +1,9 @@
-import { defineEventHandler } from 'h3'
+import { defineHandler } from 'nitro/h3'
 import { requireUserId } from '#root/server/utils/requireUser'
 import { readUsage, API_LIMITS } from '#root/server/utils/publicApi'
 import { getUserWithPlan, getPlanTier } from '#root/server/utils/plans'
 import { initParseForBoards } from '#root/server/utils/boardUtils'
+import { defineRouteMeta } from 'nitro'
 
 defineRouteMeta({
   openAPI: {
@@ -12,7 +13,7 @@ defineRouteMeta({
   },
 })
 
-export default defineEventHandler(async (event) => {
+export default defineHandler(async (event) => {
   const userId = await requireUserId(event)
   initParseForBoards()
   const { plan } = await getUserWithPlan(userId)

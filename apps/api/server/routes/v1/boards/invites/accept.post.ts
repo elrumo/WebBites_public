@@ -1,7 +1,8 @@
-import { defineEventHandler, readBody } from 'h3';
+import { defineHandler, readBody } from 'nitro/h3';
 import { initParseForBoards, requireAuth, sanitizeBoard } from '#root/server/utils/boardUtils';
 import { acceptInvite, displayNames } from '#root/server/utils/boardSharing';
 import { notifyBoardAudience } from '#root/server/utils/boardNotifications';
+import { defineRouteMeta } from 'nitro'
 
 defineRouteMeta({
   openAPI: {
@@ -20,7 +21,7 @@ defineRouteMeta({
   },
 });
 
-export default defineEventHandler(async (event) => {
+export default defineHandler(async (event) => {
   initParseForBoards();
   const auth = await requireAuth(event);
   const { token } = (await readBody(event)) ?? {};

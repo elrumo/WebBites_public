@@ -1,4 +1,4 @@
-import { createError, defineEventHandler, readBody } from 'h3';
+import { HTTPError, defineHandler, readBody } from 'nitro/h3';
 import Parse from 'parse/node.js';
 import {
   initParseForBoards, requireAuth, restoreBoardMembershipsForWebsites,
@@ -6,6 +6,7 @@ import {
 import { markRestoredInMeilisearch } from '#root/server/utils/meilisearchTrash';
 import { saveWebsiteToSearchIndices } from '#root/server/utils/serverUtils.js';
 import { incrementPendingBookmarkCount } from '#root/server/utils/distributedBookmarkCounter';
+import { defineRouteMeta } from 'nitro'
 
 defineRouteMeta({
   openAPI: {
@@ -27,13 +28,13 @@ defineRouteMeta({
   },
 });
 
-export default defineEventHandler(async (event) => {
+export default defineHandler(async (event) => {
   initParseForBoards();
   const auth = await requireAuth(event);
   const { ids } = (await readBody(event)) || {};
 
   if (!Array.isArray(ids) || ids.length === 0) {
-    throw createError({ statusCode: 400, statusMessage: 'ids is required' });
+    throw new HTTPError({ statusCode: 400, statusMessage: 'ids is required' });
   }
 
   const query = new Parse.Query('websites');

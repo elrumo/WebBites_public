@@ -1,4 +1,7 @@
 import Parse from 'parse/node.js';
+import { validateParseToken } from '../utils/raycast-auth.js'
+import { defineRouteMeta } from 'nitro'
+import { defineHandler, readBody } from 'nitro/h3'
 
 Parse.initialize(
   process.env.VITE_PARSE_ID,
@@ -143,7 +146,7 @@ defineRouteMeta({
   },
 });
 
-export default defineEventHandler<Promise<ApiResponse>>(async (event) => {
+export default defineHandler<Promise<ApiResponse>>(async (event) => {
   try {
     const body = await readBody<RequestBody>(event);
     console.log('[isPagedSaved] body', body);

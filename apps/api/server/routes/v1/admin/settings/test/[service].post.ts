@@ -1,8 +1,9 @@
-import { defineEventHandler, readBody, createError, getRouterParam } from 'h3'
+import { defineHandler, readBody, HTTPError, getRouterParam } from 'nitro/h3'
 import { requireAdmin } from '#root/server/utils/requireAdmin'
 import { SERVICE_TESTS } from '#root/server/utils/settings/connectionTests'
 import { FIELDS } from '#root/server/utils/settings/registry'
 import { captureEnvOrigin, sourceOf } from '#root/server/utils/settings/apply'
+import { defineRouteMeta } from 'nitro'
 
 defineRouteMeta({
   openAPI: {
@@ -13,13 +14,13 @@ defineRouteMeta({
   },
 })
 
-export default defineEventHandler(async (event) => {
+export default defineHandler(async (event) => {
   const admin = await requireAdmin(event)
   captureEnvOrigin()
 
   const service = getRouterParam(event, 'service') || ''
   const test = SERVICE_TESTS[service]
-  if (!test) throw createError({ statusCode: 404, statusMessage: 'Unknown service' })
+  if (!test) throw new HTTPError({ statusCode: 404, statusMessage: 'Unknown service' })
 
   const body = (await readBody(event)) ?? {}
   const candidate: Record<string, string> = {}

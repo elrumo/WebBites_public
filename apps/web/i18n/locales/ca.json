@@ -39,7 +39,7 @@
       "complete": "Fet!",
       "complete_description": "Tots els teus marcadors s'han importat a WebBites.",
       "error": "Alguna cosa ha anat malament, si us plau torna-ho a provar",
-      "final_success": "Els teus marcadors s'han importat. 😊",
+      "final_success": "Els teus marcadors s'han importat.",
       "progress": "Un moment...",
       "progress_description": "Si tens molts marcadors, això podria trigar uns segons",
       "remaining": "Marcadors pendents d'importar:",
@@ -646,7 +646,7 @@
   },
   "settings": {
     "ai_language": "Idioma de la IA",
-    "ai_language_description": "L'idioma en què s'escriuen els resums i les etiquetes.",
+    "ai_language_description": "L'idioma en què s'escriuen les etiquetes. Els resums sempre segueixen l'idioma de l'article.",
     "ai_language_same": "El mateix que el contingut",
     "auth": {
       "create_account_description": "Introdueix el teu correu electrònic per iniciar sessió o crear un compte",
@@ -872,7 +872,8 @@
     "plan_details": "Detalls del pla",
     "update_plan": "Actualitzar pla",
     "updating_plan": "Actualitzant pla",
-    "upgrade_to_add_more": "Millora per afegir-ne més"
+    "upgrade_to_add_more": "Millora per afegir-ne més",
+    "ai_upgrade": "Has fet servir les peticions d’IA d’aquest mes. Passa’t a Plus per tenir-ne més."
   },
   "usage": {
     "usage_limit_reached": "Límite d'ús assolit, si us plau, actualitza el teu pla"
@@ -1074,6 +1075,13 @@
     "page_title": "Confirma el teu correu electrònic · WebBites"
   },
   "cli_login": {
+    "kobo_title": "Inicia la sessió al teu Kobo",
+    "kobo_body": "Aprova només si aquest codi coincideix amb el del teu Kobo.",
+    "kobo_approved_body": "Torna al teu Kobo. Iniciarà la sessió d’aquí a un moment. Ja pots tancar aquesta pestanya.",
+    "kobo_declined_body": "El teu Kobo no ha obtingut accés. Ja pots tancar aquesta pestanya.",
+    "kobo_expired_body": "Els codis duren 10 minuts i només serveixen un cop. Obre WebBites al teu Kobo per obtenir-ne un de nou.",
+    "kobo_invalid_body": "Escaneja de nou el codi QR del teu Kobo.",
+    "kobo_page_title": "Inicia la sessió al teu Kobo · WebBites",
     "title": "Inicia la sessió a la CLI de WebBites",
     "body": "Aprova-ho només si aquest codi coincideix amb el del teu terminal.",
     "signed_in_as": "Sessió iniciada com a {email}",
@@ -1466,11 +1474,20 @@
         "image": {
           "title": "Imatge",
           "subtitle": "Puja una imatge"
+        },
+        "ai": {
+          "title": "Pregunta a la IA",
+          "subtitle": "Escriu, continua o genera idees"
+        },
+        "noteLink": {
+          "title": "Enllaça una nota",
+          "subtitle": "Enllaç, menció o targeta a una altra nota"
         }
       },
       "groups": {
         "basic": "Blocs bàsics",
-        "media": "Contingut multimèdia"
+        "media": "Contingut multimèdia",
+        "ai": "IA"
       },
       "no_match": "Cap bloc anomenat “{query}”"
     },
@@ -1478,6 +1495,83 @@
       "duplicate": "Duplica",
       "copy_text": "Copia el text",
       "turn_into": "Converteix en"
+    },
+    "ai": {
+      "label": "Assistent d’IA",
+      "ask_ai": "Pregunta a la IA",
+      "placeholder_edit": "Demana a la IA que editi la selecció…",
+      "placeholder_write": "Demana a la IA que escrigui el que vulguis…",
+      "placeholder_refine": "Digues a la IA què ha de canviar…",
+      "send": "Envia",
+      "stop": "Atura",
+      "writing": "Escrivint…",
+      "actions": {
+        "improve": "Millora la redacció",
+        "fix": "Corregeix ortografia i gramàtica",
+        "shorter": "Fes-ho més curt",
+        "longer": "Fes-ho més llarg",
+        "simplify": "Simplifica",
+        "summarize": "Resumeix",
+        "bullets": "Converteix en llista",
+        "tone": "Canvia el to",
+        "translate": "Tradueix",
+        "continue": "Continua escrivint",
+        "summarize_note": "Resumeix aquesta nota",
+        "explain": "Explica-ho",
+        "action_items": "Troba tasques pendents",
+        "action_items_note": "Troba tasques pendents",
+        "explain_note": "Explica aquesta nota",
+        "translate_note": "Tradueix la nota"
+      },
+      "tones": {
+        "professional": "Professional",
+        "casual": "Informal",
+        "friendly": "Proper",
+        "confident": "Segur",
+        "direct": "Directe"
+      },
+      "result": {
+        "replace": "Substitueix la selecció",
+        "insert": "Insereix",
+        "insert_below": "Insereix a sota",
+        "retry": "Torna-ho a provar",
+        "discard": "Descarta"
+      },
+      "usage": {
+        "left": "En queden {remaining} de {limit} aquest mes",
+        "none_left": "No en queden aquest mes",
+        "upgrade": "Aconsegueix-ne més amb Plus"
+      },
+      "errors": {
+        "generic": "La IA no ha pogut respondre. Torna-ho a provar.",
+        "quota_title": "Has fet servir les peticions d’IA d’aquest mes"
+      },
+      "disclaimer": "La IA es pot equivocar. Revisa el que escriu.",
+      "groups": {
+        "edit": "Edita o revisa",
+        "generate": "Genera a partir de la selecció",
+        "write": "Escriu",
+        "note": "Genera a partir de la nota",
+        "draft": "Redacta amb IA"
+      },
+      "drafts": {
+        "brainstorm": "Pluja d’idees",
+        "outline": "Esquema",
+        "blog": "Entrada de blog",
+        "email": "Correu",
+        "social": "Publicació per a xarxes",
+        "agenda": "Ordre del dia",
+        "pros_cons": "Pros i contres",
+        "todo": "Llista de tasques",
+        "essay": "Assaig",
+        "story": "Relat",
+        "poem": "Poema"
+      },
+      "placeholder_topic": "De què hauria de tractar?",
+      "draft_hint": "Escriu un tema i prem Retorn.",
+      "ask_hint": "Prem Retorn per preguntar a la IA.",
+      "discard_confirm": "Vols descartar aquesta resposta de la IA?",
+      "keep": "Conserva-la"
     }
   },
   "cards": {
@@ -1866,7 +1960,9 @@
     "audio_limit": "Accedeix a {limit} pistes d’àudio premium",
     "import_bookmarks": "Importa marcadors",
     "start": "Comença a explorar",
-    "unlimited": "il·limitats"
+    "unlimited": "il·limitats",
+    "ai": "IA a les teves notes",
+    "ai_limit": "{limit} peticions d’IA al mes"
   },
   "rss": {
     "mark_all_read": "Marca-ho tot com a llegit",
@@ -1886,6 +1982,17 @@
       "import_failed_rows": "{count} no s’han pogut llegir",
       "import_failed": "No s’ha pogut importar aquest fitxer OPML.",
       "export_failed": "No s’han pogut exportar els teus canals."
+    },
+    "public_feed": {
+      "menu": "Canal públic…",
+      "title": "El teu canal públic",
+      "description": "Tots els teus canals combinats en un de sol RSS que pots obrir en qualsevol lector, amb resums d’IA i text complet quan estiguin disponibles.",
+      "enable": "Activa el canal públic",
+      "copy": "Copia l’adreça",
+      "private_note": "Qualsevol persona que tingui aquesta adreça pot llegir el teu canal, així que mantén-la en privat.",
+      "rotate": "Obtén una adreça nova",
+      "rotated": "Adreça nova creada. L’anterior ja no funciona.",
+      "failed": "No s’ha pogut actualitzar el teu canal públic."
     },
     "add_feed": {
       "title": "Afegeix un canal",
@@ -2207,7 +2314,27 @@
       "no_file": "No s’ha seleccionat cap fitxer",
       "too_large": "La mida del fitxer supera el límit de 10 MB",
       "not_image": "El fitxer seleccionat no és una imatge"
-    }
+    },
+    "slash_hint": "Escriu ‘/’ per veure ordres",
+    "toolbar": {
+      "label": "Format",
+      "link_placeholder": "Enganxa o escriu un enllaç…",
+      "apply_link": "Aplica l’enllaç",
+      "remove_link": "Treu l’enllaç",
+      "edit_link": "Edita l’enllaç",
+      "copy_link": "Copia l’enllaç",
+      "image_size": "Mida de la imatge",
+      "turn_into": "Converteix en (ara: {block})",
+      "bold": "Negreta",
+      "italic": "Cursiva",
+      "underline": "Subratllat",
+      "strike": "Ratllat",
+      "code": "Codi en línia",
+      "highlight": "Ressalta",
+      "link": "Enllaç",
+      "clear": "Treu el format"
+    },
+    "ai_slash_hint": "Prem Espai per a la IA, ‘/’ per a ordres"
   },
   "website_modal_media_view": {
     "backdrop_alt": "Fons del cartell de {title}",
@@ -2470,5 +2597,216 @@
     "other": "Alguna cosa més? (opcional)",
     "skip_question": "Omet la pregunta",
     "thanks": "Gràcies, ens ajuda molt!"
+  },
+  "note_links": {
+    "not_found": "No s’ha trobat la nota",
+    "untitled": "Sense títol",
+    "show_as": "Mostra com a",
+    "insert_as": "Insereix com a",
+    "open": "Obre la nota",
+    "history": "Notes enllaçades",
+    "back": "Enrere",
+    "back_to": "Torna a {title}",
+    "forward": "Endavant",
+    "styles": {
+      "link": "Enllaç",
+      "mention": "Menció",
+      "card": "Targeta",
+      "preview": "Previsualització"
+    },
+    "picker": {
+      "label": "Enllaça una nota",
+      "recent": "Notes recents",
+      "results": "Notes i adreces d’interès",
+      "empty": "No s’ha trobat res",
+      "create": "Crea la nota «{title}»"
+    }
+  },
+  "usage_cards": {
+    "ai_requests": "Peticions d’IA",
+    "ai_none_left": "No en queden aquest mes",
+    "ai_resets": "Has fet servir les peticions d’IA d’aquest mes. Es renoven el dia 1."
+  },
+  "digest": {
+    "title": "Resum",
+    "nav": "Resum",
+    "past": "Resums anteriors",
+    "empty_title": "Encara no hi ha cap resum",
+    "empty_text": "Activa un resum als ajustos i el primer t’estarà esperant. O escriu-ne un ara mateix amb els canals que segueixes.",
+    "generate_now": "Escriu-ne un ara",
+    "nothing_new": "No hi ha articles nous des de l’últim resum.",
+    "cooldown": "Acaba de crear-se un resum. Torna-ho a provar d’aquí a uns minuts.",
+    "generate_failed": "Ara mateix no s’ha pogut escriure el resum.",
+    "load_failed": "No s’han pogut carregar els teus resums.",
+    "load_more": "Mostra els resums anteriors",
+    "back": "Resums",
+    "back_to_app": "Torna a WebBites",
+    "design": "Disseny",
+    "styles": {
+      "classic": "Clàssic",
+      "magazine": "Revista",
+      "stories": "Històries",
+      "bento": "Bento"
+    },
+    "articles": "{count} article | {count} articles",
+    "feeds": "{count} canal | {count} canals",
+    "minutes": "{count} min de titulars",
+    "articles_label": "Articles",
+    "minutes_label": "Minuts de titulars",
+    "ai_server": "Escrit per la IA de WebBites",
+    "ai_device": "Escrit al teu dispositiu",
+    "ai_fallback": "Muntat sense IA",
+    "badge_device": "Al dispositiu",
+    "issue": "En aquest número",
+    "open_article": "Obre l’article",
+    "end_title": "Aquest és el teu resum",
+    "end_text": "Estàs al dia. El següent estarà a punt quan tu ho estiguis.",
+    "replay": "Torna a veure",
+    "previous": "Anterior",
+    "next": "Següent",
+    "close": "Tanca",
+    "not_found": "Aquest resum ja no hi és.",
+    "email_me": "Envia’m aquest resum per correu",
+    "emailed": "Enviat al teu correu.",
+    "email_failed": "No s’ha pogut enviar el correu.",
+    "delete": "Elimina aquest resum",
+    "delete_failed": "No s’ha pogut eliminar el resum.",
+    "settings": {
+      "title": "Resum",
+      "description": "Un resum personal de les notícies i els canals que segueixes, escrit per a tu i desat perquè el llegeixis quan vulguis.",
+      "enabled": "Envia’m un resum",
+      "enabled_hint": "Triat entre els articles nous dels teus canals.",
+      "frequency": "Amb quina freqüència",
+      "morning": "Cada matí",
+      "daily": "Cada dia",
+      "weekly": "Cada setmana",
+      "weekday": "Dia",
+      "time": "Hora",
+      "next": "Proper resum: {time}",
+      "last": "Últim resum: {time}",
+      "never": "Encara no s’ha escrit cap resum",
+      "notify": "Avisa’m",
+      "notify_hint": "A l’iPhone, l’iPad i el Mac, una notificació quan estigui llest, encara que l’app estigui tancada.",
+      "email": "Envia-me’l per correu",
+      "email_hint": "S’envia al correu del teu compte.",
+      "style": "Disseny per defecte",
+      "ai_note": "Escrit per la IA de WebBites. A les apps d’iPhone, iPad i Mac pots triar Apple Intelligence al teu dispositiu.",
+      "ai_device_active": "Les teves apps escriuen el resum al dispositiu. Torna enrere perquè te l’escrigui el núvol.",
+      "ai_use_cloud": "Fes servir la IA al núvol",
+      "ai_free_note": "Amb el teu pla, el resum es munta sense IA: les novetats agrupades per font. Millora el pla perquè la IA de WebBites escrigui un titular i una línia per cada article.",
+      "feed_title": "El teu canal de resums",
+      "feed_hint": "Cada resum es desa també en un canal privat que pots afegir a qualsevol lector de canals. Guarda l’adreça per a tu.",
+      "copy": "Copia l’adreça",
+      "rotate": "Obtén una adreça nova",
+      "rotated": "Fet. L’adreça anterior ja no funciona.",
+      "stats_title": "Els teus marcadors, resumits",
+      "stats_hint": "Un correu breu sobre el que has desat: tipus, etiquetes, un mapa de calor i quin tipus de col·leccionista ets.",
+      "stats_weekly": "Cada setmana",
+      "stats_monthly": "Cada mes",
+      "stats_off": "Desactivat",
+      "stats_open": "Veure les meves estadístiques",
+      "stats_send": "Envia’n un ara",
+      "stats_sent": "Enviat. Mira la safata d’entrada.",
+      "stats_failed": "No s’ha pogut enviar el correu.",
+      "view_all": "Veure tots els resums",
+      "save_failed": "No s’han pogut desar els ajustos del resum.",
+      "load_failed": "No s’han pogut carregar els ajustos del resum."
+    }
+  },
+  "insights": {
+    "nav": "Estadístiques",
+    "title": "Les teves estadístiques de marcadors",
+    "period": "Període",
+    "period_weekly": "Setmana",
+    "period_monthly": "Mes",
+    "period_year": "Any",
+    "load_failed": "No s’han pogut carregar les teves estadístiques.",
+    "bookmarks": "marcador desat | marcadors desats",
+    "vs_before": "respecte al període anterior",
+    "in_library": "{count} a la teva biblioteca",
+    "play_wrapped": "Veure el meu repàs",
+    "you_are": "Ets",
+    "types_title": "El que deses",
+    "nothing": "Encara res.",
+    "heatmap": "Últimes 26 setmanes",
+    "less": "Menys",
+    "more": "Més",
+    "streak_line": "Ratxa de {current} dies · màxima {longest}",
+    "rhythm": "El teu ritme",
+    "rhythm_tip": "Deses més els {day}, cap a les {hour}. Un bon moment per programar la lectura.",
+    "tags_title": "Etiquetes principals",
+    "top_sites": "Llocs principals",
+    "highlights": "Val la pena tornar-hi",
+    "wrapped": "Repàs",
+    "wrapped_title_weekly": "La teva setmana en marcadors",
+    "wrapped_title_monthly": "El teu mes en marcadors",
+    "wrapped_title_year": "El teu any en marcadors",
+    "wrapped_intro": "Toca per veure què has desat.",
+    "you_saved": "Has desat",
+    "mostly": "Sobretot",
+    "your_tags": "Les teves etiquetes",
+    "you_save_most": "Deses més els",
+    "around": "cap a les {hour}",
+    "your_streak": "La teva ratxa",
+    "longest_streak": "dia seguit | dies seguits",
+    "see_dashboard": "Veure el tauler",
+    "types": {
+      "website": "Pàgines web",
+      "article": "Articles",
+      "video": "Vídeos",
+      "image": "Imatges",
+      "pdf": "PDF",
+      "text": "Notes",
+      "recipe": "Receptes",
+      "movie": "Pel·lícules",
+      "game": "Jocs",
+      "audio": "Àudio"
+    },
+    "persona": {
+      "night_owl": {
+        "title": "El Mussol Nocturn",
+        "blurb": "La majoria dels teus desats arriben de nit. Els millors forats de conill comencen a les 11."
+      },
+      "early_bird": {
+        "title": "El Matiner",
+        "blurb": "Col·lecciones amb el primer cafè, abans que el dia arrenqui."
+      },
+      "video_binger": {
+        "title": "El Devorador de Vídeos",
+        "blurb": "Gairebé tot el que deses es mira. La teva pila de veure més tard té la seva pròpia pila."
+      },
+      "visual_collector": {
+        "title": "El Col·leccionista Visual",
+        "blurb": "Deses amb els ulls: imatges, referències, coses que es veuen d’una manera."
+      },
+      "note_taker": {
+        "title": "El Prenedor de Notes",
+        "blurb": "No només deses coses, també les escrius. Gran part de la teva biblioteca són paraules teves."
+      },
+      "researcher": {
+        "title": "L’Investigador",
+        "blurb": "Articles acadèmics, lectures llargues i material de referència. Deses per entendre, no només per recordar."
+      },
+      "librarian": {
+        "title": "El Bibliotecari",
+        "blurb": "Gairebé tot el que deses porta etiquetes. El teu jo del futur ho trobarà tot."
+      },
+      "weekend_saver": {
+        "title": "El Desador de Cap de Setmana",
+        "blurb": "Navegues en el teu temps lliure. Els dissabtes i diumenges és quan creix la teva biblioteca."
+      },
+      "streaker": {
+        "title": "El Constant",
+        "blurb": "Una setmana o més sense fallar cap dia. La constància ho és tot."
+      },
+      "explorer": {
+        "title": "L’Explorador",
+        "blurb": "Una mica de tot i curiositat per tot. Deses el que et crida l’atenció i segueixes endavant."
+      },
+      "newcomer": {
+        "title": "El Nouvingut",
+        "blurb": "Acabes de començar. Desa algunes coses més i el teu patró apareixerà aquí."
+      }
+    }
   }
 }

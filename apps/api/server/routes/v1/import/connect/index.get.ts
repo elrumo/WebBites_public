@@ -1,5 +1,6 @@
-import { defineEventHandler } from 'h3'
+import { defineHandler } from 'nitro/h3'
 import { CONNECTORS } from '#root/server/utils/importConnectors'
+import { defineRouteMeta } from 'nitro'
 
 defineRouteMeta({
   openAPI: {
@@ -9,7 +10,7 @@ defineRouteMeta({
   },
 })
 
-export default defineEventHandler(() => ({
+export default defineHandler(() => ({
   services: CONNECTORS.map((c) => ({
     ...c,
     available:

@@ -1,6 +1,7 @@
-import { defineEventHandler, readBody, createError } from 'h3';
+import { defineHandler, readBody, HTTPError } from 'nitro/h3';
 import { initParseForRss, requireRssUserId, serializeSubscription } from '#root/server/utils/rssUtils';
 import { subscribeToUrl } from '#root/server/utils/rssService';
+import { defineRouteMeta } from 'nitro'
 
 defineRouteMeta({
     openAPI: {
@@ -51,14 +52,14 @@ defineRouteMeta({
     },
 });
 
-export default defineEventHandler(async (event) => {
+export default defineHandler(async (event) => {
     initParseForRss();
     const userId = await requireRssUserId(event);
 
     const body = await readBody(event);
     const url = body?.url;
     if (!url || typeof url !== 'string') {
-        throw createError({ statusCode: 400, statusMessage: 'url is required' });
+        throw new HTTPError({ statusCode: 400, statusMessage: 'url is required' });
     }
 
     const { subscription, created } = await subscribeToUrl(userId, url);

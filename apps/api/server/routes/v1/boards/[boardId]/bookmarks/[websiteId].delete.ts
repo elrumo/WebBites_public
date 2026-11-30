@@ -1,10 +1,11 @@
-import { defineEventHandler, getRouterParam, createError } from 'h3';
+import { defineHandler, getRouterParam, HTTPError } from 'nitro/h3';
 import {
   initParseForBoards, requireAuth, getBoardAccessOrThrow,
   buildMembershipKey, findMembership, updateBoardBookmarkCount,
 } from '#root/server/utils/boardUtils';
 import { canRemoveBookmark } from '#root/server/utils/boardAccessRules';
 import { notifyBoardAudience } from '#root/server/utils/boardNotifications';
+import { defineRouteMeta } from 'nitro'
 
 defineRouteMeta({
   openAPI: {
@@ -23,7 +24,7 @@ defineRouteMeta({
   },
 });
 
-export default defineEventHandler(async (event) => {
+export default defineHandler(async (event) => {
   initParseForBoards();
   const auth = await requireAuth(event);
   const boardId = getRouterParam(event, 'boardId')!;
@@ -37,7 +38,7 @@ export default defineEventHandler(async (event) => {
   if (membership && !membership.get('isDeleted')) {
     if (!canRemoveBookmark(role, membership.get('owner')?.id === auth.userId)) {
       // 400, not 403: both clients read a 403 as a stale API key and retry it.
-      throw createError({
+      throw new HTTPError({
         statusCode: 400,
         statusMessage: 'Only the board owner can remove bookmarks that somebody else added',
         data: { errorCode: 'NOT_YOUR_BOOKMARK' },
@@ -50,6 +51,6 @@ export default defineEventHandler(async (event) => {
     await notifyBoardAudience(board, auth.userId, 'item_removed', { websiteIds: [websiteId] });
   }
 
-  event.node.res.statusCode = 204;
+  event.res.status = 204;
   return null;
 });

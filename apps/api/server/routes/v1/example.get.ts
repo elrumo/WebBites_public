@@ -1,3 +1,6 @@
+import { defineRouteMeta } from 'nitro'
+import { defineHandler } from 'nitro/h3'
+
 defineRouteMeta({
   openAPI: {
     tags: ['Example'],
@@ -28,7 +31,7 @@ defineRouteMeta({
   }
 })
 
-export default defineEventHandler(async (event) => {
+export default defineHandler(async (event) => {
   // The middleware has already validated the API key
   // and attached user info to the context
   const userId = event.context.apiKey?.userId

@@ -1,9 +1,10 @@
-import { createError, defineEventHandler, getRouterParam, setResponseStatus } from 'h3';
+import { HTTPError, defineHandler, getRouterParam, setResponseStatus } from 'nitro/h3';
 import Parse from 'parse/node.js';
 import { initParseForBoards, requireAuth } from '#root/server/utils/boardUtils';
 import { getUserWithPlan, getAudioQuota } from '#root/server/utils/plans';
 import { queueTranscription } from '#root/server/utils/audioTranscription';
 import { usageErrorBody } from '#root/server/utils/rssUtils';
+import { defineRouteMeta } from 'nitro'
 
 /**
  * Ask for a transcript of an audio bookmark that has none.
@@ -35,12 +36,12 @@ defineRouteMeta({
   },
 });
 
-export default defineEventHandler(async (event) => {
+export default defineHandler(async (event) => {
   initParseForBoards();
   const auth = await requireAuth(event);
   const id = getRouterParam(event, 'id');
 
-  if (!id) throw createError({ statusCode: 400, statusMessage: 'id is required' });
+  if (!id) throw new HTTPError({ statusCode: 400, statusMessage: 'id is required' });
 
   // Scoped to the caller's own rows: the id comes from the client, and a
   // transcript costs the *owner's* allowance.
@@ -49,16 +50,16 @@ export default defineEventHandler(async (event) => {
   query.equalTo('user', auth.user);
   const website = await query.first({ useMasterKey: true });
 
-  if (!website) throw createError({ statusCode: 404, statusMessage: 'Bookmark not found' });
+  if (!website) throw new HTTPError({ statusCode: 404, statusMessage: 'Bookmark not found' });
 
   if (website.get('type') !== 'audio') {
-    throw createError({ statusCode: 415, statusMessage: 'That bookmark is not audio' });
+    throw new HTTPError({ statusCode: 415, statusMessage: 'That bookmark is not audio' });
   }
   if (!website.get('fileUrl') && !website.get('file')) {
-    throw createError({ statusCode: 415, statusMessage: 'That bookmark has no audio to read' });
+    throw new HTTPError({ statusCode: 415, statusMessage: 'That bookmark has no audio to read' });
   }
   if (website.get('transcriptStatus') === 'pending') {
-    throw createError({ statusCode: 409, statusMessage: 'A transcript is already being made' });
+    throw new HTTPError({ statusCode: 409, statusMessage: 'A transcript is already being made' });
   }
 
   const { user, plan } = await getUserWithPlan(auth.user.id);

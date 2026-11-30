@@ -1,7 +1,8 @@
-import { defineEventHandler, getRouterParam, createError } from 'h3';
+import { defineHandler, getRouterParam, HTTPError } from 'nitro/h3';
 import {
   initParseForBoards, requireAuth, getOwnedBoardOrThrow, deriveShareToken, shareLinkFor,
 } from '#root/server/utils/boardUtils';
+import { defineRouteMeta } from 'nitro'
 
 defineRouteMeta({
   openAPI: {
@@ -16,7 +17,7 @@ defineRouteMeta({
   },
 });
 
-export default defineEventHandler(async (event) => {
+export default defineHandler(async (event) => {
   initParseForBoards();
   const auth = await requireAuth(event);
   const boardId = getRouterParam(event, 'boardId')!;
@@ -24,7 +25,7 @@ export default defineEventHandler(async (event) => {
   const board = await getOwnedBoardOrThrow(auth.user, boardId);
 
   if (board.get('visibility') !== 'link') {
-    throw createError({ statusCode: 400, statusMessage: 'Token rotation only applies to link visibility' });
+    throw new HTTPError({ statusCode: 400, statusMessage: 'Token rotation only applies to link visibility' });
   }
 
   const config = board.get('visibilityConfig') || {};

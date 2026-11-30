@@ -209,6 +209,7 @@
 import { storeToRefs } from 'pinia'
 import { watchDebounced, useMediaQuery } from '@vueuse/core'
 import { useStore } from '~/stores/myStore'
+import { RecycleScroller } from 'vue-virtual-scroller'
 import 'vue-virtual-scroller/dist/vue-virtual-scroller.css'
 
 const PROTECTED = ['read-later']

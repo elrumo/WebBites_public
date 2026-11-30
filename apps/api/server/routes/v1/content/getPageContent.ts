@@ -1,5 +1,5 @@
 import Parse from 'parse/node.js'
-import { createError } from 'h3';
+import { HTTPError } from 'nitro/h3';
 import { validateInternalApiKey } from '#root/server/utils/api-keys';
 import { fetchUrlWithProgressiveTimeout } from '#root/server/utils/serverUtils.js';
 import { extractContent, findAmpUrl, MIN_CONTENT_LENGTH, SITE_BODY_TEXT_LIMIT, BROWSER_HEADERS, type ExtractedContent } from '#root/server/utils/contentExtraction.js';
@@ -8,6 +8,10 @@ import { toInternalUrl } from '#root/server/utils/internalUrl';
 import { screenshotServiceUrl, screenshotServiceKey, renderProvider } from '#root/server/utils/renderService';
 import { askJev } from '#root/server/utils/aiClients';
 import { jevOn, pageCheckRequest, readPageCheck, type PageCheck } from '#root/server/utils/jevJudgments';
+import { log } from '../../../utils/bookmarkLogger'
+import { createFileName } from '../../../utils/serverUtils'
+import { defineRouteMeta } from 'nitro'
+import { defineHandler, readBody } from 'nitro/h3'
 
 // Jev's P(yes) needed to call an extraction a wall, or an article.
 const BARRIER_AT = 0.7;
@@ -137,13 +141,13 @@ defineRouteMeta({
     }
 });
 
-export default defineEventHandler(async (event) => {
+export default defineHandler(async (event) => {
     const rawBody = await readBody(event) as any;
     const body: any = rawBody?.websiteData || rawBody || {};
 
     // Writing into a row by id is the pipeline's job; users only get returnContent.
     if (body.savedSiteId && !validateInternalApiKey(event)) {
-        throw createError({ statusCode: 403, statusMessage: 'savedSiteId requires the internal API key' });
+        throw new HTTPError({ statusCode: 403, statusMessage: 'savedSiteId requires the internal API key' });
     }
 
     try {

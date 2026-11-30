@@ -1,5 +1,7 @@
 import { requireUserId } from '../../../utils/requireUser'
 import { createApiKey, listUserApiKeys, cleanupOldApiKeys } from '../../../utils/api-keys'
+import { defineRouteMeta } from 'nitro'
+import { HTTPError, defineHandler, readBody } from 'nitro/h3'
 
 defineRouteMeta({
   openAPI: {
@@ -51,12 +53,12 @@ defineRouteMeta({
   }
 })
 
-export default defineEventHandler(async (event) => {
+export default defineHandler(async (event) => {
   // Session token or API key, so the app and the site can both manage keys.
   const userId = await requireUserId(event)
 
   if (!userId) {
-    throw createError({
+    throw new HTTPError({
       statusCode: 401,
       message: 'User ID not found in request context'
     })

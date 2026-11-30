@@ -21,7 +21,7 @@
  * (`sendToQstash`) if a library large enough to time out ever turns up.
  */
 
-import { createError, defineEventHandler, readBody } from 'h3';
+import { HTTPError, defineHandler, readBody } from 'nitro/h3';
 import Parse from 'parse/node.js';
 import * as Minio from 'minio';
 import { revokeAllApiKeys, validateInternalApiKey } from '#root/server/utils/api-keys';
@@ -34,6 +34,7 @@ import { isOwnParseFileName, isStrayUserKey, parseFileNamesIn, storageKeysInRow,
 import { filesDriver, s3Settings } from '#root/server/utils/storage/config';
 import { eraseHelpbitesUser } from '#root/server/utils/helpbites';
 import { revokeAllOAuthGrants } from '#root/server/utils/oauthStore';
+import { defineRouteMeta } from 'nitro'
 
 Parse.initialize(
     process.env.VITE_PARSE_ID as string,
@@ -69,6 +70,9 @@ const USER_OWNED_CLASSES: Array<{ className: string; column: string }> = [
     { className: 'UsageStats', column: 'user' },
     { className: 'apiWebhooks', column: 'user' },
     { className: 'backupConfigs', column: 'user' },
+    { className: 'digestSettings', column: 'user' },
+    { className: 'digests', column: 'user' },
+    { className: 'digestDevices', column: 'user' },
     // Legacy: the feedback board lives on HelpBites now (erased below), but
     // rows from before the move may still be here.
     { className: 'feedback', column: 'createdBy' },
@@ -108,14 +112,14 @@ defineRouteMeta({
     },
 });
 
-export default defineEventHandler(async (event) => {
+export default defineHandler(async (event) => {
     if (!validateInternalApiKey(event)) {
-        throw createError({ statusCode: 403, statusMessage: 'Invalid API key' });
+        throw new HTTPError({ statusCode: 403, statusMessage: 'Invalid API key' });
     }
 
     const { userId, email } = (await readBody(event)) ?? {};
     if (!userId) {
-        throw createError({ statusCode: 400, statusMessage: 'userId is required' });
+        throw new HTTPError({ statusCode: 400, statusMessage: 'userId is required' });
     }
 
     console.log(`[deleteUserData] Erasing everything owned by ${userId}`);
@@ -163,7 +167,7 @@ export default defineEventHandler(async (event) => {
         captureException(error);
         // The hook is waiting on this. Failing loudly keeps the account whole;
         // returning success would delete the user and strand their data.
-        throw createError({
+        throw new HTTPError({
             statusCode: 500,
             statusMessage: `Account data could not be deleted: ${error?.message || String(error)}`,
         });

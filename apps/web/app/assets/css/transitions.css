@@ -1,14 +1,22 @@
-@import "tailwindcss";
+/* `@reference`, not `@import`: this file only needs the theme for its @apply
+   rules. An `@import "tailwindcss"` here emitted a second full copy of every
+   utility into the entry stylesheet, which every page has to load before it
+   paints. */
+@reference "tailwindcss";
 
-.page-enter-active,
+/* Route changes run out-in, so the old page leaving and the new one entering
+   are paid one after the other. 0.4s each with a full-page blur kept every
+   navigation blank for most of a second; this keeps the fade without the wait. */
+.page-enter-active {
+  transition: opacity 0.16s ease-out, transform 0.16s ease-out;
+}
 .page-leave-active {
-  transition: all 0.4s;
+  transition: opacity 0.1s ease-in, transform 0.1s ease-in;
 }
 .page-enter-from,
 .page-leave-to {
   opacity: 0;
-  transform: translateY(40px);
-  filter: blur(1rem);
+  transform: translateY(8px);
 }
 
 .fade-enter-active,

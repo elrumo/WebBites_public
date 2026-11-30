@@ -1,6 +1,8 @@
 import Parse from 'parse/node.js';
 import { getHtmlContent, isLocalUrl } from './serverUtils.js';
 import { fetchStoredFile } from './clientMetadata.ts';
+import { log } from './bookmarkLogger'
+import { createFileName, removeHtmlTags } from './serverUtils'
 
 // HTML Source Manager - Ensures single source of truth for HTML content
 export class HtmlSourceManager {

@@ -39,7 +39,7 @@
       "complete": "Done!",
       "complete_description": "All your bookmarks have been imported to WebBites.",
       "error": "Something went wrong, please try again",
-      "final_success": "Your bookmarks have been imported. 😊",
+      "final_success": "Your bookmarks have been imported.",
       "progress": "One second...",
       "progress_description": "If you have a lot of bookmarks, this could take a few seconds",
       "remaining": "Bookmarks left to import:",
@@ -646,7 +646,7 @@
   },
   "settings": {
     "ai_language": "AI language",
-    "ai_language_description": "The language summaries and tags are written in.",
+    "ai_language_description": "The language tags are written in. Summaries always follow the article's language.",
     "ai_language_same": "Same as the content",
     "auth": {
       "create_account_description": "Enter your email to sign in or to create an account",
@@ -872,7 +872,8 @@
     "plan_details": "Plan details",
     "update_plan": "Update Plan",
     "updating_plan": "Updating Plan",
-    "upgrade_to_add_more": "Upgrade to add more"
+    "upgrade_to_add_more": "Upgrade to add more",
+    "ai_upgrade": "You've used this month's AI requests. Upgrade to Plus for more."
   },
   "usage": {
     "usage_limit_reached": "Usage limit reached, please upgrade your plan"
@@ -1074,6 +1075,13 @@
     "page_title": "Confirm your email · WebBites"
   },
   "cli_login": {
+    "kobo_title": "Sign in on your Kobo",
+    "kobo_body": "Approve only if this code matches the one on your Kobo.",
+    "kobo_approved_body": "Head back to your Kobo. It will sign in in a moment. You can close this tab.",
+    "kobo_declined_body": "Your Kobo didn’t get access. You can close this tab.",
+    "kobo_expired_body": "Codes last 10 minutes and work once. Open WebBites on your Kobo for a new code.",
+    "kobo_invalid_body": "Scan the QR code on your Kobo again.",
+    "kobo_page_title": "Sign in on your Kobo · WebBites",
     "title": "Sign in to the WebBites CLI",
     "body": "Approve only if this code matches the one in your terminal.",
     "signed_in_as": "Signed in as {email}",
@@ -1466,11 +1474,20 @@
         "image": {
           "title": "Image",
           "subtitle": "Upload a picture"
+        },
+        "ai": {
+          "title": "Ask AI",
+          "subtitle": "Write, continue or brainstorm"
+        },
+        "noteLink": {
+          "title": "Link to note",
+          "subtitle": "Link, mention or card for another note"
         }
       },
       "groups": {
         "basic": "Basic blocks",
-        "media": "Media"
+        "media": "Media",
+        "ai": "AI"
       },
       "no_match": "No block called “{query}”"
     },
@@ -1478,6 +1495,83 @@
       "duplicate": "Duplicate",
       "copy_text": "Copy text",
       "turn_into": "Turn into"
+    },
+    "ai": {
+      "label": "AI assistant",
+      "ask_ai": "Ask AI",
+      "placeholder_edit": "Ask AI to edit the selection…",
+      "placeholder_write": "Ask AI to write anything…",
+      "placeholder_refine": "Tell AI what to change…",
+      "send": "Send",
+      "stop": "Stop",
+      "writing": "Writing…",
+      "actions": {
+        "improve": "Improve writing",
+        "fix": "Fix spelling & grammar",
+        "shorter": "Make shorter",
+        "longer": "Make longer",
+        "simplify": "Simplify language",
+        "summarize": "Summarize",
+        "bullets": "Turn into bullet points",
+        "tone": "Change tone",
+        "translate": "Translate",
+        "continue": "Continue writing",
+        "summarize_note": "Summarize this note",
+        "explain": "Explain this",
+        "action_items": "Find action items",
+        "action_items_note": "Find action items",
+        "explain_note": "Explain this note",
+        "translate_note": "Translate note"
+      },
+      "tones": {
+        "professional": "Professional",
+        "casual": "Casual",
+        "friendly": "Friendly",
+        "confident": "Confident",
+        "direct": "Direct"
+      },
+      "result": {
+        "replace": "Replace selection",
+        "insert": "Insert",
+        "insert_below": "Insert below",
+        "retry": "Try again",
+        "discard": "Discard"
+      },
+      "usage": {
+        "left": "{remaining} of {limit} left this month",
+        "none_left": "None left this month",
+        "upgrade": "Get more with Plus"
+      },
+      "errors": {
+        "generic": "The AI couldn’t answer just now. Try again.",
+        "quota_title": "You’ve used this month’s AI requests"
+      },
+      "disclaimer": "AI can make mistakes. Check what it writes.",
+      "groups": {
+        "edit": "Edit or review",
+        "generate": "Generate from selection",
+        "write": "Write",
+        "note": "Generate from note",
+        "draft": "Draft with AI"
+      },
+      "drafts": {
+        "brainstorm": "Brainstorm ideas",
+        "outline": "Outline",
+        "blog": "Blog post",
+        "email": "Email",
+        "social": "Social media post",
+        "agenda": "Meeting agenda",
+        "pros_cons": "Pros and cons list",
+        "todo": "To-do list",
+        "essay": "Essay",
+        "story": "Story",
+        "poem": "Poem"
+      },
+      "placeholder_topic": "What should it be about?",
+      "draft_hint": "Type a topic and press Enter.",
+      "ask_hint": "Press Enter to ask AI.",
+      "discard_confirm": "Discard this AI answer?",
+      "keep": "Keep it"
     }
   },
   "cards": {
@@ -1866,7 +1960,9 @@
     "audio_limit": "Access {limit} premium audio tracks",
     "import_bookmarks": "Import Bookmarks",
     "start": "Start Exploring",
-    "unlimited": "unlimited"
+    "unlimited": "unlimited",
+    "ai": "AI in your notes",
+    "ai_limit": "{limit} AI requests a month"
   },
   "rss": {
     "mark_all_read": "Mark all as read",
@@ -1886,6 +1982,17 @@
       "import_failed_rows": "{count} couldn’t be read",
       "import_failed": "Couldn’t import that OPML file.",
       "export_failed": "Couldn’t export your feeds."
+    },
+    "public_feed": {
+      "menu": "Public feed…",
+      "title": "Your public feed",
+      "description": "All your feeds combined into one RSS feed you can open in any feed reader, with AI summaries and full text where available.",
+      "enable": "Turn on public feed",
+      "copy": "Copy address",
+      "private_note": "Anyone with this address can read your feed, so keep it private.",
+      "rotate": "Create a new address",
+      "rotated": "New address created. The old one no longer works.",
+      "failed": "Couldn’t update your public feed."
     },
     "add_feed": {
       "title": "Add feed",
@@ -2207,7 +2314,27 @@
       "no_file": "No file selected",
       "too_large": "File size exceeds 10MB limit",
       "not_image": "Selected file is not an image"
-    }
+    },
+    "slash_hint": "Type ‘/’ for commands",
+    "toolbar": {
+      "label": "Formatting",
+      "link_placeholder": "Paste or type a link…",
+      "apply_link": "Apply link",
+      "remove_link": "Remove link",
+      "edit_link": "Edit link",
+      "copy_link": "Copy link",
+      "image_size": "Image size",
+      "turn_into": "Turn into (now: {block})",
+      "bold": "Bold",
+      "italic": "Italic",
+      "underline": "Underline",
+      "strike": "Strikethrough",
+      "code": "Inline code",
+      "highlight": "Highlight",
+      "link": "Link",
+      "clear": "Clear formatting"
+    },
+    "ai_slash_hint": "Press Space for AI, ‘/’ for commands"
   },
   "website_modal_media_view": {
     "backdrop_alt": "Backdrop poster for {title}",
@@ -2470,5 +2597,216 @@
     "other": "Anything else? (optional)",
     "skip_question": "Skip question",
     "thanks": "Thanks, that really helps!"
+  },
+  "note_links": {
+    "not_found": "Note not found",
+    "untitled": "Untitled",
+    "show_as": "Show as",
+    "insert_as": "Insert as",
+    "open": "Open note",
+    "history": "Linked notes",
+    "back": "Back",
+    "back_to": "Back to {title}",
+    "forward": "Forward",
+    "styles": {
+      "link": "Link",
+      "mention": "Mention",
+      "card": "Card",
+      "preview": "Preview"
+    },
+    "picker": {
+      "label": "Link to a note",
+      "recent": "Recent notes",
+      "results": "Notes and bookmarks",
+      "empty": "Nothing found",
+      "create": "Create note “{title}”"
+    }
+  },
+  "usage_cards": {
+    "ai_requests": "AI requests",
+    "ai_none_left": "None left this month",
+    "ai_resets": "You've used this month's AI requests. They reset on the 1st."
+  },
+  "digest": {
+    "title": "Digest",
+    "nav": "Digest",
+    "past": "Past digests",
+    "empty_title": "No digests yet",
+    "empty_text": "Turn on a digest in the settings and your first one will be waiting for you. Or write one right now from the feeds you follow.",
+    "generate_now": "Write one now",
+    "nothing_new": "No new articles since your last digest.",
+    "cooldown": "A digest was just made. Try again in a few minutes.",
+    "generate_failed": "Couldn’t write a digest just now.",
+    "load_failed": "Couldn’t load your digests.",
+    "load_more": "Show older digests",
+    "back": "Digests",
+    "back_to_app": "Back to WebBites",
+    "design": "Design",
+    "styles": {
+      "classic": "Classic",
+      "magazine": "Magazine",
+      "stories": "Stories",
+      "bento": "Bento"
+    },
+    "articles": "{count} article | {count} articles",
+    "feeds": "{count} feed | {count} feeds",
+    "minutes": "{count} min of headlines",
+    "articles_label": "Articles",
+    "minutes_label": "Minutes of headlines",
+    "ai_server": "Written by WebBites AI",
+    "ai_device": "Written on your device",
+    "ai_fallback": "Assembled without AI",
+    "badge_device": "On device",
+    "issue": "In this issue",
+    "open_article": "Open article",
+    "end_title": "That’s your digest",
+    "end_text": "You’re all caught up. The next one will be ready when you are.",
+    "replay": "Replay",
+    "previous": "Previous",
+    "next": "Next",
+    "close": "Close",
+    "not_found": "That digest isn’t here any more.",
+    "email_me": "Email me this digest",
+    "emailed": "Sent to your email.",
+    "email_failed": "Couldn’t send the email.",
+    "delete": "Delete this digest",
+    "delete_failed": "Couldn’t delete the digest.",
+    "settings": {
+      "title": "Digest",
+      "description": "A personal digest of the news and feeds you follow, written for you and kept so you can read it any time.",
+      "enabled": "Send me a digest",
+      "enabled_hint": "Picked from the new articles in your feeds.",
+      "frequency": "How often",
+      "morning": "Every morning",
+      "daily": "Every day",
+      "weekly": "Every week",
+      "weekday": "Day",
+      "time": "Time",
+      "next": "Next digest: {time}",
+      "last": "Last digest: {time}",
+      "never": "No digest written yet",
+      "notify": "Notify me",
+      "notify_hint": "On iPhone, iPad and Mac, a notification when it’s ready, even if the app is closed.",
+      "email": "Email it to me",
+      "email_hint": "Sent to your account’s email address.",
+      "style": "Default design",
+      "ai_note": "Written by WebBites AI. In the iPhone, iPad and Mac apps you can choose Apple Intelligence on your device instead.",
+      "ai_device_active": "Your apps write the digest on the device. Switch back to have it written for you in the cloud.",
+      "ai_use_cloud": "Use cloud AI",
+      "ai_free_note": "Your plan writes digests without AI: the new articles grouped by feed. Upgrade to have WebBites AI write a headline and a line on each story.",
+      "feed_title": "Your digest feed",
+      "feed_hint": "Every digest is also kept in a private feed you can add to any feed reader. Keep the address to yourself.",
+      "copy": "Copy address",
+      "rotate": "Get a new address",
+      "rotated": "Done. The old address no longer works.",
+      "stats_title": "Your bookmarks, summarised",
+      "stats_hint": "A short email about what you saved: types, tags, a heatmap and the kind of bookmarker you are.",
+      "stats_weekly": "Every week",
+      "stats_monthly": "Every month",
+      "stats_off": "Off",
+      "stats_open": "See my insights",
+      "stats_send": "Send one now",
+      "stats_sent": "Sent. Check your inbox.",
+      "stats_failed": "Couldn’t send the email.",
+      "view_all": "See all digests",
+      "save_failed": "Couldn’t save your digest settings.",
+      "load_failed": "Couldn’t load your digest settings."
+    }
+  },
+  "insights": {
+    "nav": "Insights",
+    "title": "Your bookmarking insights",
+    "period": "Period",
+    "period_weekly": "Week",
+    "period_monthly": "Month",
+    "period_year": "Year",
+    "load_failed": "Couldn’t load your insights.",
+    "bookmarks": "bookmark saved | bookmarks saved",
+    "vs_before": "vs the period before",
+    "in_library": "{count} in your library",
+    "play_wrapped": "Play my wrapped",
+    "you_are": "You are",
+    "types_title": "What you save",
+    "nothing": "Nothing yet.",
+    "heatmap": "Last 26 weeks",
+    "less": "Less",
+    "more": "More",
+    "streak_line": "Streak {current} days · longest {longest}",
+    "rhythm": "Your rhythm",
+    "rhythm_tip": "You save most on {day}, around {hour}. A good moment to schedule your reading.",
+    "tags_title": "Top tags",
+    "top_sites": "Top sites",
+    "highlights": "Worth a second look",
+    "wrapped": "Wrapped",
+    "wrapped_title_weekly": "Your week in bookmarks",
+    "wrapped_title_monthly": "Your month in bookmarks",
+    "wrapped_title_year": "Your year in bookmarks",
+    "wrapped_intro": "Tap to see what you kept.",
+    "you_saved": "You saved",
+    "mostly": "Mostly",
+    "your_tags": "Your tags",
+    "you_save_most": "You save most on",
+    "around": "around {hour}",
+    "your_streak": "Your streak",
+    "longest_streak": "day in a row | days in a row",
+    "see_dashboard": "See the dashboard",
+    "types": {
+      "website": "Web pages",
+      "article": "Articles",
+      "video": "Videos",
+      "image": "Images",
+      "pdf": "PDFs",
+      "text": "Notes",
+      "recipe": "Recipes",
+      "movie": "Movies",
+      "game": "Games",
+      "audio": "Audio"
+    },
+    "persona": {
+      "night_owl": {
+        "title": "The Night Owl",
+        "blurb": "Most of your saves land after dark. The best rabbit holes start at 11 pm."
+      },
+      "early_bird": {
+        "title": "The Early Bird",
+        "blurb": "You collect with the first coffee, before the day gets going."
+      },
+      "video_binger": {
+        "title": "The Video Binger",
+        "blurb": "Most of what you keep is watchable. Your watch-later pile has a pile."
+      },
+      "visual_collector": {
+        "title": "The Visual Collector",
+        "blurb": "You save with your eyes: images, references, things that look like something."
+      },
+      "note_taker": {
+        "title": "The Note Taker",
+        "blurb": "You don’t just save things, you write them down. A big part of your library is your own words."
+      },
+      "researcher": {
+        "title": "The Researcher",
+        "blurb": "Papers, long reads and reference material. You save to understand, not just to remember."
+      },
+      "librarian": {
+        "title": "The Librarian",
+        "blurb": "Nearly everything you save is tagged. Future you can actually find things."
+      },
+      "weekend_saver": {
+        "title": "The Weekend Saver",
+        "blurb": "You browse on your own time. Saturdays and Sundays are when your library grows."
+      },
+      "streaker": {
+        "title": "The Streaker",
+        "blurb": "A week or more without missing a day. Consistency is the whole game."
+      },
+      "explorer": {
+        "title": "The Explorer",
+        "blurb": "A bit of everything and curious about all of it. You save what catches your attention and keep going."
+      },
+      "newcomer": {
+        "title": "The Newcomer",
+        "blurb": "Just getting started. Save a few more things and your pattern will show up here."
+      }
+    }
   }
 }

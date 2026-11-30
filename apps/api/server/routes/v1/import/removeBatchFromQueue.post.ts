@@ -5,7 +5,7 @@
  * Mirrors the logic of single-item removal, updating ImportSessionManager and user counters.
  */
 
-import { defineEventHandler, readBody, createError } from 'h3';
+import { defineHandler, readBody, HTTPError } from 'nitro/h3';
 import Parse from 'parse/node.js';
 import { ImportSessionManager } from '../../../utils/ImportSessionManager';
 import importCompleteTemplate from '../../../../emailTemplates/importCompleteTemplate';
@@ -128,7 +128,7 @@ export async function removeBatchFromQueue({ userId, items }: RemoveBatchRequest
   }
 }
 
-export default defineEventHandler(async (event): Promise<RemoveBatchResponse> => {
+export default defineHandler(async (event): Promise<RemoveBatchResponse> => {
   try {
     const body = await readBody(event) as RemoveBatchRequest;
     return await removeBatchFromQueue(body);

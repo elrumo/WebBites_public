@@ -1,11 +1,12 @@
 import crypto from 'crypto';
-import { defineEventHandler, getRouterParam, getQuery, createError } from 'h3';
+import { defineHandler, getRouterParam, getQuery, HTTPError } from 'nitro/h3';
 import { validateParseToken } from '#root/server/utils/raycast-auth.js';
 import {
   initParseForBoards, getBoardBySlug, getBoardBookmarkEntries,
   countBoardBookmarks, sanitizeBoard, verifyShareToken,
 } from '#root/server/utils/boardUtils';
 import { displayNames } from '#root/server/utils/boardSharing';
+import { defineRouteMeta } from 'nitro'
 
 defineRouteMeta({
   openAPI: {
@@ -27,13 +28,13 @@ defineRouteMeta({
   },
 });
 
-export default defineEventHandler(async (event) => {
+export default defineHandler(async (event) => {
   initParseForBoards();
   const publicSlug = getRouterParam(event, 'publicSlug');
-  if (!publicSlug) throw createError({ statusCode: 400, statusMessage: 'publicSlug is required' });
+  if (!publicSlug) throw new HTTPError({ statusCode: 400, statusMessage: 'publicSlug is required' });
 
   const board = await getBoardBySlug(publicSlug);
-  if (!board) throw createError({ statusCode: 404, statusMessage: 'Board not found' });
+  if (!board) throw new HTTPError({ statusCode: 404, statusMessage: 'Board not found' });
 
   const visibility = board.get('visibility') || 'private';
   const visibilityConfig = board.get('visibilityConfig') || {};
@@ -43,13 +44,13 @@ export default defineEventHandler(async (event) => {
 
   // ─── Access Control ────────────────────────────────────────────
   if (visibility === 'private') {
-    throw createError({ statusCode: 403, statusMessage: 'Board is private' });
+    throw new HTTPError({ statusCode: 403, statusMessage: 'Board is private' });
   }
 
   if (visibility === 'link') {
     const token = String(query.token || '');
     if (!token || !visibilityConfig.tokenHash || !verifyShareToken(token, visibilityConfig.tokenHash)) {
-      throw createError({ statusCode: 403, statusMessage: 'Invalid or missing share token' });
+      throw new HTTPError({ statusCode: 403, statusMessage: 'Invalid or missing share token' });
     }
   }
 
@@ -58,16 +59,16 @@ export default defineEventHandler(async (event) => {
     try {
       viewer = await validateParseToken(event);
     } catch {
-      throw createError({ statusCode: 401, statusMessage: 'Authentication required to access this board' });
+      throw new HTTPError({ statusCode: 401, statusMessage: 'Authentication required to access this board' });
     }
 
     const email = String(viewer.email || '').toLowerCase();
-    if (!email) throw createError({ statusCode: 403, statusMessage: 'Email is required' });
+    if (!email) throw new HTTPError({ statusCode: 403, statusMessage: 'Email is required' });
 
     if (visibility === 'email_list') {
       const allowed = (visibilityConfig.allowedEmails || []).map((v: string) => String(v).toLowerCase());
       if (!allowed.includes(email)) {
-        throw createError({ statusCode: 403, statusMessage: 'Your email is not authorized' });
+        throw new HTTPError({ statusCode: 403, statusMessage: 'Your email is not authorized' });
       }
     }
 
@@ -75,7 +76,7 @@ export default defineEventHandler(async (event) => {
       const domain = email.split('@')[1] || '';
       const allowed = (visibilityConfig.allowedDomains || []).map((v: string) => String(v).toLowerCase());
       if (!allowed.includes(domain)) {
-        throw createError({ statusCode: 403, statusMessage: 'Your email domain is not authorized' });
+        throw new HTTPError({ statusCode: 403, statusMessage: 'Your email domain is not authorized' });
       }
     }
   }

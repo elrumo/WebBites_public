@@ -6,7 +6,7 @@
  *   npm run test:aiLanguage
  */
 import assert from 'node:assert';
-import { aiLanguageName, contentLanguageName, DEFAULT_AI_LANGUAGE } from './aiLanguage.js';
+import { aiLanguageName, contentLanguageName, summaryLanguageInstruction, DEFAULT_AI_LANGUAGE } from './aiLanguage.js';
 
 assert.equal(aiLanguageName('es-ES'), 'Spanish');
 assert.equal(aiLanguageName('ja'), 'Japanese');
@@ -25,5 +25,11 @@ assert.equal(aiLanguageName('same', 'constructor'), 'the same language as the co
 assert.equal(aiLanguageName('ja', 'de'), 'Japanese');
 assert.equal(contentLanguageName('fr'), 'French');
 assert.equal(contentLanguageName(undefined), undefined);
+
+// Summaries follow the article: a known language is named, an unknown one is left to the text.
+assert.match(summaryLanguageInstruction('es'), /in Spanish/);
+assert.match(summaryLanguageInstruction('xx'), /same language as the text itself/);
+assert.match(summaryLanguageInstruction(undefined), /same language as the text itself/);
+assert.doesNotMatch(summaryLanguageInstruction('constructor'), /constructor/);
 
 console.log('aiLanguage: ok');

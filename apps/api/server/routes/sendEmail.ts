@@ -1,10 +1,12 @@
 import Parse from 'parse/node.js'
-import type { H3Event } from 'h3'
+import type { H3Event } from 'nitro/h3'
 
 import { sendEmail } from '../utils/serverUtils.js'
 import importCompleteTemplate from '#root/emailTemplates/importCompleteTemplate'
 import changePlanTemplate from '#root/emailTemplates/changePlanTemplate'
 import welcomeTemplate from '#root/emailTemplates/welcomeTemplate'
+import { defineRouteMeta } from 'nitro'
+import { HTTPError, defineHandler, readBody } from 'nitro/h3'
 
 Parse.initialize(
   process.env.VITE_PARSE_ID,
@@ -187,20 +189,20 @@ defineRouteMeta({
   }
 })
 
-export default defineEventHandler(async (event: H3Event): Promise<EmailSuccessResponse> => {
+export default defineHandler(async (event: H3Event): Promise<EmailSuccessResponse> => {
   const body = await readBody<SendEmailRequestBody>(event)
 
   const { userId, emailTemplate, subject: customSubject, text: customText } = body
 
   if (!userId) {
-    throw createError({
+    throw new HTTPError({
       statusCode: 400,
       statusMessage: 'Missing userId in request body'
     })
   }
 
   if (!emailTemplate) {
-    throw createError({
+    throw new HTTPError({
       statusCode: 400,
       statusMessage: 'Missing emailTemplate in request body'
     })
@@ -211,7 +213,7 @@ export default defineEventHandler(async (event: H3Event): Promise<EmailSuccessRe
     const user = await userQuery.get(userId, { useMasterKey: true })
     
     if (!user) {
-      throw createError({
+      throw new HTTPError({
         statusCode: 404,
         statusMessage: 'User not found'
       })
@@ -245,7 +247,7 @@ export default defineEventHandler(async (event: H3Event): Promise<EmailSuccessRe
     const template = templates[emailTemplate]
     
     if (!template) {
-      throw createError({
+      throw new HTTPError({
         statusCode: 400,
         statusMessage: 'Invalid email template'
       })
@@ -264,7 +266,7 @@ export default defineEventHandler(async (event: H3Event): Promise<EmailSuccessRe
     })
 
     if (!sent.success) {
-      throw createError({
+      throw new HTTPError({
         statusCode: 502,
         statusMessage: `Email was not sent: ${sent.reason}`
       })
@@ -277,7 +279,7 @@ export default defineEventHandler(async (event: H3Event): Promise<EmailSuccessRe
   } catch (error: any) {
     console.error('Error in email endpoint:', error)
     if (error?.statusCode) throw error
-    throw createError({
+    throw new HTTPError({
       statusCode: 500,
       statusMessage: 'Failed to send email'
     })

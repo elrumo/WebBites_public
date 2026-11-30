@@ -294,6 +294,24 @@ Items are shared, so unsubscribing never deletes an article another subscriber m
 
 ---
 
+## 9b. Public aggregated feed
+
+One RSS 2.0 document with every subscription's newest 100 articles, for any feed
+reader or e-reader. `content:encoded` carries the AI summary (when the article has
+one) followed by the extracted full text (file, else flat text, else the feed's own
+body); `description` is the AI one-liner or an excerpt.
+
+- `GET /v1/rss/feed` and `PUT /v1/rss/feed` (`{ enabled?, rotate? }`) manage it. One
+  `rssPublicFeeds` row per user holds `token` (192-bit hex, same shape as the digest
+  feed's) and `enabled`. The address is returned while the feed is off.
+- `GET /v1/public/rss/feed/<token>[.xml]` serves it. The token is the credential;
+  unknown, malformed and switched-off tokens all answer the same 404.
+- The rendered XML is cached in Redis for 10 minutes per token; rotating or switching
+  off deletes the cache so the old address dies immediately. Extracted-text files are
+  fetched with 8 in flight and a 5 s timeout each; one that fails falls back to text.
+- Code: `utils/rssPublicFeedCore.ts` (pure, `npm run test:rssPublicFeed`),
+  `utils/rssPublicFeed.ts` (Parse, Redis, fetch).
+
 ## 10. Deployment checklist
 
 1. Deploy. Parse creates the four classes on first write.

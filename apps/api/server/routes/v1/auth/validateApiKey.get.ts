@@ -1,5 +1,9 @@
 import { validateParseToken } from '../../../utils/raycast-auth'
 import { createApiKey, getApiKeyFromEvent } from '../../../utils/api-keys'
+import { validateApiKeyFromEvent } from '../../../utils/api-keys'
+import { log } from '../../../utils/bookmarkLogger'
+import { defineRouteMeta } from 'nitro'
+import { HTTPError, defineHandler, setCookie } from 'nitro/h3'
 
 defineRouteMeta({
   openAPI: {
@@ -75,13 +79,13 @@ defineRouteMeta({
 /**
  * Validate the API key from the request headers or cookie
  */
-export default defineEventHandler(async (event) => {
+export default defineHandler(async (event) => {
   // Validate the session token using existing auth
   const userId = await validateApiKeyFromEvent(event)
   const apiKey = await getApiKeyFromEvent(event)
   
   if (!userId) {
-    throw createError({
+    throw new HTTPError({
       statusCode: 403,
       message: 'Invalid API key.'
     })

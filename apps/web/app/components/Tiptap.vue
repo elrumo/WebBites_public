@@ -4,7 +4,7 @@
     <!-- Main Editor Container -->
     <div
       :class="[
-        'transition-all duration-300 ease-in-out h-full',
+        'transition-[max-width] duration-300 ease-in-out h-full',
         newBookmark ? 'new-bookmark-tiptap' : widePage ? 'max-w-6xl' : 'max-w-prose',
         'mx-auto rounded-lg'
       ]"
@@ -13,10 +13,7 @@
         :class="{ 'outline-when-focused': outlineWhenFocused }"
         :id="id"
         :editor="editor"
-        @drop="onTipTapDrop"
-        @drop.prevent
       />
-        <!-- class="min-h-[200px] p-4" -->
     </div>
 
     <!-- Page Width Toggle -->
@@ -24,18 +21,6 @@
       v-if="!newBookmark && !store.isMobile"
       class="fixed bottom-6 right-6 flex flex-col gap-4"
     >
-      
-      <!-- TODO: Implement listening to -->
-      <!-- <UButton
-        color="neutral"
-        variant="ghost"
-        icon="i-heroicons-speaker-wave"
-        @click="listenToText"
-        class="shadow-lg hover:shadow-xl transition-shadow"
-      >
-        Listen
-      </UButton> -->
-
       <UButton
         color="neutral"
         variant="ghost"
@@ -62,6 +47,7 @@
           variant="ghost"
           size="xs"
           icon="i-heroicons-link"
+          @mousedown.prevent
           @click="pasteUrl()"
         >
           {{ $t('tiptap_editor.paste_url') }}
@@ -69,92 +55,26 @@
       </div>
     </FloatingMenu>
 
-    <!-- Bubble Menu -->
-    <BubbleMenu
+    <!-- Formatting bubble over a selection; the link field lives inside it. -->
+    <TiptapBubbleMenu
       v-if="editor"
+      ref="bubbleMenu"
       :editor="editor"
-      :should-show="shouldShowBubbleMenu"
-      :options="{ placement: 'bottom-start' }"
-    >
-      <div class="bubble-menu-wrapper wb-bubble-menu">
-      <!-- Image Controls -->
-      <template v-if="isImageSelected">
-        <UFieldGroup size="xs">
-          <UButton
-            v-for="size in ['small', 'big', 'biggest']"
-            :key="size"
-            variant="ghost"
-            @click="setImageWidth(size)"
-          >
-            {{ $t(`tiptap_editor.image_size.${size}`) }}
-          </UButton>
-        </UFieldGroup>
-      </template>
+      :enabled="showFloatingMenu"
+      :ai-enabled="aiEnabled"
+      :suppressed="aiPanel.open"
+      @ai="openAi('edit')"
+    />
 
-      <!-- Text Controls -->
-      <template v-else>
-        <UFieldGroup size="xs">
-          <UButton
-            icon="i-heroicons-photo"
-            @click="addImage()"
-          />
-          <UButton
-            :color="editor?.isActive('codeBlock') ? 'black' : 'gray'"
-            @click="editor.chain().focus().toggleCodeBlock().run()"
-          >
-            <span class="font-mono">
-              &lt;/&gt;
-            </span>
-          </UButton>
-          <UButton
-            icon="i-heroicons-check-circle"
-            :color="editor?.isActive('taskList') ? 'black' : 'gray'"
-            @click="toggleTaskList()"
-          />
-        </UFieldGroup>
-
-        <UFieldGroup size="xs">
-          <UButton
-            v-for="level in [1, 2, 3]"
-            :key="level"
-            :color="editor?.isActive('heading', { level }) ? 'black' : 'gray'"
-            @click="editor.chain().focus().toggleHeading({ level }).run()"
-          >
-            H{{ level }}
-          </UButton>
-        </UFieldGroup>
-
-        <UFieldGroup size="xs">
-          <UButton
-            :color="editor?.isActive('bold') ? 'black' : 'gray'"
-            @click="editor.chain().focus().toggleBold().run()"
-          >
-            B
-          </UButton>
-          <UButton
-            icon="i-heroicons-italic"
-            :color="editor?.isActive('italic') ? 'black' : 'gray'"
-            @click="editor.chain().focus().toggleItalic().run()"
-          />
-          <UButton
-            icon="i-heroicons-strikethrough"
-            :color="editor?.isActive('strike') ? 'black' : 'gray'"
-            @click="editor.chain().focus().toggleStrike().run()"
-          />
-          <UButton
-            icon="i-heroicons-list-bullet"
-            :color="editor?.isActive('bulletList') ? 'black' : 'gray'"
-            @click="editor.chain().focus().toggleBulletList().run()"
-          />
-          <UButton
-            icon="i-heroicons-link"
-            :color="editor?.isActive('link')? 'black' : 'gray'"
-            @click="setLink()"
-          />
-        </UFieldGroup>
-      </template>
-      </div>
-    </BubbleMenu>
+    <!-- AI mode: rewrites the selection or writes at the caret, through the
+         backend's metered LiteLLM route. -->
+    <TiptapAiPanel
+      v-if="aiEnabled"
+      :editor="editor"
+      :open="aiPanel.open"
+      :mode="aiPanel.mode"
+      @close="aiPanel.open = false"
+    />
 
     <!-- The "/" palette, and the menu behind the grip in the margin. Both are
          views over commands this editor already had; neither writes markup of
@@ -164,6 +84,17 @@
       :editor="editor"
       :state="slashState"
       :add-image="addImage"
+      :open-ai="openAi"
+      :ai-enabled="aiEnabled"
+    />
+
+    <!-- "[[": link to another note. -->
+    <TiptapNoteLinkMenu
+      v-if="notesEnabled"
+      ref="noteLinkMenu"
+      :editor="editor"
+      :state="noteLinkState"
+      :exclude-id="store.webToShow?.objectId || ''"
     />
 
     <TiptapBlockMenu
@@ -174,55 +105,20 @@
       @close="blockMenu.open = false"
     />
 
-    <!-- Link Dialog Modal -->
-    <UModal v-model:open="showLinkDialog">
-      <template #content>
-        <UCard :ui="{ root: 'ring-0 divide-y divide-gray-100 dark:divide-gray-800' }">
-        <div class="space-y-4">
-          <div>
-            <label class="block text-sm font-medium mb-2">
-              {{ $t('tiptap_editor.url_to_link') }}
-              {{ showLinkDialog }}
-            </label>
-            <UInput
-              class="md:min-w-[280px]"
-              v-model="linkUrl"
-              placeholder="https://example.com"
-              @keydown.enter="handleLinkSubmit"
-              @keydown.escape="handleLinkCancel"
-              autofocus
-            />
-          </div>
-        </div>
-
-        <template #footer>
-          <div class="flex justify-between w-full">
-            <UButton color="neutral" variant="ghost" @click="handleLinkCancel">
-              {{ $t('common.cancel') }}
-            </UButton>
-            <UButton color="primary" @click="handleLinkSubmit" :disabled="!linkUrl.trim()">
-              {{ $t('tiptap_editor.add_link') }}
-            </UButton>
-          </div>
-        </template>
-        </UCard>
-      </template>
-    </UModal>
-
-
   </div>
 </template>
 
 <script setup>
-  import { ref, onMounted, onBeforeUnmount, watch, computed } from 'vue'
+  import { ref, onMounted, onBeforeUnmount, watch } from 'vue'
   import { storeToRefs } from 'pinia'
   import { useStore } from '~/stores/myStore'
   import Parse from 'parse'
   import { useI18n } from 'vue-i18n';
   const { t } = useI18n();
 
+  import { Extension } from '@tiptap/core'
+  import { Plugin, NodeSelection } from '@tiptap/pm/state'
   import { StarterKit } from '@tiptap/starter-kit'
-  import { Heading } from '@tiptap/extension-heading'
   import { Link } from '@tiptap/extension-link'
   import { TaskItem, TaskList, BulletList, OrderedList, ListItem } from '@tiptap/extension-list'
   import { Highlight } from '@tiptap/extension-highlight'
@@ -233,21 +129,13 @@
   import { BookmarkNode } from './extensions/BookmarkNode'
   import { ImageGallery } from './extensions/ImageGallery'
   import { SlashCommand } from './extensions/SlashCommand'
+  import { AiTarget } from './extensions/AiTarget'
+  import { NoteMention, NoteCard, NoteLinkCommands, NoteLinkTrigger } from './extensions/NoteLinks'
+  import { useNoteLinks } from '~/composables/useNoteLinks'
+  import { noteIdFromHref } from '~/utils/noteLinks'
   import { matchSlashCommands } from './extensions/slashCommands'
-
-  // Implement Global Drag Handle
-  // import GlobalDragHandle from 'tiptap-extension-global-drag-handle'
-
-  import css from 'highlight.js/lib/languages/css'
-  import js from 'highlight.js/lib/languages/javascript'
-  import ts from 'highlight.js/lib/languages/typescript'
-  import html from 'highlight.js/lib/languages/xml'
-  import { createLowlight } from 'lowlight'
   import { Editor, EditorContent } from '@tiptap/vue-3'
-  import { BubbleMenu, FloatingMenu } from '@tiptap/vue-3/menus'
-
-  const lowlight = createLowlight()
-  lowlight.register({ html, css, js, ts })
+  import { FloatingMenu } from '@tiptap/vue-3/menus'
 
   // Props
   const {
@@ -301,16 +189,13 @@
   const {
     pasteBoard,
     hasFocusTipTap,
-    typeOfNewBookmark,
     widePage,
-    showLinkDialog
   } = storeToRefs(store)
-  const { showAlert, getBase64 } = store
+  const { showAlert } = store
 
   // Refs
   const editor = ref(null)
-  const isImageSelected = ref(false)
-  const selectedNode = ref(null)
+  const bubbleMenu = ref(null)
 
   // The "/" palette. `slashState` is published by the SlashCommand extension;
   // `slashMenu` is the component that draws it and owns the highlighted row.
@@ -322,20 +207,35 @@
   // block the pointer is over, which is rarely the one the caret is in.
   const handlePos = ref(null)
   const blockMenu = ref({ open: false, rect: null, pos: null })
-  
-  const linkUrl = ref('')
+
+  // AI mode. Offered on notes, not in the one-field new-bookmark composer.
+  const aiEnabled = !newBookmark
+  const aiPanel = ref({ open: false, mode: 'edit' })
+
+  // Linked notes: the "[[" picker's state, and following links in-app.
+  // Like AI, offered on notes rather than in the composer's single field.
+  const notesEnabled = !newBookmark
+  const noteLinkMenu = ref(null)
+  const noteLinkState = ref({ active: false, query: '', from: null, to: null, rect: null })
+  const { openNote, ensureSummary, preferredStyle } = useNoteLinks()
+
+  // The HTML this editor last handed out. When it comes straight back through
+  // v-model there is nothing to do, and knowing that saves serialising the
+  // whole document a second time on every keystroke.
+  let lastEmittedHtml = modelValue
 
   // Watch handlers
   watch(() => modelValue, (value) => {
-    if (editor.value != null) {
-      const isSame = editor.value.getHTML() === value
-      if (isSame) return
-      editor.value.commands.setContent(value, false)
-    }
+    if (!editor.value || value === lastEmittedHtml) return
+    if (editor.value.getHTML() === value) return
+    lastEmittedHtml = value
+    // A change from outside (live sync, another device) is not an edit made
+    // here: emitting it back would only write the same note again.
+    editor.value.commands.setContent(value, { emitUpdate: false })
   })
 
   watch(() => visible, (value) => {
-    if (value) editor.value.commands.focus()
+    if (value) editor.value?.commands.focus()
   })
 
   // The prompt is read while ProseMirror builds its decorations, and it only
@@ -347,15 +247,7 @@
     editor.value.view.dispatch(editor.value.state.tr)
   })
 
-  // watch(() => typeOfNewBookmark.value, (value) => {
-  //   if (value === 'game') {
-  //     editor.value.commands.updatePlaceholder('Search for a game')
-  //   } else if (value === 'movie') {
-  //     editor.value.commands.updatePlaceholder('Search for a movie')
-  //   }
-  // })
-
-  ////////// Methods
+  ////////// Extensions
 
   const CustomImage = Image.extend({
     addAttributes() {
@@ -375,151 +267,182 @@
     }
   })
 
-  const CustomTaskItem = TaskItem.extend({
-    content: 'inline*',
-    addInputRules() {
-      return [
-        {
-          find: /^\s*-\s\[\s\]\s$/,
-          handler: ({ state, range, match }) => {
-            const { tr } = state
-            const start = range.from
-            const end = range.to
-            
-            tr.delete(start, end)
-            tr.setBlockType(start, start, this.editor.schema.nodes.taskItem, { checked: false })
-            
-            // Wrap in task list if not already in one
-            if (!this.editor.isActive('taskList')) {
-              tr.wrapIn(this.editor.schema.nodes.taskList)
-            }
-            
-            return tr
-          }
+  /**
+   * The editor's own keys. These used to be a `keydown` listener on `window`
+   * that was never removed: it swallowed Tab everywhere in the app (inputs,
+   * buttons, dialogs) and stacked up one more copy every time a note opened.
+   * As keyboard shortcuts they only fire while this editor has focus.
+   */
+  const EditorKeys = Extension.create({
+    name: 'wbEditorKeys',
+
+    addKeyboardShortcuts() {
+      return {
+        'Mod-k': () => bubbleMenu.value?.openLinkEditor() === true,
+        'Mod-j': () => openAi(),
+        // Notion's shortcut: Space at the start of an empty line asks AI.
+        // Anywhere else — or with the composer's single field — it's a space.
+        Space: ({ editor }) => {
+          if (!aiEnabled || slashState.value.active || noteLinkState.value.active) return false
+          const { selection } = editor.state
+          const { $from, empty } = selection
+          if (!empty || $from.parent.type.name !== 'paragraph' || $from.parent.content.size > 0) return false
+          // Inside a list item or quote an empty line is still part of it.
+          if ($from.depth > 1) return false
+          return openAi('write')
         },
-        {
-          find: /^\s*-\s\[x\]\s$/,
-          handler: ({ state, range, match }) => {
-            const { tr } = state
-            const start = range.from
-            const end = range.to
-            
-            tr.delete(start, end)
-            tr.setBlockType(start, start, this.editor.schema.nodes.taskItem, { checked: true })
-            
-            // Wrap in task list if not already in one
-            if (!this.editor.isActive('taskList')) {
-              tr.wrapIn(this.editor.schema.nodes.taskList)
-            }
-            
-            return tr
-          }
-        }
+        Escape: () => bubbleMenu.value?.handleEscape() === true,
+        Tab: ({ editor }) => {
+          // Tab belongs to the slash palette while it is open, not to the lists.
+          if (slashState.value.active || noteLinkState.value.active) return false
+          if (editor.isActive('codeBlock')) return editor.commands.insertContent('  ')
+          // Inside a list, Tab never leaves the editor — even when the item
+          // can't go any deeper, jumping focus away mid-list is worse.
+          if (editor.isActive('taskItem')) return editor.commands.sinkListItem('taskItem') || true
+          if (editor.isActive('listItem')) return editor.commands.sinkListItem('listItem') || true
+          // The composer is a single field in a form: Tab moves on from it.
+          if (newBookmark) return false
+          return editor.commands.toggleBulletList()
+        },
+        'Shift-Tab': ({ editor }) => {
+          if (slashState.value.active) return false
+          if (editor.isActive('taskItem')) return editor.commands.liftListItem('taskItem') || true
+          if (editor.isActive('listItem')) return editor.commands.liftListItem('listItem') || true
+          return false
+        },
+      }
+    },
+
+    addProseMirrorPlugins() {
+      return [
+        new Plugin({
+          props: {
+            // A plain click on a link puts the caret in it (and brings up its
+            // card in the bubble); ⌘/Ctrl-click follows it, as in every editor.
+            handleClick: (view, pos, event) => {
+              const anchor = event.target?.closest?.('a[href]')
+              if (!anchor || !view.dom.contains(anchor)) return false
+              // A link to another note opens it here, the way Craft follows
+              // a page link; ⌘/Ctrl-click still opens a new tab.
+              const noteId = noteIdFromHref(anchor.getAttribute('href'), window.location.origin)
+              if (noteId && !(event.metaKey || event.ctrlKey) && event.button === 0) {
+                openNote(noteId)
+                return true
+              }
+              if (!(event.metaKey || event.ctrlKey)) return false
+              window.open(anchor.href, '_blank', 'noopener,noreferrer')
+              return true
+            },
+            handlePaste: (view, event) => handlePaste(event),
+            handleDrop: (view, event, slice, moved) => handleDrop(view, event, moved),
+          },
+        }),
       ]
-    }
+    },
   })
 
-  async function listenToText(){
-    
+  ////////// AI
+
+  /**
+   * Opens AI mode. With text selected it works on that text ('edit');
+   * otherwise it writes at the caret ('write'). The range is handed to the
+   * AiTarget plugin, which keeps it highlighted and up to date while focus
+   * is in the panel.
+   */
+  function openAi(mode) {
+    if (!aiEnabled || !editor.value?.isEditable) return false
+    const { selection } = editor.value.state
+    const caretOnly = selection.empty || selection instanceof NodeSelection
+    const resolved = mode || (caretOnly ? 'write' : 'edit')
+    const range = resolved === 'edit' && !caretOnly
+      ? { from: selection.from, to: selection.to }
+      : { from: selection.to, to: selection.to }
+
+    editor.value.commands.setAiTarget(range)
+    aiPanel.value = { open: true, mode: resolved }
+    return true
   }
 
-  const toggleTaskList = () => {
-    const { selection, doc } = editor.value.state
-    const { from, empty } = selection
-
-    // If we have a selection or cursor position, check what we're dealing with
-    if (!empty) {
-      // If there's a selection, convert it to a task list
-      editor.value.chain().focus().toggleTaskList().run()
-    } else {
-      // Check if cursor is in a paragraph or other node that can be converted
-      const $pos = doc.resolve(from)
-      
-      // Check if we're already in a task list
-      if (editor.value.isActive('taskList')) {
-        // Toggle off task list
-        editor.value.chain().focus().toggleTaskList().run()
-      } else {
-        // Check if we're in a paragraph or other convertible node
-        const parentNode = $pos.parent
-        
-        if (parentNode && (parentNode.type.name === 'paragraph' || parentNode.type.name === 'heading')) {
-          // Convert current paragraph/heading to a task list
-          const nodeStart = $pos.start($pos.depth)
-          const nodeEnd = nodeStart + parentNode.nodeSize
-          
-          // Select the current node and convert to task list
-          editor.value.chain()
-            .focus()
-            .setTextSelection({ from: nodeStart, to: nodeEnd })
-            .toggleTaskList()
-            .run()
-        } else {
-          // Just create a new task list
-          editor.value.chain().focus().toggleTaskList().run()
-        }
-      }
-    }
-  }
+  ////////// Pasting a link in as a card
 
   async function pasteUrl() {
-    if(newBookmark) return emit('pasteNewUrl')
-    console.log('[Tiptap] text: ', text)
+    if (newBookmark) return emit('pasteNewUrl')
 
     try {
-      if(showLinkDialog.value) return
-      const text = await navigator.clipboard.readText();
-
-      if (text) {
-        editor.value.commands.insertContent(text);
-        editor.value.commands.setLink({ href: text });
-        editor.value.commands.focus();
-        addPreviewNode(text);
-      }
+      const text = (await navigator.clipboard.readText())?.trim()
+      if (text) await addPreviewNode(text)
     } catch (err) {
-      console.error('Failed to read clipboard:', err);
+      console.error('Failed to read clipboard:', err)
     }
   }
 
-  const selectionUpdated = (editorInstance) => {
-    if (!editorInstance || !editorInstance.state) return
-
-    const { from } = editorInstance.state.selection
-    if (from === undefined) return
-
-    const node = editorInstance.state.doc.nodeAt(from)
-    selectedNode.value = node
-
-    if (!node) {
-      isImageSelected.value = false
-      return
+  /** Pasted files become pictures; a bare URL on an empty selection becomes a card. */
+  function handlePaste(event) {
+    const files = imageFilesFrom(event.clipboardData)
+    if (files.length) {
+      insertImageFiles(files)
+      return true
     }
 
-    const type = node.type.name
-    isImageSelected.value = type === 'image'
+    // With text selected, the Link extension turns the selection into a link
+    // to the pasted URL, which is what pasting over text should do.
+    if (newBookmark || !editor.value?.state.selection.empty) return false
+    const text = event.clipboardData?.getData('text/plain')?.trim()
+
+    // A WebBites note URL becomes a linked note, not a website card.
+    const noteId = text && noteIdFromHref(text, window.location.origin)
+    if (noteId) {
+      insertPastedNoteLink(noteId)
+      return true
+    }
+
+    if (!text || !store.validateUrl(text)) return false
+
+    addPreviewNode(text)
+    return true
   }
 
-const setImageWidth = (size) => {
-    const { from } = editor.value.state.selection
-    const node = editor.value.state.doc.nodeAt(from)
-
-    if (!node || node.type.name !== 'image') return
-
-    // Get current node attributes and update size
-    const attrs = { ...node.attrs, size }
-
-    // Update the image with new size
-    editor.value.chain()
-      .focus()
-      .setImage(attrs)
-      .run()
+  async function insertPastedNoteLink(id) {
+    const summary = await ensureSummary(id)
+    if (!editor.value || editor.value.isDestroyed) return
+    editor.value.chain().focus().insertNoteLink({ id, title: summary?.title || '' }, preferredStyle()).run()
   }
+
+  async function addPreviewNode(text) {
+    if (!store.validateUrl(text) || newBookmark) return
+
+    try {
+      const preview = await store.fetchWebsitePreview(text)
+      if (!preview) throw new Error('No preview')
+      editor.value?.chain()
+        .focus()
+        .insertContent({
+          type: 'bookmarkPreview',
+          attrs: { url: text, preview }
+        })
+        .run()
+    } catch (err) {
+      console.error('Error fetching preview:', err)
+      // Fall back to an ordinary link rather than dropping what was pasted.
+      editor.value?.chain()
+        .focus()
+        .insertContent({
+          type: 'text',
+          text,
+          marks: [{ type: 'link', attrs: { href: text } }]
+        })
+        .run()
+    }
+  }
+
+  ////////// Images
+
+  const MAX_FILE_SIZE = 10 * 1024 * 1024 // 10MB
 
   const saveFile = async (file) => {
-    console.log('[Tiptap] saveFile: ', file)
-    let parseFile = new Parse.File(file.name, file)
+    const parseFile = new Parse.File(sanitizeFileName(file.name) || 'image', file)
     const Files = Parse.Object.extend("files")
-    let fileObject = new Files()
+    const fileObject = new Files()
     fileObject.setACL(new Parse.ACL(Parse.User.current()))
     fileObject.set("file", parseFile)
     fileObject.set("user", Parse.User.current())
@@ -527,351 +450,98 @@ const setImageWidth = (size) => {
     return parseFile
   }
 
-  const addImage = async (imageFile) => {
-    try {
-      let savedFile;
-      let file;
-
-      // If imageFile is provided, use it directly
-      if (imageFile) {
-        file = imageFile;
-        savedFile = await saveFile(file)
-
-        if (editor.value) {
-          const imageAttrs = {
-            src: savedFile.url(),
-            alt: sanitizeFileName(file.name),
-            size: 'big' // Default size
-          }
-
-          // Check if cursor is inside or next to an image gallery
-          const { selection } = editor.value.state
-          const gallery = editor.value.state.doc.nodeAt(selection.from)?.type.name === 'imageGallery'
-
-          if (gallery) {
-            // Add to existing gallery
-            editor.value.chain()
-              .focus()
-              .addImageToGallery(imageAttrs)
-              .run()
-          } else {
-            // Create new gallery with image
-            editor.value.chain()
-              .focus()
-              .insertContent({
-                type: 'imageGallery',
-                content: [{
-                  type: 'image',
-                  attrs: imageAttrs
-                }]
-              })
-              .run()
-          }
-        }
-      } else {
-        // Otherwise, create file input to let user select a file
-        const input = createFileInput()
-        input.click()
-        input.onchange = async (event) => {
-          file = event.target.files[0]
-          if (!file) return
-
-          savedFile = await saveFile(file)
-
-          if (editor.value) {
-            const imageAttrs = {
-              src: savedFile.url(),
-              alt: sanitizeFileName(file.name),
-              size: 'big' // Default size
-            }
-
-            // Check if cursor is inside or next to an image gallery
-            const { selection } = editor.value.state
-            const gallery = editor.value.state.doc.nodeAt(selection.from)?.type.name === 'imageGallery'
-
-            if (gallery) {
-              // Add to existing gallery
-              editor.value.chain()
-                .focus()
-                .addImageToGallery(imageAttrs)
-                .run()
-            } else {
-              // Create new gallery with image
-              editor.value.chain()
-                .focus()
-                .insertContent({
-                  type: 'imageGallery',
-                  content: [{
-                    type: 'image',
-                    attrs: imageAttrs
-                  }]
-                })
-                .run()
-            }
-          }
-        }
-      }
-    } catch (error) {
-      throw new Error(t('tiptap_editor.errors.upload_failed', { error: error.message }))
-    }
-  }
-
-  const createFileInput = () => {
-    const input = document.createElement('input')
-    input.type = 'file'
-    input.accept = 'image/*'
-    input.multiple = false
-    return input
-  }
-
-  const sanitizeFileName = (name) => {
+  const sanitizeFileName = (name = '') => {
     // Remove any characters that could cause issues in HTML attributes
     return name.replace(/['"<>]/g, '').trim()
   }
 
-  const handleDirectFileUpload = async (file, position) => {
-    // Validate file
-    if (!file) {
-      throw new Error(t('tiptap_editor.errors.no_file'))
-    }
-
-    // Check file size (10MB limit)
-    const MAX_FILE_SIZE = 10 * 1024 * 1024 // 10MB in bytes
-    if (file.size > MAX_FILE_SIZE) {
-      throw new Error(t('tiptap_editor.errors.too_large'))
-    }
-
-    // Validate file type
-    if (!file.type.startsWith('image/')) {
-      throw new Error(t('tiptap_editor.errors.not_image'))
-    }
-
-    try {
-      // Update status
-      showAlert({
-        type: 'info',
-        message: t('alerts.editor.image_upload_progress'),
-        permanent: true
-      })
-
-      // Save file to Parse
-      console.log('[Tiptap] handleDirectFileUpload: ', file)
-      const savedFile = await saveFile(file)
-
-      // Success notification
-      showAlert({
-        type: 'success',
-        message: t('alerts.image_upload.success'),
-        duration: 3000
-      })
-
-      // Insert image into editor
-      if (editor.value) {
-        if (position !== undefined) {
-          // Insert at specific position
-          const imageNode = editor.value.schema.nodes.image.create({
-            src: savedFile.url(),
-            alt: sanitizeFileName(file.name)
-          })
-          const transaction = editor.value.state.tr.insert(position, imageNode)
-          editor.value.view.dispatch(transaction)
-        } else {
-          // Insert at current cursor position
-          editor.value.chain()
-            .focus()
-            .setImage({
-              src: savedFile.url(),
-              alt: file.name
-            })
-            .run()
-        }
-      }
-
-      return savedFile
-
-    } catch (error) {
-      throw new Error(t('tiptap_editor.errors.upload_failed', { error: error.message }))
-    }
+  function imageFilesFrom(dataTransfer) {
+    return Array.from(dataTransfer?.files || []).filter((file) => file.type.startsWith('image/'))
   }
-
-  const onTipTapDrop = async (event) => {
-    try {
-      const files = event.dataTransfer.files
-      if (files.length === 0) return
-
-      // Get drop position
-      const dropPos = editor.value.view.posAtCoords({
-        left: event.clientX,
-        top: event.clientY
-      })
-
-      if (!dropPos) return
-
-      // Prevent default to handle drop ourselves
-      event.preventDefault()
-
-      // Map position through any existing transforms
-      const mappedPos = editor.value.state.tr.mapping.map(dropPos.pos)
-
-      // Handle the first dropped file
-      await handleDirectFileUpload(files[0], mappedPos)
-
-    } catch (error) {
-      showAlert({
-        type: 'error',
-        message: t('alerts.editor.image_upload_error', { error: error.message })
-      })
-      console.error('Error in onTipTapDrop:', error)
-    }
-  }
-
-  const pasteHandler = async (e) => {
-    try {
-      console.log('[Tiptap] pasteHandler: ', e)
-      if (!editor.value || !hasFocusTipTap.value) return
-      // Handle file uploads
-      const file = e.clipboardData?.files?.[0]
-      if (file) {
-        console.log('[Tiptap] imageFile: ', file)
-        await addImage(file)
-        return
-      }
-
-      // Handle URL paste
-      if(showLinkDialog.value || editor.value?.state.selection.content().size) return
-      const text = e.clipboardData.getData('text')
-
-      // Fix for RangeError: Manually handle URL paste to ensure text exists before addPreviewNode tries to delete it
-      if (store.validateUrl(text) && !newBookmark) {
-        e.preventDefault()
-        await addPreviewNode(text)
-      }
-      
-    } catch (err) {
-      console.log("Error pasting to Tiptap: ", err)
-    }
-  }
-
-  async function addPreviewNode(text) {
-    if (store.validateUrl(text) && !newBookmark) {
-
-      console.log('[Tiptap] addPreviewNode: ', text)
-
-      try {
-        const preview = await store.fetchWebsitePreview(text)
-
-        if (preview && editor.value?.commands) {
-          editor.value.chain()
-            .focus()
-            .insertContent({
-              type: 'bookmarkPreview',
-              attrs: {
-                url: text,
-                preview: preview
-              }
-            })
-            .run()
-        }
-      } catch (err) {
-        console.error('Error fetching preview:', err)
-        if (editor.value?.commands) {
-            editor.value.chain()
-              .focus()
-              .insertContent(text)
-              .setLink({ href: text })
-              .run()
-        }
-      }
-    }
-  }
-
-  const setLink = () => {
-    const previousUrl = editor.value.getAttributes('link').href
-
-    // If it's already a link, remove it
-    if (previousUrl) {
-      editor.value
-        .chain()
-        .focus()
-        .extendMarkRange('link')
-        .unsetLink()
-        .run()
-      return
-    }
-
-    // Otherwise show dialog for new URL
-    linkUrl.value = ''
-    showLinkDialog.value = true
-  }
-
-  const handleLinkSubmit = () => {
-    const url = linkUrl.value.trim()
-
-    if (!url) {
-      showLinkDialog.value = false
-      return
-    }
-
-    // Validate URL format
-    if (!url.match(/^https?:\/\//)) {
-      // Auto-prepend https:// if missing
-      linkUrl.value = 'https://' + url
-      return
-    }
-
-    // Set the new link
-    editor.value
-      .chain()
-      .focus()
-      .extendMarkRange('link')
-      .setLink({ href: url })
-      .run()
-
-    showLinkDialog.value = false
-    linkUrl.value = ''
-  }
-
-  const handleLinkCancel = () => {
-    showLinkDialog.value = false
-    linkUrl.value = ''
-  }
-
-  // Computed
-  const showMenu = computed(() => {
-    try {
-      return typeOfNewBookmark.value === 'empty' || typeOfNewBookmark.value === 'textNote'
-    } catch (error) {
-      console.log("error in showMenu in tiptap ", error)
-      return false
-    }
-  })
 
   /**
-   * When the floating menus are allowed to appear.
-   *
-   * These used to be `v-if`s. Both menus move their own element out of where
-   * Vue rendered it — Floating UI reparents them — so mounting and unmounting
-   * one mid-update leaves Vue patching a subtree whose parent has gone
-   * ("Cannot read properties of null (reading 'insertBefore')"). The
-   * new-bookmark composer made that constant: it re-reads the kind of bookmark
-   * you are writing on every keystroke, and `showFloatingMenu` follows it, so
-   * typing a URL into a note tore the menu down in the middle of a patch.
-   *
-   * They stay mounted for the life of the editor now, and the conditions move
-   * into the plugins' own `shouldShow`, which is where a menu is asked whether
-   * it belongs on screen.
+   * Uploads pictures and puts them in the note as one gallery — at `pos` when
+   * they were dropped somewhere, otherwise where the caret is (joining the
+   * gallery it is in, if any). Paste, drop and the picker all come through
+   * here, so they validate, report progress and lay out the same way.
    */
-  const shouldShowBubbleMenu = ({ editor: instance, view, state }) => {
-    if (!showFloatingMenu || !instance.isEditable) return false
-    // Clicking a control inside the menu takes focus off the editor; the menu
-    // must not vanish out from under the pointer when it does.
-    const focusIsInMenu = !!document.activeElement?.closest?.('.wb-bubble-menu')
-    if (!view.hasFocus() && !focusIsInMenu) return false
-    // A bubble menu acts on a selection. A bare caret has nothing to act on;
-    // a selected image is not empty, so the image controls still come up.
-    return !state.selection.empty
+  async function insertImageFiles(files, pos) {
+    if (!editor.value || !files.length) return
+
+    const tooLarge = files.find((file) => file.size > MAX_FILE_SIZE)
+    if (tooLarge) {
+      showAlert({ type: 'error', message: t('tiptap_editor.errors.too_large') })
+      return
+    }
+
+    showAlert({ type: 'info', message: t('alerts.editor.image_upload_progress'), permanent: true, loader: true })
+
+    try {
+      const saved = await Promise.all(files.map(saveFile))
+      const images = saved.map((parseFile, index) => ({
+        type: 'image',
+        attrs: { src: parseFile.url(), alt: sanitizeFileName(files[index].name), size: 'big' }
+      }))
+
+      if (!editor.value || editor.value.isDestroyed) return
+      const gallery = { type: 'imageGallery', content: images }
+
+      if (typeof pos === 'number') {
+        editor.value.chain().focus().insertContentAt(pos, gallery).run()
+      } else {
+        const { selection, doc } = editor.value.state
+        const inGallery = doc.nodeAt(selection.from)?.type.name === 'imageGallery'
+        const chain = editor.value.chain().focus()
+        if (inGallery) images.forEach((image) => chain.addImageToGallery(image.attrs))
+        else chain.insertContent(gallery)
+        chain.run()
+      }
+
+      showAlert({ type: 'success', message: t('alerts.image_upload.success'), permanent: false, loader: false, timeOnScreen: 3000 })
+    } catch (error) {
+      console.error('[Tiptap] image upload failed', error)
+      showAlert({
+        type: 'error',
+        permanent: false,
+        loader: false,
+        message: t('tiptap_editor.errors.upload_failed', { error: error.message })
+      })
+    }
   }
 
+  /** The picker behind the "/" palette's Image entry. */
+  const addImage = () => {
+    const input = document.createElement('input')
+    input.type = 'file'
+    input.accept = 'image/*'
+    input.multiple = true
+    input.onchange = () => insertImageFiles(imageFilesFrom(input))
+    input.click()
+  }
+
+  function handleDrop(view, event, moved) {
+    // Dragging a block around is ProseMirror's business.
+    if (moved) return false
+    const files = imageFilesFrom(event.dataTransfer)
+    if (!files.length) return false
+
+    const target = view.posAtCoords({ left: event.clientX, top: event.clientY })
+    event.preventDefault()
+    insertImageFiles(files, target?.pos)
+    return true
+  }
+
+  ////////// Floating menu
+
+  /**
+   * When the floating menu is allowed to appear.
+   *
+   * It used to be a `v-if`. The menu moves its own element out of where Vue
+   * rendered it — Floating UI reparents it — so mounting and unmounting it
+   * mid-update leaves Vue patching a subtree whose parent has gone ("Cannot
+   * read properties of null (reading 'insertBefore')"). It stays mounted for
+   * the life of the editor and the conditions live in `shouldShow`.
+   */
   const shouldShowFloatingMenu = ({ view, state }) => {
     // The one thing it offers is pasting the clipboard in as a bookmark card,
     // so it has nothing to say unless the clipboard holds a link.
@@ -880,20 +550,6 @@ const setImageWidth = (size) => {
     const { $anchor, empty } = state.selection
     return empty && $anchor.depth === 1 && $anchor.parent.isTextblock && $anchor.parent.childCount === 0
   }
-
-  const getSelectedImageSize = computed(() => {
-    if (!selectedNode.value) return 'big'
-
-    const { from } = editor.value.state.selection
-    const node = editor.value.state.doc.nodeAt(from)
-
-    if (node.type.name !== 'image') return
-
-    let img = document.querySelector('.ProseMirror-selectednode')
-
-    if (img.classList.contains('big')) return 'big'
-    if (img.classList.contains('small')) return 'small'
-  })
 
   ////////// Block handle
 
@@ -965,73 +621,14 @@ const setImageWidth = (size) => {
   // Lifecycle hooks
   onMounted(() => {
     try {
-      document.addEventListener('paste', pasteHandler)
-
-      window.addEventListener('keydown', (e) => {
-        // Tab belongs to the slash palette while it is open, not to the lists.
-        if (e.code === 'Tab' && !slashState.value.active) {
-          e.preventDefault()
-          
-          // Handle task list indentation
-          if (editor.value.isActive('taskList')) {
-            if (!e.shiftKey) {
-              // Indent task item
-              editor.value.chain().focus().sinkListItem('taskItem').run()
-            } else {
-              // Outdent task item
-              editor.value.chain().focus().liftListItem('taskItem').run()
-            }
-          }
-          // Handle bullet list indentation
-          else if (editor.value.isActive('bulletList')) {
-            if (!e.shiftKey) {
-              // Indent bullet list item
-              editor.value.chain().focus().sinkListItem('listItem').run()
-            } else {
-              // Outdent bullet list item
-              editor.value.chain().focus().liftListItem('listItem').run()
-            }
-          }
-          // Create bullet list if not in any list
-          else if (!e.shiftKey) {
-            editor.value.chain().focus().toggleBulletList().run()
-          }
-        }
-      })
-
       editor.value = new Editor({
-        onSelectionUpdate: ({ editor }) => selectionUpdated(editor),
         onCreate: ({ editor }) => {
-          // Add drag event listeners for smooth animations
-          const prosemirror = editor.view.dom
-          
-          // Listen for drag start
-          prosemirror.addEventListener('dragstart', (e) => {
-            prosemirror.classList.add('ProseMirror-dragging')
-            // Add animation class to all nodes
-            const nodes = prosemirror.querySelectorAll('p, h1, h2, h3, h4, h5, h6, ul, ol, li, blockquote, pre, div, .bookmark-preview-node')
-            nodes.forEach(node => {
-              node.style.transition = 'transform 0.2s cubic-bezier(0.25, 0.46, 0.45, 0.94), margin 0.2s cubic-bezier(0.25, 0.46, 0.45, 0.94)'
-            })
-          })
-          
-          // Listen for drag end
-          prosemirror.addEventListener('dragend', (e) => {
-            prosemirror.classList.remove('ProseMirror-dragging')
-            // Reset transitions
-            setTimeout(() => {
-              const nodes = prosemirror.querySelectorAll('p, h1, h2, h3, h4, h5, h6, ul, ol, li, blockquote, pre, div, .bookmark-preview-node')
-              nodes.forEach(node => {
-                node.style.transition = ''
-              })
-            }, 300)
-          })
-          
-          // Listen for drag over to animate surrounding nodes
-          prosemirror.addEventListener('dragover', (e) => {
-            e.preventDefault()
-            prosemirror.classList.add('node-repositioning')
-          })
+          // The dragged block gets a lift while it is in the air; the class is
+          // all the CSS needs, so nothing walks the document on dragstart.
+          const dom = editor.view.dom
+          dom.addEventListener('dragstart', () => dom.classList.add('ProseMirror-dragging'))
+          dom.addEventListener('dragend', () => dom.classList.remove('ProseMirror-dragging'))
+          dom.addEventListener('drop', () => dom.classList.remove('ProseMirror-dragging'))
         },
         extensions: [
           // Configure StarterKit to exclude conflicting list extensions
@@ -1047,10 +644,16 @@ const setImageWidth = (size) => {
             listItem: false,
             // Exclude Link since we're using a standalone Link extension
             link: false,
+            dropcursor: { color: 'var(--ui-primary, #22c55e)', width: 2 },
           }),
-          Link,
+          Link.configure({
+            // Clicking a link edits it (the bubble shows its card); ⌘-click
+            // opens it — see EditorKeys.
+            openOnClick: false,
+            defaultProtocol: 'https',
+          }),
           Highlight,
-          
+
           ListItem,
           BulletList,
           OrderedList,
@@ -1072,6 +675,17 @@ const setImageWidth = (size) => {
               class: 'bookmark-preview-node'
             }
           }),
+          EditorKeys,
+          AiTarget,
+          NoteMention,
+          NoteCard,
+          NoteLinkCommands,
+          ...(notesEnabled ? [
+            NoteLinkTrigger.configure({
+              onStateChange: (state) => { noteLinkState.value = state },
+              onKeyDown: (event) => noteLinkMenu.value?.handleKeyDown(event) === true,
+            }),
+          ] : []),
           // The margin handle is for a document with blocks to rearrange. The
           // new-bookmark composer is one field holding one link or one note,
           // and tippy renders the handle into the body — so hiding it with CSS
@@ -1087,34 +701,25 @@ const setImageWidth = (size) => {
               placement: 'left',
               offset: [0, 0],
             },
-            onNodeChange: ({ node, editor, pos }) => {
+            onNodeChange: ({ node, pos }) => {
               // Remember which block the handle is on, so the "+" and the grip
               // menu act on it rather than on wherever the caret happens to be.
               handlePos.value = node ? pos : null
               if (!node) blockMenu.value = { open: false, rect: null, pos: null }
-
-              // Add smooth transitions when nodes change position
-              if (editor && editor.view && editor.view.dom) {
-                const prosemirror = editor.view.dom
-                prosemirror.classList.add('node-repositioning')
-                
-                // Remove class after animation completes
-                setTimeout(() => {
-                  prosemirror.classList.remove('node-repositioning')
-                }, 300)
-              }
             },
           }),
           ]),
           // The note's own prompt on the very first line, and Notion's hint on
           // every other empty one — the whole of the editor's chrome while you
-          // are simply writing.
+          // are simply writing. Only the line the caret is on shows the hint,
+          // so a note with gaps in it isn't littered with them.
           Placeholder.configure({
             placeholder: ({ node, pos }) =>
               pos === 0 && node.type.name === 'paragraph'
                 ? (placeholder || t('common.tiptap_placeholder'))
-                : 'Type \u2018/\u2019 for commands',
+                : (aiEnabled ? t('tiptap_editor.ai_slash_hint') : t('tiptap_editor.slash_hint')),
             showOnlyWhenEditable: true,
+            showOnlyCurrent: true,
             includeChildren: false,
           }),
           SlashCommand.configure({
@@ -1130,8 +735,8 @@ const setImageWidth = (size) => {
         onBlur: () => hasFocusTipTap.value = false,
         onDestroy: () => hasFocusTipTap.value = false,
         onUpdate: ({ editor }) => {
-          const html = editor.getHTML()
-          emit('update:modelValue', html)
+          lastEmittedHtml = editor.getHTML()
+          emit('update:modelValue', lastEmittedHtml)
         },
       })
     } catch (err) {
@@ -1141,7 +746,7 @@ const setImageWidth = (size) => {
 
   onBeforeUnmount(() => {
     try {
-      editor.value.destroy()
+      editor.value?.destroy()
     } catch (error) {
       console.log("error in beforeUnmount in tiptap ", error)
     }
@@ -1149,13 +754,14 @@ const setImageWidth = (size) => {
 
 </script>
 
+
 <style>
 @reference "../assets/css/tailwind.css";
   /* Every empty block says what it is for — the note's own prompt on the first
      line, "Type / for commands" on the rest. The size is inherited, so the
      hint on an empty heading is heading-sized. */
   .tiptap .is-empty::before {
-    @apply text-gray-400 dark:text-gray-600 font-light;
+    @apply text-neutral-400 dark:text-neutral-500 font-light;
     content: attr(data-placeholder);
     float: left;
     height: 0;
@@ -1187,54 +793,17 @@ const setImageWidth = (size) => {
     > * {
       /* The margin is the handle's gutter: it has to hold a "+" and a grip. */
       margin-left: 3rem;
-      transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-    }
-
-    p, h1, h2, h3, h4, h5, h6, ul, ol, li, blockquote, pre, div, .bookmark-preview-node {
-      transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1), 
-                  margin 0.3s cubic-bezier(0.4, 0, 0.2, 1),
-                  padding 0.3s cubic-bezier(0.4, 0, 0.2, 1),
-                  top 0.3s cubic-bezier(0.4, 0, 0.2, 1),
-                  left 0.3s cubic-bezier(0.4, 0, 0.2, 1),
-                  opacity 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-      will-change: transform, margin, padding, top, left, opacity;
-    }
-
-    /* Enhanced transitions during drag state */
-    &.ProseMirror-dragging {
-      p, h1, h2, h3, h4, h5, h6, ul, ol, li, blockquote, pre, div, .bookmark-preview-node {
-        transition: transform 0.2s cubic-bezier(0.25, 0.46, 0.45, 0.94),
-                    top 0.2s cubic-bezier(0.25, 0.46, 0.45, 0.94),
-                    left 0.2s cubic-bezier(0.25, 0.46, 0.45, 0.94),
-                    opacity 0.2s cubic-bezier(0.25, 0.46, 0.45, 0.94);
-      }
-    }
-
-    /* Enhanced animations during node repositioning */
-    &.node-repositioning {
-      p, h1, h2, h3, h4, h5, h6, ul, ol, li, blockquote, pre, div, .bookmark-preview-node {
-        transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1),
-                    margin 0.3s cubic-bezier(0.4, 0, 0.2, 1),
-                    padding 0.3s cubic-bezier(0.4, 0, 0.2, 1) !important;
-      }
-    }
-
-    /* Animate nodes being displaced during drag */
-    .ProseMirror-drop-target {
-      transition: transform 0.2s cubic-bezier(0.25, 0.46, 0.45, 0.94) !important;
-    }
-
-    /* Smooth animation for nodes moving out of the way */
-    .ProseMirror-drag-placeholder {
-      transition: all 0.2s cubic-bezier(0.25, 0.46, 0.45, 0.94);
-      opacity: 0.5;
     }
   }
 
+  /* Blocks carry no transitions of their own. They used to animate margin,
+     padding, top and left — with `will-change` on all of them — on every
+     paragraph, list item and div in the note, which promoted each one to its
+     own compositor layer and made long notes sluggish to type in, for motion
+     that never happened (blocks don't move until they are dropped). */
   .ProseMirror-selectednode,
   .ProseMirror-selectednoderange {
     position: relative;
-    transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
 
     &::before {
       position: absolute;
@@ -1247,7 +816,6 @@ const setImageWidth = (size) => {
       bottom: -0.25rem;
       background-color: rgba(112, 207, 248, 0.31);
       border-radius: 0.2rem;
-      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
     }
   }
 
@@ -1258,22 +826,6 @@ const setImageWidth = (size) => {
     transition: transform 0.2s cubic-bezier(0.25, 0.46, 0.45, 0.94),
                 opacity 0.2s ease;
     z-index: 1000;
-  }
-
-  /* Drop zone indicator with smooth transitions */
-  .ProseMirror .drop-cursor {
-    border-left: 2px solid #3b82f6;
-    transition: all 0.2s ease;
-    animation: pulse 1s infinite;
-  }
-
-  @keyframes pulse {
-    0%, 100% {
-      opacity: 1;
-    }
-    50% {
-      opacity: 0.5;
-    }
   }
 
   .new-bookmark-wrapper{
@@ -1291,9 +843,9 @@ const setImageWidth = (size) => {
     button {
       @apply flex h-5 w-5 items-center justify-center rounded
              text-sm leading-none
-             text-gray-400 dark:text-gray-500
-             hover:bg-gray-100 hover:text-gray-700
-             dark:hover:bg-gray-800 dark:hover:text-gray-200
+             text-neutral-400 dark:text-neutral-500
+             hover:bg-neutral-900/[0.06] hover:text-neutral-700
+             dark:hover:bg-white/10 dark:hover:text-neutral-200
              transition-colors;
     }
   }
@@ -1317,16 +869,15 @@ const setImageWidth = (size) => {
     }
   }
 
-  /* The bubble menu is the only formatting chrome left, so it reads as one
-     floating control rather than a toolbar. */
-  .wb-bubble-menu {
-    @apply rounded-full px-1 shadow-xl shadow-black/10 dark:shadow-black/40;
-  }
-
+  /* Same capsule as the formatting bubble (TiptapBubbleMenu.vue). */
   .wb-floating-menu {
-    @apply flex w-fit gap-1 rounded-full border border-gray-200 bg-white/95 p-1
-           shadow-lg backdrop-blur
-           dark:border-gray-700 dark:bg-gray-900/90;
+    @apply flex w-fit gap-1 rounded-full p-1
+           bg-white/70 dark:bg-neutral-900/70 backdrop-blur-2xl;
+    -webkit-backdrop-filter: blur(40px);
+    box-shadow:
+      0 0 0 0.5px rgb(0 0 0 / 0.08),
+      0 1px 2px rgb(0 0 0 / 0.06),
+      0 8px 24px -4px rgb(0 0 0 / 0.14);
   }
 
 </style>

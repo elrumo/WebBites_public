@@ -14,7 +14,7 @@
  */
 
 import Parse from 'parse/node.js';
-import { createError } from 'h3';
+import { HTTPError } from 'nitro/h3';
 import {
   INVITE_TTL_MS, MAX_MEMBERS_PER_BOARD, memberKey,
   type Invite, type MemberRole, type MemberStatus,
@@ -88,7 +88,7 @@ export async function getMemberOrThrow(board: Parse.Object, memberId: string): P
   try {
     return await new Parse.Query(BoardMembers).equalTo('board', board).get(memberId, { useMasterKey: true });
   } catch {
-    throw createError({ statusCode: 404, statusMessage: 'Member not found' });
+    throw new HTTPError({ statusCode: 404, statusMessage: 'Member not found' });
   }
 }
 
@@ -181,7 +181,7 @@ export async function inviteMember(
   // The owner's own account is skipped by `parseInvites` by email; this covers
   // a second address that resolves to the same account.
   if (account && account.id === board.get('owner')?.id) {
-    throw createError({ statusCode: 400, statusMessage: 'You already own this board' });
+    throw new HTTPError({ statusCode: 400, statusMessage: 'You already own this board' });
   }
 
   const row = existing ?? new BoardMembers();
@@ -221,7 +221,7 @@ export async function acceptInvite(
   rawToken: unknown,
 ): Promise<{ member: Parse.Object; board: Parse.Object; role: MemberRole }> {
   if (!isWellFormedToken(rawToken)) {
-    throw createError({ statusCode: 400, statusMessage: 'This invite link is not valid' });
+    throw new HTTPError({ statusCode: 400, statusMessage: 'This invite link is not valid' });
   }
   const row = await new Parse.Query(BoardMembers)
     .equalTo('tokenHash', hashToken(rawToken))
@@ -231,10 +231,10 @@ export async function acceptInvite(
   const board = row?.get('board');
   const expiresAt = row?.get('expiresAt') as Date | undefined;
   if (!row || !board || board.get('isDeleted') || (expiresAt && expiresAt.getTime() < Date.now())) {
-    throw createError({ statusCode: 410, statusMessage: 'This invite link has expired or was already used' });
+    throw new HTTPError({ statusCode: 410, statusMessage: 'This invite link has expired or was already used' });
   }
   if (board.get('owner')?.id === user.id) {
-    throw createError({ statusCode: 400, statusMessage: 'You already own this board' });
+    throw new HTTPError({ statusCode: 400, statusMessage: 'You already own this board' });
   }
 
   // One account, one row per board: fold into an existing membership if the

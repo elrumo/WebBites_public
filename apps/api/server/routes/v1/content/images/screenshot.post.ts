@@ -1,8 +1,10 @@
 import Parse from 'parse/node.js';
-import { defineEventHandler, readBody, H3Event, createError } from 'h3';
+import { defineHandler, readBody, H3Event, HTTPError } from 'nitro/h3';
 import { fetchUrl, isUrlReachable } from '#root/server/utils/serverUtils.js';
 import { screenshotServiceBase, screenshotServiceUrl, screenshotServiceKey } from '#root/server/utils/renderService.js';
 import { assertPublicUrl } from '#root/server/utils/safeUrl';
+import { log } from '../../../../utils/bookmarkLogger'
+import { defineRouteMeta } from 'nitro'
 
 Parse.initialize(process.env.VITE_PARSE_ID as string, process.env.VITE_PARSE_JS_KEY as string, process.env.VITE_PARSE_MASTER_KEY as string);
 Parse.serverURL = process.env.VITE_PARSE_URL as string;
@@ -280,7 +282,7 @@ export async function captureScreenshot(params: CaptureParams): Promise<Screensh
 }
 
 /** HTTP wrapper - kept for external callers; internal ones use captureScreenshot. */
-export default defineEventHandler(async (event: H3Event): Promise<ScreenshotResponse> => {
+export default defineHandler(async (event: H3Event): Promise<ScreenshotResponse> => {
     const body = await readBody(event) as CaptureParams;
     try {
         return await captureScreenshot(body);

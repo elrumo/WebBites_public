@@ -1,6 +1,7 @@
-import { createError, defineEventHandler, readBody, setResponseStatus } from 'h3'
+import { HTTPError, defineHandler, readBody, setResponseStatus } from 'nitro/h3'
 import { describeRun, startMeilisearchSync, SyncRequestError } from '#root/server/services/meilisearchSync'
 import { parseUserRef } from '#root/server/utils/meilisearchSyncControl'
+import { defineRouteMeta } from 'nitro'
 
 // Internal-only (/v1/sync): the web app's admin page calls it through
 // /api/admin/meilisearchSync after checking the caller is an admin.
@@ -32,13 +33,13 @@ defineRouteMeta({
   },
 })
 
-export default defineEventHandler(async (event) => {
+export default defineHandler(async (event) => {
   const body = await readBody(event).catch(() => null)
 
   let user
   if (body?.user != null && body.user !== '') {
     user = parseUserRef(body.user)
-    if (!user) throw createError({ statusCode: 400, statusMessage: 'user must be a user id or an email' })
+    if (!user) throw new HTTPError({ statusCode: 400, statusMessage: 'user must be a user id or an email' })
   }
 
   try {
@@ -46,7 +47,7 @@ export default defineEventHandler(async (event) => {
     setResponseStatus(event, 202)
     return { run: describeRun(run) }
   } catch (error: any) {
-    if (error instanceof SyncRequestError) throw createError({ statusCode: error.statusCode, statusMessage: error.message })
+    if (error instanceof SyncRequestError) throw new HTTPError({ statusCode: error.statusCode, statusMessage: error.message })
     throw error
   }
 })

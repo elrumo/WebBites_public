@@ -5,7 +5,7 @@
   <UModal
     v-model:open="showAuthModal"
     :dismissible="!(preventClose)"
-    :ui="{ content: 'sm:max-w-md bg-transparent shadow-none ring-0 divide-y-0' }"
+    :ui="{ content: 'sm:max-w-md bg-transparent dark:bg-transparent shadow-none ring-0 divide-y-0' }"
   >
     <template #content>
       <div class="auth-card dark">

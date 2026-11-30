@@ -1,5 +1,5 @@
 import Parse from 'parse/node.js'
-import { defineEventHandler, readBody, createError } from 'h3'
+import { defineHandler, readBody, HTTPError } from 'nitro/h3'
 import { htmlSourceManager } from '../../../utils/htmlSourceManager.js'
 import { getSiteById, askGpt } from '../../../utils/serverUtils.js'
 import { validateInternalApiKey } from '../../../utils/api-keys'
@@ -7,6 +7,7 @@ import { askJev } from '../../../utils/aiClients'
 import { jevOn, recipeRequest, readRecipeCheck, RECIPE_AT } from '../../../utils/jevJudgments'
 import { applyRecipe, isUsableRecipe, mentionsIngredients, normalizeRecipe, type Recipe } from '../../../utils/recipe'
 import { recipeFromHtml } from '../../../utils/recipeJsonLd'
+import { defineRouteMeta } from 'nitro'
 
 Parse.initialize(process.env.VITE_PARSE_ID as string, process.env.VITE_PARSE_JS_KEY as string, process.env.VITE_PARSE_MASTER_KEY as string)
 Parse.serverURL = process.env.VITE_PARSE_URL as string
@@ -27,12 +28,12 @@ const NOT_A_PAGE = new Set(['textNote', 'image', 'pdf', 'audio', 'movie', 'game'
 /** How much page text the model reads. */
 const TEXT_MAX = 12000
 
-export default defineEventHandler(async (event) => {
+export default defineHandler(async (event) => {
   const raw = await readBody(event)
   const body = raw?.websiteData || raw || {}
   // Only the pipeline names a row.
-  if (!validateInternalApiKey(event)) throw createError({ statusCode: 403, statusMessage: 'savedSiteId requires the internal API key' })
-  if (!body.savedSiteId) throw createError({ statusCode: 400, statusMessage: 'No savedSiteId provided' })
+  if (!validateInternalApiKey(event)) throw new HTTPError({ statusCode: 403, statusMessage: 'savedSiteId requires the internal API key' })
+  if (!body.savedSiteId) throw new HTTPError({ statusCode: 400, statusMessage: 'No savedSiteId provided' })
 
   try {
     const savedSite = await getSiteById(body.savedSiteId, 'extractRecipe')

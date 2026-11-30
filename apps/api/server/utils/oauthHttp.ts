@@ -1,4 +1,4 @@
-import { getHeader, readRawBody, setResponseHeaders, setResponseStatus, type H3Event } from 'h3'
+import { getHeader, readRawBody, setResponseHeaders, setResponseStatus, type H3Event } from 'nitro/h3'
 import { hashOAuthToken, oauthSecretsMatch, type ClientRecord } from './oauthRules'
 import { resolveClient } from './oauthClientMetadata'
 

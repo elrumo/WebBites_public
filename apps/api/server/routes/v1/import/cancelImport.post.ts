@@ -6,7 +6,7 @@
  * their row before processing, so they become no-ops.
  */
 
-import { defineEventHandler, readBody } from 'h3';
+import { defineHandler, readBody } from 'nitro/h3';
 import Parse from 'parse/node.js';
 import { ImportSessionManager } from '#root/server/utils/ImportSessionManager';
 import { verifySession } from '#root/server/utils/sessionCache.js';
@@ -21,7 +21,7 @@ Parse.serverURL = process.env.VITE_PARSE_URL as string;
 const BookmarksToImport = Parse.Object.extend('bookmarksToImport');
 const DELETE_PAGE_SIZE = 500;
 
-export default defineEventHandler(async (event) => {
+export default defineHandler(async (event) => {
   const { userId, sessionToken } = (await readBody(event)) as { userId?: string; sessionToken?: string };
   if (!userId) {
     return { success: false, error: 'userId is required' };

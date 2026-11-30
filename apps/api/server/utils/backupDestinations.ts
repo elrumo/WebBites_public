@@ -9,7 +9,7 @@
 import { createReadStream } from 'fs';
 import { request } from 'https';
 import * as Minio from 'minio';
-import { createError } from 'h3';
+import { HTTPError } from 'nitro/h3';
 import { assertPublicHttpsUrl } from './automationRules';
 import type { BackupDestination } from './backupFormat';
 
@@ -82,13 +82,13 @@ export function normalizeS3Secret(raw: any): S3Secret {
   };
   if (secret.prefix && !secret.prefix.endsWith('/')) secret.prefix += '/';
   if (!secret.bucket || !secret.accessKey || !secret.secretKey) {
-    throw createError({ statusCode: 400, statusMessage: 'Endpoint, bucket, access key and secret key are all required' });
+    throw new HTTPError({ statusCode: 400, statusMessage: 'Endpoint, bucket, access key and secret key are all required' });
   }
   try {
     // The backend signs requests to whatever host this names, so no private addresses.
     assertPublicHttpsUrl(secret.endpoint);
   } catch {
-    throw createError({ statusCode: 400, statusMessage: 'The endpoint must be a public https:// URL' });
+    throw new HTTPError({ statusCode: 400, statusMessage: 'The endpoint must be a public https:// URL' });
   }
   return secret;
 }
@@ -124,7 +124,7 @@ export async function testS3Destination(secret: S3Secret): Promise<void> {
   try {
     await s3Client(secret).putObject(secret.bucket, `${secret.prefix || ''}webbites-connection-test.txt`, marker, Buffer.byteLength(marker), { 'Content-Type': 'text/plain' });
   } catch (error: any) {
-    throw createError({ statusCode: 400, statusMessage: `Could not write to that bucket: ${error?.code || error?.message || 'unknown error'}` });
+    throw new HTTPError({ statusCode: 400, statusMessage: `Could not write to that bucket: ${error?.code || error?.message || 'unknown error'}` });
   }
 }
 
@@ -159,7 +159,7 @@ export function oauthProviderName(provider: OAuthProvider): string {
 
 export function assertOAuthConfigured(provider: OAuthProvider): void {
   if (!OAUTH[provider].clientId() || !OAUTH[provider].clientSecret()) {
-    throw createError({ statusCode: 503, statusMessage: `${OAUTH[provider].name} backups are not configured on this server` });
+    throw new HTTPError({ statusCode: 503, statusMessage: `${OAUTH[provider].name} backups are not configured on this server` });
   }
 }
 

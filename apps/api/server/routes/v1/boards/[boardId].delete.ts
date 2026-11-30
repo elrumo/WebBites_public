@@ -1,8 +1,9 @@
-import { defineEventHandler, getRouterParam } from 'h3';
+import { defineHandler, getRouterParam } from 'nitro/h3';
 import {
   initParseForBoards, requireAuth, getOwnedBoardOrThrow, softDeleteBoard, getDescendantBoards,
 } from '#root/server/utils/boardUtils';
 import { syncBoardAutomation } from '#root/server/utils/automations';
+import { defineRouteMeta } from 'nitro'
 
 defineRouteMeta({
   openAPI: {
@@ -17,7 +18,7 @@ defineRouteMeta({
   },
 });
 
-export default defineEventHandler(async (event) => {
+export default defineHandler(async (event) => {
   initParseForBoards();
   const auth = await requireAuth(event);
   const boardId = getRouterParam(event, 'boardId')!;
@@ -33,6 +34,6 @@ export default defineEventHandler(async (event) => {
     await syncBoardAutomation(child, auth.userId); // disables its smart rule
   }
 
-  event.node.res.statusCode = 204;
+  event.res.status = 204;
   return null;
 });

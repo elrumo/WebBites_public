@@ -1,9 +1,10 @@
-import { defineEventHandler } from 'h3'
+import { defineHandler } from 'nitro/h3'
 import { requireAdmin } from '#root/server/utils/requireAdmin'
 import { FIELDS, GROUPS } from '#root/server/utils/settings/registry'
 import { readStoredRows } from '#root/server/utils/settings/store'
 import { captureEnvOrigin, sourceOf } from '#root/server/utils/settings/apply'
 import { settingsLastReport } from '#root/server/utils/settings'
+import { defineRouteMeta } from 'nitro'
 
 defineRouteMeta({
   openAPI: {
@@ -14,7 +15,7 @@ defineRouteMeta({
   },
 })
 
-export default defineEventHandler(async (event) => {
+export default defineHandler(async (event) => {
   await requireAdmin(event)
   captureEnvOrigin()
 

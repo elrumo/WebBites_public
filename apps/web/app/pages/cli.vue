@@ -1,4 +1,5 @@
-<!-- /cli?code=XXXX-XXXX — where `webbites login` sends the browser. The
+<!-- /cli?code=XXXX-XXXX — where `webbites login` (or the Kobo app's QR code, with
+     `&client=kobo`) sends the browser. The
      signed-in user checks the code matches their terminal and approves it;
      the backend then hands the CLI an API key (see webbites-backend
      server/utils/deviceAuthRules.ts). -->
@@ -17,8 +18,8 @@
           <div class="cli-icon bg-neutral-100 dark:bg-neutral-700/60">
             <UIcon name="i-heroicons-command-line" class="text-2xl text-neutral-600 dark:text-neutral-300" />
           </div>
-          <h1 class="cli-title">{{ $t('cli_login.title') }}</h1>
-          <p class="cli-text">{{ $t('cli_login.body') }}</p>
+          <h1 class="cli-title">{{ cl('title') }}</h1>
+          <p class="cli-text">{{ cl('body') }}</p>
           <p class="cli-code">{{ code }}</p>
           <p v-if="email" class="cli-hint">{{ $t('cli_login.signed_in_as', { email }) }}</p>
           <div class="flex flex-col gap-2 w-full mt-2">
@@ -41,7 +42,7 @@
             />
           </div>
           <h1 class="cli-title">{{ $t(`cli_login.${state}_title`) }}</h1>
-          <p class="cli-text">{{ $t(`cli_login.${state}_body`) }}</p>
+          <p class="cli-text">{{ cl(`${state}_body`) }}</p>
         </div>
 
         <!-- Didn't work -->
@@ -50,7 +51,7 @@
             <UIcon :name="errorCode === 'EXPIRED' ? 'i-heroicons-clock' : 'i-heroicons-x-mark'" class="text-2xl text-red-500" />
           </div>
           <h1 class="cli-title">{{ $t(`cli_login.${errorKey}_title`) }}</h1>
-          <p class="cli-text">{{ $t(`cli_login.${errorKey}_body`) }}</p>
+          <p class="cli-text">{{ cl(`${errorKey}_body`) }}</p>
           <UButton v-if="errorCode === 'FAILED'" color="primary" size="lg" block class="mt-2" @click="answer(lastAnswer)">
             {{ $t('cli_login.try_again') }}
           </UButton>
@@ -66,13 +67,20 @@ import { storeToRefs } from 'pinia';
 import { useStore } from '~/stores/myStore';
 
 const { t } = useI18n();
-useHead({ title: computed(() => t('cli_login.page_title')) });
+const route = useRoute();
+
+// The Kobo app adds `client=kobo` to its QR code, so the phone says "Kobo", not
+// "terminal". Cosmetic only: what the key is named is decided when it starts.
+const kobo = computed(() => route.query.client === 'kobo');
+const KOBO_COPY = ['title', 'body', 'approved_body', 'declined_body', 'expired_body', 'invalid_body', 'page_title'];
+const cl = (key) => t(`cli_login.${kobo.value && KOBO_COPY.includes(key) ? 'kobo_' : ''}${key}`);
+
+useHead({ title: computed(() => cl('page_title')) });
 
 // Sign in with Apple leaves the site; its callback page reads this to come
 // back here, code and all, instead of landing on /app.
 const RETURN_KEY = 'webbites.after_sign_in';
 
-const route = useRoute();
 const { showAuthModal } = storeToRefs(useStore());
 const { backendFetch } = useBackendFetch();
 

@@ -107,6 +107,8 @@
     </template>
   </UCollapsible>
 
+  <LazyRssPublicFeedModal v-if="publicFeedOpened" v-model:open="publicFeedOpen" />
+
   <!-- OPML import is a file the user picks; the input itself stays hidden. -->
   <input
     ref="opmlInput"
@@ -118,7 +120,7 @@
 </template>
 
 <script setup>
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { storeToRefs } from 'pinia'
 import { useStore } from '~/stores/myStore'
 
@@ -140,6 +142,10 @@ const {
 
 const isRssActive = computed(() => rssScope.value !== null)
 const opmlInput = ref(null)
+const publicFeedOpen = ref(false)
+// Mounted on first open, so the modal's request never fires for users who don't use it.
+const publicFeedOpened = ref(false)
+watch(publicFeedOpen, (open) => { if (open) publicFeedOpened.value = true })
 
 /**
  * All Articles and Unread sit above the feeds as pseudo-rows, so the whole
@@ -181,6 +187,7 @@ const selectedScope = computed({
 const overflowItems = computed(() => [[
   { label: t('rss.sidebar.import_opml'), icon: 'i-tabler-file-import', onSelect: () => opmlInput.value?.click() },
   { label: t('rss.sidebar.export_feeds'), icon: 'i-tabler-file-export', onSelect: exportFeeds },
+  { label: t('rss.public_feed.menu'), icon: 'i-tabler-rss', onSelect: () => { publicFeedOpen.value = true } },
   { label: t('rss.mark_all_read'), icon: 'i-tabler-checks', onSelect: () => store.markAllRssRead(null) }
 ]])
 

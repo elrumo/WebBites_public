@@ -9,7 +9,7 @@
  */
 import Parse from 'parse/node.js';
 import { randomBytes, randomUUID } from 'crypto';
-import { createError } from 'h3';
+import { HTTPError } from 'nitro/h3';
 import {
   initParseForBoards, makeOwnerAcl, addBookmarkToBoard, updateBoardBookmarkCount,
   Boards, Websites,
@@ -73,7 +73,7 @@ export async function getAutomation(userId: string, id: string): Promise<Parse.O
   const query = new Parse.Query(Automations);
   query.equalTo('owner', userPointer(userId));
   const row = await query.get(id, { useMasterKey: true }).catch(() => null);
-  if (!row) throw createError({ statusCode: 404, statusMessage: 'Automation not found' });
+  if (!row) throw new HTTPError({ statusCode: 404, statusMessage: 'Automation not found' });
   return row;
 }
 
@@ -82,7 +82,7 @@ function as400<T>(fn: () => T): T {
   try {
     return fn();
   } catch (error: any) {
-    if (error instanceof RuleError) throw createError({ statusCode: 400, statusMessage: error.message });
+    if (error instanceof RuleError) throw new HTTPError({ statusCode: 400, statusMessage: error.message });
     throw error;
   }
 }
@@ -102,7 +102,7 @@ async function assertOwnBoards(userId: string, input: AutomationInput) {
   query.notEqualTo('kind', 'folder');
   query.containedIn('objectId', ids);
   const found = await query.count({ useMasterKey: true });
-  if (found !== ids.length) throw createError({ statusCode: 400, statusMessage: 'Board not found' });
+  if (found !== ids.length) throw new HTTPError({ statusCode: 400, statusMessage: 'Board not found' });
 }
 
 function applyInput(row: Parse.Object, input: AutomationInput) {
@@ -118,7 +118,7 @@ export async function createAutomation(userId: string, input: AutomationInput, b
   initParseForBoards();
   await assertOwnBoards(userId, input);
   if ((await listAutomations(userId)).length >= MAX_PER_USER) {
-    throw createError({ statusCode: 400, statusMessage: `At most ${MAX_PER_USER} automations per account` });
+    throw new HTTPError({ statusCode: 400, statusMessage: `At most ${MAX_PER_USER} automations per account` });
   }
   const row = new Automations();
   applyInput(row, input);
@@ -398,7 +398,7 @@ ${JSON.stringify(undecided.map(({ id, title, description, tags, type, url }) => 
 Return: {"matches": [{"id": "...", "confidence": 0.85, "topic": "matching topic"}]}
 Only include matches above the confidence threshold.`;
       const result: any = await askClaude(prompt, { name: 'applySmartFilter', timeout: 60000, maxTokens: 2000 });
-      if (result?.result?.error) throw createError({ statusCode: 502, statusMessage: 'AI classification failed' });
+      if (result?.result?.error) throw new HTTPError({ statusCode: 502, statusMessage: 'AI classification failed' });
       const sent = new Set(undecided.map((b) => b.id));
       for (const m of result?.result?.matches || []) {
         // Claude can echo ids it was never given.

@@ -1,5 +1,6 @@
 import { queueDriverName } from '../utils/jobs/types';
 import { settingsReady } from '../utils/settings';
+import { definePlugin } from 'nitro'
 
 /**
  * Starts the background job workers when the queue is Redis (QUEUE_DRIVER=redis,
@@ -9,7 +10,7 @@ import { settingsReady } from '../utils/settings';
  * JOB_WORKER=false keeps a process enqueue-only, for running the workers in
  * their own container later.
  */
-export default defineNitroPlugin(async (nitroApp) => {
+export default definePlugin(async (nitroApp) => {
   await settingsReady();
   if (queueDriverName() !== 'redis' || process.env.JOB_WORKER === 'false') return;
 

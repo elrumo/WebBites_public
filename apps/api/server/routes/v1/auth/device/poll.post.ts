@@ -6,9 +6,10 @@
  * the request has it. An approval's API key is handed out exactly once.
  */
 
-import { createError, defineEventHandler, readBody } from 'h3';
+import { HTTPError, defineHandler, readBody } from 'nitro/h3';
 import { ensureRedisConnected, getRedisClient } from '#root/server/utils/redis';
 import { deviceKey, type DeviceAuthRequest } from '#root/server/utils/deviceAuthRules';
+import { defineRouteMeta } from 'nitro'
 
 defineRouteMeta({
     openAPI: {
@@ -28,10 +29,10 @@ defineRouteMeta({
     },
 });
 
-export default defineEventHandler(async (event) => {
+export default defineHandler(async (event) => {
     const body = (await readBody(event).catch(() => ({}))) || {};
     if (typeof body.deviceCode !== 'string' || !body.deviceCode) {
-        throw createError({ statusCode: 400, statusMessage: 'deviceCode is required' });
+        throw new HTTPError({ statusCode: 400, statusMessage: 'deviceCode is required' });
     }
 
     const redis = getRedisClient();

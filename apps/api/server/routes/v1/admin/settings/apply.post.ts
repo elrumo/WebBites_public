@@ -1,6 +1,7 @@
-import { defineEventHandler, readBody } from 'h3'
+import { defineHandler, readBody } from 'nitro/h3'
 import { requireAdmin } from '#root/server/utils/requireAdmin'
 import { restartParse } from '#root/server/utils/settings/parseControl'
+import { defineRouteMeta } from 'nitro'
 
 defineRouteMeta({
   openAPI: {
@@ -12,7 +13,7 @@ defineRouteMeta({
   },
 })
 
-export default defineEventHandler(async (event) => {
+export default defineHandler(async (event) => {
   await requireAdmin(event)
   const body = (await readBody(event)) ?? {}
 
@@ -28,6 +29,6 @@ export default defineEventHandler(async (event) => {
     }, 600)
   }
 
-  event.node.res.statusCode = 202
+  event.res.status = 202
   return result
 })

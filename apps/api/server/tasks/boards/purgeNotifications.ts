@@ -5,6 +5,7 @@
 
 import { initParseForBoards } from '#root/server/utils/boardUtils';
 import { purgeReadNotifications } from '#root/server/utils/boardNotifications';
+import { defineTask } from 'nitro/task'
 
 export default defineTask({
   meta: {

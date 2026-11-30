@@ -16,6 +16,7 @@ import Parse from 'parse/node.js';
 import { initParseForRss, withRedisLock, saveRssTaskExecution, RSS_FEEDS } from '#root/server/utils/rssUtils';
 import { RSS_POLL_MESSAGE } from '#root/server/utils/rssService';
 import { sendToQstash, getPartitionedQueue } from '#root/server/utils/serverUtils';
+import { defineTask } from 'nitro/task'
 
 /** Held a little longer than the 10-minute cadence so a slow round is not lapped. */
 const LOCK_TTL_SECONDS = 540;

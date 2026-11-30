@@ -1,9 +1,10 @@
-import { defineEventHandler, getRouterParam, createError } from 'h3';
+import { defineHandler, getRouterParam, HTTPError } from 'nitro/h3';
 import { randomBytes } from 'crypto';
 import { initParseForBoards, requireAuth } from '#root/server/utils/boardUtils';
 import { backupsRefusal } from '#root/server/utils/backups';
 import { rememberOAuthState } from '#root/server/utils/importConnectors';
 import { assertOAuthConfigured, isOAuthProvider, oauthAuthorizeUrl } from '#root/server/utils/backupDestinations';
+import { defineRouteMeta } from 'nitro'
 
 defineRouteMeta({
   openAPI: {
@@ -15,11 +16,11 @@ defineRouteMeta({
   },
 });
 
-export default defineEventHandler(async (event) => {
+export default defineHandler(async (event) => {
   initParseForBoards();
   const auth = await requireAuth(event);
   const provider = String(getRouterParam(event, 'provider'));
-  if (!isOAuthProvider(provider)) throw createError({ statusCode: 404, statusMessage: `Unknown provider "${provider}"` });
+  if (!isOAuthProvider(provider)) throw new HTTPError({ statusCode: 404, statusMessage: `Unknown provider "${provider}"` });
   assertOAuthConfigured(provider);
 
   const refusal = await backupsRefusal(event, auth.userId);

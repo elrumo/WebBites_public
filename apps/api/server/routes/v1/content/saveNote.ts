@@ -1,9 +1,10 @@
 import { captureException } from '#root/server/utils/sentry.js';
 
-import { defineEventHandler, readBody, createError } from 'h3';
+import { defineHandler, readBody, HTTPError } from 'nitro/h3';
 import { validateInternalApiKey } from '#root/server/utils/api-keys';
 import { requireUserId } from '#root/server/utils/requireUser';
 import { createTextNote } from '#root/server/utils/textNotes';
+import { defineRouteMeta } from 'nitro'
 
 // Define OpenAPI documentation for this route
 defineRouteMeta({
@@ -114,7 +115,7 @@ interface SaveNoteBody {
     customId?: string;
 }
 
-export default defineEventHandler(async (event) => {
+export default defineHandler(async (event) => {
     console.log("[saveNote] Trying to save note");
 
     try {
@@ -126,14 +127,14 @@ export default defineEventHandler(async (event) => {
 
         // Validate required fields
         if (!body.userId) {
-            throw createError({
+            throw new HTTPError({
                 statusCode: 400,
                 statusMessage: 'No user ID provided'
             });
         }
 
         if (!body.textNote) {
-            throw createError({
+            throw new HTTPError({
                 statusCode: 400,
                 statusMessage: 'No text note provided'
             });
@@ -164,7 +165,7 @@ export default defineEventHandler(async (event) => {
         }
 
         // Otherwise, wrap it in a generic error
-        throw createError({
+        throw new HTTPError({
             statusCode: 500,
             statusMessage: 'Error saving note'
         });

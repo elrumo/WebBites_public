@@ -1,11 +1,12 @@
 import crypto from 'crypto';
-import { defineEventHandler, readBody, getRouterParam } from 'h3';
+import { defineHandler, readBody, getRouterParam } from 'nitro/h3';
 import Parse from 'parse/node.js';
 import {
   initParseForBoards, requireAuth, getOwnedBoardOrThrow, Boards, BoardBookmarks,
   makeOwnerAcl, sanitizeBoard, buildMembershipKey,
 } from '#root/server/utils/boardUtils';
 import { syncBoardAutomation } from '#root/server/utils/automations';
+import { defineRouteMeta } from 'nitro'
 
 /** Memberships copied per batch, so a large board doesn't build one huge save. */
 const COPY_BATCH = 200;
@@ -37,7 +38,7 @@ defineRouteMeta({
   },
 });
 
-export default defineEventHandler(async (event) => {
+export default defineHandler(async (event) => {
   initParseForBoards();
   const auth = await requireAuth(event);
   const boardId = getRouterParam(event, 'boardId')!;
@@ -113,6 +114,6 @@ export default defineEventHandler(async (event) => {
     }
   }
 
-  event.node.res.statusCode = 201;
+  event.res.status = 201;
   return { success: true, board: sanitizeBoard(copy), copiedBookmarks: copied };
 });

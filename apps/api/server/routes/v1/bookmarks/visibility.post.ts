@@ -1,8 +1,9 @@
-import { createError, defineEventHandler, readBody } from 'h3';
+import { HTTPError, defineHandler, readBody } from 'nitro/h3';
 import Parse from 'parse/node.js';
 import { initParseForBoards, requireAuth } from '#root/server/utils/boardUtils';
 import { markHiddenInMeilisearch } from '#root/server/utils/meilisearchTrash';
 import { saveWebsiteToSearchIndices } from '#root/server/utils/serverUtils.js';
+import { defineRouteMeta } from 'nitro'
 
 /**
  * Hide bookmarks, or unhide them.
@@ -51,16 +52,16 @@ defineRouteMeta({
   },
 });
 
-export default defineEventHandler(async (event) => {
+export default defineHandler(async (event) => {
   initParseForBoards();
   const auth = await requireAuth(event);
   const { ids, hiddenFrom } = (await readBody(event)) || {};
 
   if (!Array.isArray(ids) || ids.length === 0) {
-    throw createError({ statusCode: 400, statusMessage: 'ids is required' });
+    throw new HTTPError({ statusCode: 400, statusMessage: 'ids is required' });
   }
   if (!VALUES.includes(hiddenFrom)) {
-    throw createError({ statusCode: 400, statusMessage: `hiddenFrom must be one of: ${VALUES.map((v) => `"${v}"`).join(', ')}` });
+    throw new HTTPError({ statusCode: 400, statusMessage: `hiddenFrom must be one of: ${VALUES.map((v) => `"${v}"`).join(', ')}` });
   }
 
   // Scoped to the caller's own rows. This is a privacy control, so it silently

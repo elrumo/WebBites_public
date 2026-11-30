@@ -1,5 +1,5 @@
 import Parse from 'parse/node.js'
-import { defineEventHandler, readBody } from 'h3'
+import { defineHandler, readBody } from 'nitro/h3'
 import { htmlSourceManager } from '../../../utils/htmlSourceManager.js'
 import { getSiteById, askGpt, numTokensFromString } from '../../../utils/serverUtils.js'
 import { getAiLanguage } from '../../../utils/aiLanguage.js'
@@ -7,6 +7,8 @@ import { askJev, withImageFallback } from '../../../utils/aiClients'
 import { jevOn, tagRequest, pickTags, mergeTags, JEV_TAG_POOL } from '../../../utils/jevJudgments'
 import { imageUrlsFor, prepareImages } from '../../../utils/jevImages'
 import { userTagCounts } from '../../../utils/userTags'
+import { log } from '../../../utils/bookmarkLogger'
+import { defineRouteMeta } from 'nitro'
 
 // How many picks make the text model unnecessary.
 const JEV_TAGS_ENOUGH = 3
@@ -78,7 +80,7 @@ defineRouteMeta({
   }
 })
 
-export default defineEventHandler(async (event): Promise<void> => {
+export default defineHandler(async (event): Promise<void> => {
   const startTime = performance.now();
   const requestId = `${Date.now()}.${Math.random()}`;
 

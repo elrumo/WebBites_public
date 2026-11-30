@@ -3,6 +3,8 @@ import { MEILISEARCH_CONFIG } from '../../../../config/meilisearchConfig';
 import { meilisearchTargets, type MeiliTarget } from '../../../../utils/meilisearchTrash';
 import { buildMeilisearchDocument, useParse } from '../../../../utils/serverUtils';
 import { configureMeilisearchIndex } from '../../../../utils/meilisearchSetup';
+import { defineRouteMeta } from 'nitro'
+import { HTTPError, defineHandler, getQuery, isMethod, readBody } from 'nitro/h3'
 
 const { INDEX_NAME } = MEILISEARCH_CONFIG;
 const PAGE_SIZE = 1000;
@@ -66,7 +68,7 @@ defineRouteMeta({
 
 type Tally = { indexed: number; failed: number; errors: string[] };
 
-export default defineEventHandler(async (event) => {
+export default defineHandler(async (event) => {
   // Dev-only. This rewrites or deletes the live search index and runs with the
   // Parse master key, and nothing else guards it: the auth middleware returns
   // at its first line, and its /v1/dev internal-key branch would not match this
@@ -75,7 +77,7 @@ export default defineEventHandler(async (event) => {
   // only the local .env carries. 404 rather than 403: a refusal that names the
   // endpoint still tells a scanner it is there.
   if (process.env.ENABLE_DEV_ROUTES !== 'true') {
-    throw createError({ statusCode: 404, statusMessage: 'Not Found' });
+    throw new HTTPError({ statusCode: 404, statusMessage: 'Not Found' });
   }
 
   const params: Record<string, unknown> = {
@@ -95,13 +97,13 @@ export default defineEventHandler(async (event) => {
 
   const targets = meilisearchTargets().filter((t) => target === 'both' || t.label === target);
   if (targets.length === 0) {
-    throw createError({ statusCode: 500, message: `Meilisearch target "${target}" is not configured (check MEILISEARCH_HOST / MEILISEARCH_HOST_ALT)` });
+    throw new HTTPError({ statusCode: 500, message: `Meilisearch target "${target}" is not configured (check MEILISEARCH_HOST / MEILISEARCH_HOST_ALT)` });
   }
 
   try {
     await Promise.all(targets.map((t) => t.client.health()));
   } catch (error: any) {
-    throw createError({ statusCode: 500, message: `Failed to connect to Meilisearch: ${error.message}` });
+    throw new HTTPError({ statusCode: 500, message: `Failed to connect to Meilisearch: ${error.message}` });
   }
 
   // Meilisearch processes tasks in order per instance, so delete → create →

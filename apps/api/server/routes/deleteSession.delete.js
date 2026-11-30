@@ -1,6 +1,7 @@
-import { defineEventHandler, readBody, createError, getHeader } from 'h3'
+import { defineHandler, readBody, HTTPError, getHeader } from 'nitro/h3'
 import Parse from 'parse/node.js'
 import { invalidateSession, verifySession } from '../utils/sessionCache.js'
+import { defineRouteMeta } from 'nitro'
 
 // Initialize Parse
 Parse.initialize(import.meta.env.VITE_PARSE_ID, import.meta.env.VITE_PARSE_JS_KEY, import.meta.env.VITE_PARSE_MASTER_KEY)
@@ -140,19 +141,18 @@ defineRouteMeta({
   }
 })
 
-export default defineEventHandler(async (event) => {
+export default defineHandler(async (event) => {
   try {
     // Handle OPTIONS request for CORS preflight
-    if (event.node.req.method === 'OPTIONS') {
-      event.node.res.setHeader('Access-Control-Allow-Origin', event.node.req.headers.origin || '*')
-      event.node.res.setHeader('Access-Control-Allow-Methods', 'DELETE, OPTIONS')
-      event.node.res.setHeader('Access-Control-Allow-Headers', 
+    if (event.req.method === 'OPTIONS') {
+      event.res.headers.set('Access-Control-Allow-Origin', (event.req.headers.get('origin') ?? undefined) || '*')
+      event.res.headers.set('Access-Control-Allow-Methods', 'DELETE, OPTIONS')
+      event.res.headers.set('Access-Control-Allow-Headers', 
         'Content-Type, Authorization, Accept, X-Parse-Application-Id, X-Parse-Session-Token, X-Requested-With')
-      event.node.res.setHeader('Access-Control-Allow-Credentials', 'true')
-      event.node.res.setHeader('Access-Control-Max-Age', '86400')
-      event.node.res.statusCode = 204
-      event.node.res.end()
-      return
+      event.res.headers.set('Access-Control-Allow-Credentials', 'true')
+      event.res.headers.set('Access-Control-Max-Age', '86400')
+      event.res.status = 204
+      return ''
     }
     
     // Who is asking comes from their own session, not the body. The route
@@ -163,7 +163,7 @@ export default defineEventHandler(async (event) => {
     const callerToken = (authHeader.startsWith('Bearer ') ? authHeader.substring(7) : '') || getHeader(event, 'x-parse-session-token') || ''
     const caller = await verifySession(callerToken.trim())
     if (!caller) {
-      throw createError({ statusCode: 401, statusMessage: 'Sign in to manage your sessions' })
+      throw new HTTPError({ statusCode: 401, statusMessage: 'Sign in to manage your sessions' })
     }
 
     // Get parameters from request body
@@ -172,7 +172,7 @@ export default defineEventHandler(async (event) => {
     const userId = caller.id
     
     if (!sessionId || !userId) {
-      throw createError({
+      throw new HTTPError({
         statusCode: 400,
         statusMessage: 'Missing sessionId or userId'
       })
@@ -183,7 +183,7 @@ export default defineEventHandler(async (event) => {
     // oracle over other users' sessions.
     const objectId = /^[A-Za-z0-9]{6,32}$/
     if (typeof sessionId !== 'string' || typeof userId !== 'string' || !objectId.test(sessionId) || !objectId.test(userId)) {
-      throw createError({
+      throw new HTTPError({
         statusCode: 400,
         statusMessage: 'Invalid sessionId or userId'
       })
@@ -195,7 +195,7 @@ export default defineEventHandler(async (event) => {
       const session = await sessionQuery.get(sessionId, { useMasterKey: true })
       
       if (!session) {
-        throw createError({
+        throw new HTTPError({
           statusCode: 404,
           statusMessage: 'Session not found'
         })
@@ -206,7 +206,7 @@ export default defineEventHandler(async (event) => {
       
       // Verify that the requesting user owns this session
       if (userPointer.id !== userId) {
-        throw createError({
+        throw new HTTPError({
           statusCode: 403,
           statusMessage: 'User does not own this session'
         })
@@ -226,8 +226,8 @@ export default defineEventHandler(async (event) => {
       console.log(`Session ${sessionId} deleted successfully for user ${userId}`)
       
       // Add CORS headers
-      event.node.res.setHeader('Access-Control-Allow-Origin', event.node.req.headers.origin || '*')
-      event.node.res.setHeader('Access-Control-Allow-Credentials', 'true')
+      event.res.headers.set('Access-Control-Allow-Origin', (event.req.headers.get('origin') ?? undefined) || '*')
+      event.res.headers.set('Access-Control-Allow-Credentials', 'true')
       
       return {
         success: true,
@@ -244,14 +244,14 @@ export default defineEventHandler(async (event) => {
       
       // Handle Parse errors
       if (error.code === Parse.Error.OBJECT_NOT_FOUND) {
-        throw createError({
+        throw new HTTPError({
           statusCode: 404,
           statusMessage: 'Session not found'
         })
       }
       
       // Generic error for other cases
-      throw createError({
+      throw new HTTPError({
         statusCode: 500,
         statusMessage: 'Failed to delete session'
       })
@@ -266,7 +266,7 @@ export default defineEventHandler(async (event) => {
     }
     
     // Otherwise create a generic error
-    throw createError({
+    throw new HTTPError({
       statusCode: 500,
       statusMessage: 'Failed to delete session'
     })

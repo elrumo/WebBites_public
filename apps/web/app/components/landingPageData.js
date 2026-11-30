@@ -69,13 +69,13 @@ const moreFeatures = [
   },
   {
       id: 'browsers',
-      icon: '<img src="/images/browsers-logos.png" class="w-1/2"/>',
+      icon: '<img loading="lazy" decoding="async" alt="" src="/images/browsers-logos.png" class="w-1/2"/>',
       title: "Browser extensions",
       description: "Save and view your bookmarks from any browser!"
   },
   {
       id: 'colors',
-      icon: '<img src="/images/colors.png" class="w-[40%]"/>',
+      icon: '<img loading="lazy" decoding="async" alt="" src="/images/colors.png" class="w-[40%]"/>',
       title: "Extract colors",
       description: "The main colors of all your bookmarks are extracted for you, making it possible to search by color!"
   },

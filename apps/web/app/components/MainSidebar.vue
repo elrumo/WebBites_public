@@ -46,6 +46,10 @@
           />
           <span class="truncate">{{ $t('bookmarks.hide.private_section') }}</span>
         </button>
+        <NuxtLink to="/digest" class="sidebar-trash-button">
+          <UIcon name="i-tabler-news" class="w-4 h-4 flex-shrink-0" />
+          <span class="truncate">{{ $t('digest.nav') }}</span>
+        </NuxtLink>
         <button
           type="button"
           class="sidebar-trash-button"

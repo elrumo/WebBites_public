@@ -11,9 +11,10 @@
  * the address that is already pending is a resend and needs no password.
  */
 
-import { defineEventHandler, readBody } from 'h3';
+import { defineHandler, readBody } from 'nitro/h3';
 import { requireUserId } from '#root/server/utils/requireUser';
 import { requestEmailChange } from '#root/server/utils/emailChange';
+import { defineRouteMeta } from 'nitro'
 
 defineRouteMeta({
     openAPI: {
@@ -47,7 +48,7 @@ defineRouteMeta({
     },
 });
 
-export default defineEventHandler(async (event) => {
+export default defineHandler(async (event) => {
     const userId = await requireUserId(event);
     const body = (await readBody(event).catch(() => ({}))) || {};
     return { success: true, ...(await requestEmailChange(userId, { email: body.email, password: body.password })) };

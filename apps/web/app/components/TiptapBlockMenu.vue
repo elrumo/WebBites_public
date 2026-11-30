@@ -42,7 +42,7 @@
 
 <script setup>
   import { computed } from 'vue'
-  import { SLASH_COMMANDS } from './extensions/slashCommands'
+  import { BLOCK_TYPE_COMMANDS } from './extensions/slashCommands'
 
   /**
    * The menu behind the grip in the margin — Notion's block handle.
@@ -67,9 +67,7 @@
 
   // A picture can't become a paragraph and a divider has nothing to convert,
   // so neither is offered — the same two exclusions the native apps make.
-  const turnInto = computed(() =>
-    SLASH_COMMANDS.filter((command) => !['image', 'horizontalRule'].includes(command.id))
-  )
+  const turnInto = computed(() => BLOCK_TYPE_COMMANDS)
 
   const position = computed(() => {
     const rect = props.rect
@@ -144,21 +142,31 @@
 }
 
 .block-menu {
-  @apply fixed z-[70] w-[208px] max-h-[380px] overflow-y-auto p-1
-         rounded-xl border border-gray-200 dark:border-gray-800
-         bg-white/95 dark:bg-gray-900/95 backdrop-blur
-         shadow-xl shadow-black/10 dark:shadow-black/40;
+  @apply fixed z-[70] w-[208px] max-h-[380px] overflow-y-auto p-1.5
+         rounded-[1.25rem]
+         bg-white/90 dark:bg-neutral-900/90;
+  /* Same frosted, neutral material as the toolbar and the "/" menu. */
+  -webkit-backdrop-filter: blur(40px);
+  backdrop-filter: blur(40px);
+  box-shadow:
+    0 0 0 0.5px rgb(0 0 0 / 0.08),
+    0 2px 4px rgb(0 0 0 / 0.04),
+    0 16px 40px -8px rgb(0 0 0 / 0.2);
+}
+
+.dark .block-menu {
+  box-shadow: 0 0 0 0.5px rgb(255 255 255 / 0.12), 0 18px 44px -8px rgb(0 0 0 / 0.6);
 }
 
 .block-menu__heading {
-  @apply px-2 pt-3 pb-1 text-[10px] font-semibold uppercase tracking-wide
-         text-gray-400 dark:text-gray-500;
+  @apply px-2.5 pt-3 pb-1 text-[11px] font-medium
+         text-neutral-500 dark:text-neutral-400;
 }
 
 .block-menu__row {
-  @apply flex w-full items-center gap-2.5 rounded-lg px-2 py-1.5 text-left text-sm
-         text-gray-800 dark:text-gray-200
-         hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors;
+  @apply flex w-full items-center gap-2.5 rounded-xl px-2 py-1.5 text-left text-sm
+         text-neutral-800 dark:text-neutral-100
+         hover:bg-neutral-900/[0.06] dark:hover:bg-white/10 transition-colors;
 }
 
 .block-menu__row--danger {
@@ -166,10 +174,10 @@
 }
 
 .block-menu__icon {
-  @apply shrink-0 text-gray-400 dark:text-gray-500;
+  @apply shrink-0 text-neutral-500 dark:text-neutral-400;
 }
 
 .block-menu__check {
-  @apply ml-auto shrink-0 text-gray-400 dark:text-gray-500;
+  @apply ml-auto shrink-0 text-neutral-900 dark:text-white;
 }
 </style>

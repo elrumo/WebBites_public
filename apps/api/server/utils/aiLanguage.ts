@@ -55,6 +55,22 @@ export function aiLanguageName(code: unknown, contentLanguage?: unknown): string
 }
 
 /**
+ * The language a summary is written in: the article's own, never the reader's
+ * AI-language setting (that one still decides tags). A page whose language was
+ * judged (`websites.language`) is named outright; anything else is left to the
+ * model to read off the text, with an explicit warning against translating,
+ * since a model asked to "return the text in X" with no X drifts to English.
+ * Pure — see the test.
+ */
+export function summaryLanguageInstruction(contentLanguage?: unknown): string {
+    const name = contentLanguageName(contentLanguage);
+    if (name) {
+        return `Write every field of the summary in ${name}, the language of the text. Do not translate it into any other language.`;
+    }
+    return 'Write every field of the summary in the same language as the text itself: first identify the language the text is written in, then answer in that language. Never translate it, and never answer in English unless the text is English.';
+}
+
+/**
  * Reads the user's AI output language. Never throws: a lookup failure is
  * English. `contentLanguage` is the page's `websites.language`, if known.
  */

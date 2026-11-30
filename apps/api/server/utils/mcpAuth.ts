@@ -1,4 +1,4 @@
-import { getHeader, type H3Event } from 'h3'
+import { getHeader, type H3Event } from 'nitro/h3'
 import { validateApiKey } from './api-keys'
 import { getUserWithPlan, getPlanTier } from './plans'
 import { initParseForBoards } from './boardUtils'

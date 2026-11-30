@@ -1,6 +1,7 @@
-import { defineEventHandler, readBody, createError } from 'h3'
+import { defineHandler, readBody, HTTPError } from 'nitro/h3'
 import Parse from 'parse/node.js';
 import { verifySession } from '../utils/sessionCache.js'
+import { defineRouteMeta } from 'nitro'
 
 // Initialize Parse
 Parse.initialize(import.meta.env.VITE_PARSE_ID, import.meta.env.VITE_PARSE_JS_KEY, import.meta.env.VITE_PARSE_MASTER_KEY);
@@ -134,19 +135,18 @@ defineRouteMeta({
   }
 })
 
-export default defineEventHandler(async (event) => {
+export default defineHandler(async (event) => {
   try {
     // Handle OPTIONS request for CORS preflight
-    if (event.node.req.method === 'OPTIONS') {
-      event.node.res.setHeader('Access-Control-Allow-Origin', event.node.req.headers.origin || '*');
-      event.node.res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
-      event.node.res.setHeader('Access-Control-Allow-Headers', 
+    if (event.req.method === 'OPTIONS') {
+      event.res.headers.set('Access-Control-Allow-Origin', (event.req.headers.get('origin') ?? undefined) || '*');
+      event.res.headers.set('Access-Control-Allow-Methods', 'POST, OPTIONS');
+      event.res.headers.set('Access-Control-Allow-Headers', 
         'Content-Type, Authorization, Accept, X-Parse-Application-Id, X-Parse-Session-Token, X-Requested-With');
-      event.node.res.setHeader('Access-Control-Allow-Credentials', 'true');
-      event.node.res.setHeader('Access-Control-Max-Age', '86400');
-      event.node.res.statusCode = 204;
-      event.node.res.end();
-      return;
+      event.res.headers.set('Access-Control-Allow-Credentials', 'true');
+      event.res.headers.set('Access-Control-Max-Age', '86400');
+      event.res.status = 204;
+      return ''
     }
     
     // Get token from request body
@@ -154,7 +154,7 @@ export default defineEventHandler(async (event) => {
     const { sessionToken } = body
     
     if (!sessionToken) {
-      throw createError({
+      throw new HTTPError({
         statusCode: 400,
         statusMessage: 'No token provided'
       })
@@ -179,15 +179,15 @@ export default defineEventHandler(async (event) => {
       
     } catch (error) {
       console.error('Token validation error:', error);
-      throw createError({
+      throw new HTTPError({
         statusCode: 401,
         statusMessage: 'Invalid token'
       });
     }
     
     // Add CORS headers for Chrome extension
-    event.node.res.setHeader('Access-Control-Allow-Origin', event.node.req.headers.origin || '*');
-    event.node.res.setHeader('Access-Control-Allow-Credentials', 'true');
+    event.res.headers.set('Access-Control-Allow-Origin', (event.req.headers.get('origin') ?? undefined) || '*');
+    event.res.headers.set('Access-Control-Allow-Credentials', 'true');
     
     return {
       success: true,
@@ -206,7 +206,7 @@ export default defineEventHandler(async (event) => {
     }
     
     // Otherwise create a generic error
-    throw createError({
+    throw new HTTPError({
       statusCode: 500,
       statusMessage: 'Token verification failed'
     })

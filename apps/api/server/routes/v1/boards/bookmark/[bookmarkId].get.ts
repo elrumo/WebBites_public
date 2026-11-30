@@ -1,7 +1,8 @@
-import { defineEventHandler, getRouterParam } from 'h3';
+import { defineHandler, getRouterParam } from 'nitro/h3';
 import {
   initParseForBoards, requireAuth, getBookmarkBoardMemberships, sanitizeBoard,
 } from '#root/server/utils/boardUtils';
+import { defineRouteMeta } from 'nitro'
 
 defineRouteMeta({
   openAPI: {
@@ -15,7 +16,7 @@ defineRouteMeta({
   },
 });
 
-export default defineEventHandler(async (event) => {
+export default defineHandler(async (event) => {
   initParseForBoards();
   const auth = await requireAuth(event);
   const bookmarkId = getRouterParam(event, 'bookmarkId')!;

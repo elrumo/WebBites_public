@@ -1,5 +1,6 @@
 import Parse from 'parse/node.js'
-import { defineEventHandler, getQuery } from 'h3';
+import { defineHandler, getQuery } from 'nitro/h3';
+import { defineRouteMeta } from 'nitro'
 
 // Initialize Parse
 Parse.initialize(import.meta.env.VITE_PARSE_ID, import.meta.env.VITE_PARSE_JS_KEY, import.meta.env.VITE_PARSE_MASTER_KEY)
@@ -40,7 +41,7 @@ defineRouteMeta({
   }
 });
 
-export default defineEventHandler(async (event) => {
+export default defineHandler(async (event) => {
   try {
     const query = getQuery(event);
     const days = Math.min(Number(query.days) || 30, 365);

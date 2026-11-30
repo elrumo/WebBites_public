@@ -1,6 +1,7 @@
-import { defineEventHandler, readBody, readRawBody, getHeader, createError } from 'h3';
+import { defineHandler, readBody, readRawBody, getHeader, HTTPError } from 'nitro/h3';
 import { initParseForRss, requireRssUserId, serializeSubscription } from '#root/server/utils/rssUtils';
 import { importOpml, OPML_INLINE_LIMIT } from '#root/server/utils/rssService';
+import { defineRouteMeta } from 'nitro'
 
 defineRouteMeta({
     openAPI: {
@@ -51,18 +52,18 @@ defineRouteMeta({
     },
 });
 
-export default defineEventHandler(async (event) => {
+export default defineHandler(async (event) => {
     initParseForRss();
     const userId = await requireRssUserId(event);
 
     const xml = await readOpmlBody(event);
-    if (!xml) throw createError({ statusCode: 400, statusMessage: 'An OPML document is required' });
+    if (!xml) throw new HTTPError({ statusCode: 400, statusMessage: 'An OPML document is required' });
 
     let result;
     try {
         result = await importOpml(userId, xml);
     } catch (error: any) {
-        throw createError({ statusCode: 400, statusMessage: error?.message || 'Could not parse the OPML document' });
+        throw new HTTPError({ statusCode: 400, statusMessage: error?.message || 'Could not parse the OPML document' });
     }
 
     return {

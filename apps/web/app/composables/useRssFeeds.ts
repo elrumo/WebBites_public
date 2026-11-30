@@ -111,6 +111,7 @@ export const useRssFeeds = () => {
 
   // ── Enrichment ──────────────────────────────────────────────────────
 
+  /** 403 `UsageError` with `quotaKind: 'aiSummaries'` on free plans (checked server-side before anything else). */
   const generateSummary = async (itemId: string) => {
     return await backendFetch<{ success: boolean; aiSummary: any; fromCache: boolean }>(
       `rss/items/${itemId}/summary`,
@@ -175,7 +176,26 @@ export const useRssFeeds = () => {
     return await backendFetch<string>('rss/opml/export')
   }
 
+  // ── Public aggregated feed ──────────────────────────────────────────
+
+  interface PublicFeedSettings { enabled: boolean; feedUrl: string }
+
+  /** The address is returned even while the feed is off. */
+  const fetchPublicFeed = async () => {
+    return await backendFetch<{ success: boolean; settings: PublicFeedSettings }>('rss/feed')
+  }
+
+  /** `rotate: true` replaces the token; the old address stops working at once. */
+  const updatePublicFeed = async (patch: { enabled?: boolean; rotate?: boolean }) => {
+    return await backendFetch<{ success: boolean; settings: PublicFeedSettings }>('rss/feed', {
+      method: 'PUT',
+      body: patch
+    })
+  }
+
   return {
+    fetchPublicFeed,
+    updatePublicFeed,
     fetchSubscriptions,
     subscribeToFeed,
     updateSubscription,

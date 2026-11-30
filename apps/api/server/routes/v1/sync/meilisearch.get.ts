@@ -1,5 +1,6 @@
-import { defineEventHandler } from 'h3'
+import { defineHandler } from 'nitro/h3'
 import { describeRun, latestRun } from '#root/server/services/meilisearchSync'
+import { defineRouteMeta } from 'nitro'
 
 defineRouteMeta({
   openAPI: {
@@ -9,4 +10,4 @@ defineRouteMeta({
   },
 })
 
-export default defineEventHandler(async () => ({ run: describeRun(await latestRun()) }))
+export default defineHandler(async () => ({ run: describeRun(await latestRun()) }))

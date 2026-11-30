@@ -5,7 +5,7 @@
  * and access information for a user's bookmark import process.
  */
 
-import { defineEventHandler, getQuery } from 'h3';
+import { defineHandler, getQuery } from 'nitro/h3';
 import Parse from 'parse/node.js';
 import { ImportSessionManager } from '../../../utils/ImportSessionManager';
 import {
@@ -127,7 +127,7 @@ interface CanImportResult {
 /**
  * Main event handler for getting import status
  */
-export default defineEventHandler(async (event): Promise<ImportStatusResponse> => {
+export default defineHandler(async (event): Promise<ImportStatusResponse> => {
   const query = getQuery(event) as ImportStatusQuery;
   const userId = query.userId;
 

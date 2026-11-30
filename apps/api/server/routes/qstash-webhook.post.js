@@ -7,6 +7,7 @@ import { captureException } from '#root/server/utils/sentry.js';
 import { Receiver } from '@upstash/qstash'
 import { processJob } from '../utils/jobs/processJob.js';
 import { queueDriverName } from '../utils/jobs/types.ts';
+import { HTTPError, defineHandler, getHeader, readRawBody } from 'nitro/h3'
 
 const receiver = new Receiver({
   currentSigningKey: process.env.VITE_QSTASH_CURRENT_SIGNING_KEY,
@@ -15,11 +16,11 @@ const receiver = new Receiver({
 
 const urlDestination = `${process.env.VITE_BACKEND_URL}qstash-webhook`;
 
-export default defineEventHandler(async (event) => {
+export default defineHandler(async (event) => {
   // Only the QStash driver delivers here. With QUEUE_DRIVER=redis the jobs never
   // leave the process, so this route has nothing to do.
   if (queueDriverName() !== 'qstash') {
-    throw createError({ statusCode: 404, message: 'Not Found' })
+    throw new HTTPError({ statusCode: 404, message: 'Not Found' })
   }
 
   // Get the raw body as string for signature verification
@@ -35,7 +36,7 @@ export default defineEventHandler(async (event) => {
       body = JSON.parse(rawBodyString)
     } catch (parseError) {
       console.error('Failed to parse QStash webhook body:', parseError.message);
-      throw createError({
+      throw new HTTPError({
         statusCode: 400,
         message: 'Invalid JSON body'
       })
@@ -46,7 +47,7 @@ export default defineEventHandler(async (event) => {
   } catch (error) {
     console.error('Error processing message:', error);
     captureException(error);
-    throw createError({
+    throw new HTTPError({
       statusCode: 500,
       message: 'Error processing message'
     })
@@ -61,7 +62,7 @@ const checkValidity = async (rawBodyString, signature) => {
 
   if (!signature) {
     console.error('QStash signature verification failed: Missing signature header');
-    throw createError({
+    throw new HTTPError({
       statusCode: 401,
       message: 'Missing signature'
     })
@@ -81,7 +82,7 @@ const checkValidity = async (rawBodyString, signature) => {
         bodyPrefix: rawBodyString?.substring(0, 50) + '...',
         urlDestination
       });
-      throw createError({
+      throw new HTTPError({
         statusCode: 401,
         message: 'Invalid signature'
       })
@@ -92,7 +93,7 @@ const checkValidity = async (rawBodyString, signature) => {
       throw error; // Re-throw our custom errors
     }
     // For other errors (like network issues), throw a generic error
-    throw createError({
+    throw new HTTPError({
       statusCode: 401,
       message: 'Signature verification failed'
     })

@@ -1,4 +1,6 @@
 import { useParse } from '../../utils/serverUtils.js';
+import { defineRouteMeta } from 'nitro'
+import { defineHandler } from 'nitro/h3'
 
 defineRouteMeta({
   openAPI: {
@@ -29,7 +31,7 @@ defineRouteMeta({
   }
 });
 
-export default defineEventHandler(async (event) => {
+export default defineHandler(async (event) => {
   try {
     const Parse = useParse();
     const schema = new Parse.Schema('Tags');

@@ -1,9 +1,10 @@
-import { defineEventHandler, getQuery, getRouterParam, sendRedirect, createError } from 'h3';
+import { defineHandler, getQuery, getRouterParam, sendRedirect, HTTPError } from 'nitro/h3';
 import { initParseForBoards } from '#root/server/utils/boardUtils';
 import { saveBackupDestination } from '#root/server/utils/backups';
 import { takeOAuthState } from '#root/server/utils/importConnectors';
 import { exchangeOAuthCode, isOAuthProvider, oauthProviderName } from '#root/server/utils/backupDestinations';
 import { siteUrl } from '#root/server/utils/site';
+import { defineRouteMeta } from 'nitro'
 
 defineRouteMeta({
   openAPI: {
@@ -16,13 +17,13 @@ defineRouteMeta({
 
 const WEBSITE = () => siteUrl();
 
-export default defineEventHandler(async (event) => {
+export default defineHandler(async (event) => {
   const provider = String(getRouterParam(event, 'provider'));
-  if (!isOAuthProvider(provider)) throw createError({ statusCode: 404, statusMessage: `Unknown provider "${provider}"` });
+  if (!isOAuthProvider(provider)) throw new HTTPError({ statusCode: 404, statusMessage: `Unknown provider "${provider}"` });
 
   const { code, state, error } = getQuery(event);
   const pending = state ? await takeOAuthState(String(state)) : null;
-  if (!pending) throw createError({ statusCode: 400, statusMessage: 'That sign-in link has expired — start again from Settings › Backups.' });
+  if (!pending) throw new HTTPError({ statusCode: 400, statusMessage: 'That sign-in link has expired — start again from Settings › Backups.' });
 
   const back = `${WEBSITE()}/app?backupConnect=${provider}`;
   if (error || !code) return sendRedirect(event, `${back}&error=denied`);

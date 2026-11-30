@@ -1,13 +1,14 @@
-import { defineEventHandler } from 'h3'
+import { defineHandler } from 'nitro/h3'
 import { requireUserId } from '#root/server/utils/requireUser'
 import { listGrants } from '#root/server/utils/oauthStore'
+import { defineRouteMeta } from 'nitro'
 
 /** GET /v1/oauth/grants — the assistants connected to the user's library over MCP. */
 defineRouteMeta({
   openAPI: { tags: ['MCP'], summary: 'Connected assistants (OAuth grants)', responses: { 200: { description: '{ grants: [...] }' } } },
 })
 
-export default defineEventHandler(async (event) => {
+export default defineHandler(async (event) => {
   const userId = await requireUserId(event)
   const grants = await listGrants(userId)
   return {

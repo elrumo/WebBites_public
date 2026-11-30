@@ -31,6 +31,7 @@ import {
     ITEM_RETENTION_DAYS,
 } from '#root/server/utils/rssUtils';
 import { purgeFeedItems } from '#root/server/utils/rssService';
+import { defineTask } from 'nitro/task'
 
 const LOCK_KEY = 'rss:maintenance:lock';
 /** An hour: a full sweep over a large catalogue is not a quick job. */

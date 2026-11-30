@@ -1,5 +1,8 @@
 import { validateParseToken } from '../../../utils/raycast-auth'
 import { createApiKey, listUserApiKeys, pruneSessionKeys, SESSION_KEY_TTL_SECONDS } from '../../../utils/api-keys'
+import { log } from '../../../utils/bookmarkLogger'
+import { defineRouteMeta } from 'nitro'
+import { defineHandler, getHeader, getRequestIP, readBody } from 'nitro/h3'
 
 defineRouteMeta({
   openAPI: {
@@ -93,7 +96,7 @@ defineRouteMeta({
  * 3. Receives a new API key
  * 4. Uses API key for subsequent requests to /v1/* endpoints
  */
-export default defineEventHandler(async (event) => {
+export default defineHandler(async (event) => {
   const isDev = process.env.NODE_ENV === 'development'
   const requestId = Math.random().toString(36).substring(7)
   const clientIP = getRequestIP(event)

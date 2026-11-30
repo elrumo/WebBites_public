@@ -1,5 +1,6 @@
 import Parse from 'parse/node.js'
-import { defineEventHandler, getQuery } from 'h3';
+import { defineHandler, getQuery } from 'nitro/h3';
+import { defineRouteMeta } from 'nitro'
 
 // Initialize Parse
 Parse.initialize(
@@ -43,7 +44,7 @@ defineRouteMeta({
   }
 });
 
-export default defineEventHandler(async (event) => {
+export default defineHandler(async (event) => {
   try {
     const query = getQuery(event);
     const daysBack = Math.min(Number(query.days) || 30, 365); // Max 1 year

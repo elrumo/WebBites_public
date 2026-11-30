@@ -16,7 +16,7 @@ import { useNuxtApp } from '#app'
 const t = (key) => useNuxtApp().$i18n.t(key)
 
 // Group ids; their headings are `editor.slash.groups.<id>`.
-export const SLASH_GROUPS = ['basic', 'media']
+export const SLASH_GROUPS = ['basic', 'media', 'ai']
 
 export const SLASH_COMMANDS = [
   {
@@ -120,6 +120,18 @@ export const SLASH_COMMANDS = [
     run: (chain) => chain.setHorizontalRule().run(),
   },
   {
+    // Not a block either: types "[[" so the note picker opens at the caret.
+    id: 'noteLink',
+    get title() { return t('editor.slash.items.noteLink.title') },
+    get subtitle() { return t('editor.slash.items.noteLink.subtitle') },
+    icon: 'i-lucide-file-symlink',
+    group: 'basic',
+    action: true,
+    keywords: ['link', 'note', 'page', 'mention', 'backlink', 'wiki', '[['],
+    isActive: () => false,
+    run: (chain) => chain.insertContent('[[').run(),
+  },
+  {
     id: 'image',
     get title() { return t('editor.slash.items.image.title') },
     get subtitle() { return t('editor.slash.items.image.subtitle') },
@@ -134,7 +146,28 @@ export const SLASH_COMMANDS = [
       addImage?.()
     },
   },
+  {
+    // Not a block: it opens the editor's AI mode at the caret. Web-only for
+    // now, and it writes ordinary blocks, so notes stay readable everywhere.
+    id: 'ai',
+    get title() { return t('editor.slash.items.ai.title') },
+    get subtitle() { return t('editor.slash.items.ai.subtitle') },
+    icon: 'i-lucide-sparkles',
+    group: 'ai',
+    action: true,
+    keywords: ['ai', 'assistant', 'write', 'generate', 'continue', 'brainstorm', 'summarize', 'gpt'],
+    isActive: () => false,
+    run: (chain, { openAi }) => {
+      chain.run()
+      openAi?.('write')
+    },
+  },
 ]
+
+/** The entries that turn a block into another kind of block. */
+export const BLOCK_TYPE_COMMANDS = SLASH_COMMANDS.filter(
+  (command) => !command.action && !['image', 'horizontalRule'].includes(command.id)
+)
 
 /**
  * The entries matching what has been typed after the "/".

@@ -1,8 +1,9 @@
-import { createError, defineEventHandler, readBody } from 'h3';
+import { HTTPError, defineHandler, readBody } from 'nitro/h3';
 import Parse from 'parse/node.js';
 import { initParseForBoards, requireAuth } from '#root/server/utils/boardUtils';
 import { MEILISEARCH_CONFIG } from '#root/server/config/meilisearchConfig';
 import { meilisearchTargets } from '#root/server/utils/meilisearchTrash';
+import { defineRouteMeta } from 'nitro'
 
 defineRouteMeta({
   openAPI: {
@@ -38,7 +39,7 @@ const MAX_ROWS = 5000; // ponytail: sync cap; move to a QStash job if a user top
 
 const escapeRegex = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
-export default defineEventHandler(async (event) => {
+export default defineHandler(async (event) => {
   initParseForBoards();
   const auth = await requireAuth(event);
   const body = (await readBody(event)) || {};
@@ -48,10 +49,10 @@ export default defineEventHandler(async (event) => {
     : [];
   const into: string | null = body.into == null ? null : String(body.into).trim();
 
-  if (!from.length) throw createError({ statusCode: 400, statusMessage: 'from must be a non-empty array of tags' });
-  if (into === '') throw createError({ statusCode: 400, statusMessage: 'into must be a tag or null' });
+  if (!from.length) throw new HTTPError({ statusCode: 400, statusMessage: 'from must be a non-empty array of tags' });
+  if (into === '') throw new HTTPError({ statusCode: 400, statusMessage: 'into must be a tag or null' });
   if (from.some((t) => PROTECTED_TAGS.includes(t.toLowerCase()))) {
-    throw createError({ statusCode: 400, statusMessage: `${PROTECTED_TAGS.join(', ')} cannot be renamed or removed` });
+    throw new HTTPError({ statusCode: 400, statusMessage: `${PROTECTED_TAGS.join(', ')} cannot be renamed or removed` });
   }
 
   const query = new Parse.Query('websites');

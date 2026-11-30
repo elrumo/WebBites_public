@@ -1,6 +1,6 @@
-import { defineEventHandler, getRequestURL } from 'h3'
-import { createBasicAuthMiddleware } from 'h3-basic-auth'
+import { defineHandler, getRequestURL } from 'nitro/h3'
 import { validateInternalApiKey } from '../utils/api-keys'
+import { HTTPError } from 'nitro/h3'
 
 
 // The Basic credential this middleware once used is retired: it shipped in the
@@ -19,10 +19,10 @@ const isDev = process.env.NODE_ENV === 'development'
  * - Stripe webhooks: server/middleware/stripe-webhook.ts
  * - Audio streaming: server/middleware/audio-auth.ts
  */
-export default defineEventHandler(async (event) => {
+export default defineHandler(async (event) => {
   return
   // Skip middleware for GET requests
-  if (event.method === 'GET') return  
+  if (event.req.method === 'GET') return  
   
   const path = getRequestURL(event).pathname
 
@@ -50,7 +50,7 @@ export default defineEventHandler(async (event) => {
     const isInternal = validateInternalApiKey(event)
     // console.log('isInternal: ', isInternal)
     if (isInternal) return
-    else throw createError({
+    else throw new HTTPError({
       statusCode: 403,
       message: 'Authentication failed'
     })
@@ -63,7 +63,7 @@ export default defineEventHandler(async (event) => {
     if (error && typeof error === 'object' && 'statusCode' in error) {
       throw error
     }
-    throw createError({
+    throw new HTTPError({
       statusCode: 500,
       message: error instanceof Error ? error.message : 'Authentication failed'
     })

@@ -60,6 +60,10 @@
     state: { type: Object, required: true },
     /** Called when the Image entry is taken; the picker is the editor's. */
     addImage: { type: Function, default: null },
+    /** Called when the AI entry is taken. */
+    openAi: { type: Function, default: null },
+    /** Whether AI is offered here (not in the new-bookmark composer). */
+    aiEnabled: { type: Boolean, default: false },
   })
 
   const PANEL_WIDTH = 292
@@ -68,7 +72,12 @@
   const panel = ref(null)
   const selected = ref(0)
 
-  const matches = computed(() => (props.state.active ? matchSlashCommands(props.state.query) : []))
+  const matches = computed(() => {
+    if (!props.state.active) return []
+    const found = matchSlashCommands(props.state.query)
+    // AI and note links live in notes, not in the new-bookmark composer.
+    return props.aiEnabled ? found : found.filter((command) => command.group !== 'ai' && command.id !== 'noteLink')
+  })
 
   const groups = computed(() =>
     SLASH_GROUPS.filter((group) => matches.value.some((command) => command.group === group))
@@ -128,7 +137,7 @@
       .chain()
       .focus()
       .deleteRange({ from: props.state.from, to: props.state.to })
-    command.run(chain, { addImage: props.addImage })
+    command.run(chain, { addImage: props.addImage, openAi: props.openAi })
   }
 
   /**
@@ -164,42 +173,63 @@
 <style scoped>
 @reference "../assets/css/tailwind.css";
 
+/* The same frosted, neutral material as the formatting toolbar, the AI panel
+   and the "[[" picker: neutral greys rather than Tailwind's blue-leaning
+   `gray`, and a neutral highlight rather than an accent tint. */
 .slash-menu {
-  @apply fixed z-[70] w-[292px] max-h-[320px] overflow-y-auto p-1
-         rounded-xl border border-gray-200 dark:border-gray-800
-         bg-white/95 dark:bg-gray-900/95 backdrop-blur
-         shadow-xl shadow-black/10 dark:shadow-black/40;
+  @apply fixed z-[70] w-[292px] max-h-[320px] overflow-y-auto p-1.5
+         rounded-[1.25rem]
+         bg-white/90 dark:bg-neutral-900/90;
+  -webkit-backdrop-filter: blur(40px);
+  backdrop-filter: blur(40px);
+  box-shadow:
+    0 0 0 0.5px rgb(0 0 0 / 0.08),
+    0 2px 4px rgb(0 0 0 / 0.04),
+    0 16px 40px -8px rgb(0 0 0 / 0.2);
+  animation: slash-menu-in 200ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.dark .slash-menu {
+  box-shadow: 0 0 0 0.5px rgb(255 255 255 / 0.12), 0 18px 44px -8px rgb(0 0 0 / 0.6);
+}
+
+@keyframes slash-menu-in {
+  from { opacity: 0; transform: translateY(-4px) scale(0.96); }
+  to { opacity: 1; transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .slash-menu { animation: none; }
 }
 
 .slash-menu__heading {
-  @apply px-2 pt-2 pb-1 text-[10px] font-semibold uppercase tracking-wide
-         text-gray-400 dark:text-gray-500;
+  @apply px-2.5 pt-2 pb-1 text-[11px] font-medium
+         text-neutral-500 dark:text-neutral-400;
 }
 
 .slash-menu__row {
-  @apply flex w-full items-center gap-3 rounded-lg px-2 py-1.5 text-left
+  @apply flex w-full items-center gap-3 rounded-xl px-2 py-1.5 text-left
          transition-colors;
 }
 
-/* The accent lives in Nuxt UI's theme layer, which `@reference "tailwindcss"`
-   does not load — so `@apply bg-primary-500` fails to resolve here even though
-   the same class works in markup. The variable does. */
 .slash-menu__row--on {
-  background-color: color-mix(in oklab, var(--color-primary-500) 12%, transparent);
+  @apply bg-neutral-900/[0.06] dark:bg-white/10;
 }
 
 .slash-menu__icon {
   @apply flex h-[30px] w-[30px] shrink-0 items-center justify-center rounded-lg
-         bg-gray-100 text-gray-500 dark:bg-gray-800 dark:text-gray-400;
+         bg-neutral-900/[0.05] text-neutral-600 dark:bg-white/[0.08] dark:text-neutral-300
+         transition-colors;
 }
 
+/* The highlighted row's icon fills, the way a selected control does on the
+   toolbar. */
 .slash-menu__icon--on {
-  background-color: color-mix(in oklab, var(--color-primary-500) 20%, transparent);
-  color: var(--color-primary-600);
+  @apply bg-neutral-900 text-white;
 }
 
-:global(.dark) .slash-menu__icon--on {
-  color: var(--color-primary-400);
+.dark .slash-menu__icon--on {
+  @apply bg-white text-neutral-900;
 }
 
 .slash-menu__text {
@@ -207,18 +237,18 @@
 }
 
 .slash-menu__title {
-  @apply truncate text-sm font-medium text-gray-900 dark:text-gray-100;
+  @apply truncate text-sm font-medium text-neutral-900 dark:text-neutral-50;
 }
 
 .slash-menu__subtitle {
-  @apply truncate text-xs text-gray-500 dark:text-gray-400;
+  @apply truncate text-xs text-neutral-500 dark:text-neutral-400;
 }
 
 .slash-menu__check {
-  @apply ml-auto shrink-0 text-gray-400 dark:text-gray-500;
+  @apply ml-auto shrink-0 text-neutral-400 dark:text-neutral-500;
 }
 
 .slash-menu__empty {
-  @apply px-3 py-2 text-xs text-gray-500 dark:text-gray-400;
+  @apply px-3 py-2 text-xs text-neutral-500 dark:text-neutral-400;
 }
 </style>

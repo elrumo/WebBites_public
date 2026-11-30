@@ -113,6 +113,7 @@
 
 <script setup>
 import { ref, computed, watch } from 'vue'
+import VueEasyLightbox from 'vue-easy-lightbox'
 import { storeToRefs } from 'pinia'
 import { useStore } from '~/stores/myStore'
 
@@ -196,10 +197,10 @@ const rows = computed(() => {
   --app-accent: #0a6fd6;
   --app-install: #0a6fd6;
 }
-:global(.dark) .app-listing { --app-accent: #4aa3ff; }
+.dark .app-listing { --app-accent: #4aa3ff; }
 .app-accent { color: var(--app-accent); }
 .app-install { background: var(--app-install); }
 .app-install:hover { filter: brightness(1.08); }
 .app-fact + .app-fact { border-left: 1px solid rgb(0 0 0 / 0.08); }
-:global(.dark) .app-fact + .app-fact { border-left-color: rgb(255 255 255 / 0.12); }
+.dark .app-fact + .app-fact { border-left-color: rgb(255 255 255 / 0.12); }
 </style>

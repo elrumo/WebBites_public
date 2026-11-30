@@ -280,15 +280,15 @@
                     <UsageCards />
 
                     <div
-                        v-if="usageLeft.audio <= 0 || usageLeft.bookmarks <= 0"
+                        v-if="usageLeft.audio <= 0 || usageLeft.bookmarks <= 0 || usageLeft.ai <= 0"
                         class="well-red well-sm flex flex-row gap-1 items-center cursor-pointer"
                         @click="showSettingsModal = false; showUpgradeModal = true"
                     >
                         <UIcon class="text-lg" name="i-heroicons-information-circle" />
                         {{
-                            usageLeft.audio <= 0 ?
-                            $t('upgrade_modal.audios_upgrade') :
-                            $t('upgrade_modal.bookmarks_upgrade')
+                            usageLeft.audio <= 0 ? $t('upgrade_modal.audios_upgrade')
+                            : usageLeft.bookmarks <= 0 ? $t('upgrade_modal.bookmarks_upgrade')
+                            : userPlan?.isPaid ? $t('usage_cards.ai_resets') : $t('upgrade_modal.ai_upgrade')
                         }}
                     </div>
                 </template>
@@ -406,6 +406,16 @@
                     <SettingsBackups />
                 </template>
 
+                <!-- Digest -->
+                <template v-else-if="activeSection === 'digest'">
+                    <header class="settings-pane-header">
+                        <h2 class="settings-pane-title">{{ $t('digest.settings.title') }}</h2>
+                        <p class="settings-pane-subtitle">{{ $t('digest.settings.description') }}</p>
+                    </header>
+
+                    <SettingsDigest />
+                </template>
+
                 <!-- AI assistants -->
                 <template v-else-if="activeSection === 'assistants'">
                     <header class="settings-pane-header">
@@ -514,6 +524,7 @@ const sections = computed(() => [
   { id: 'data', label: t('settings.other_options.title'), icon: 'i-heroicons-circle-stack' },
   { id: 'automations', label: t('settings_modal.automations_title'), icon: 'i-heroicons-bolt' },
   { id: 'backups', label: t('settings.backups.title'), icon: 'i-heroicons-cloud-arrow-up' },
+  { id: 'digest', label: t('digest.settings.title'), icon: 'i-heroicons-newspaper' },
   { id: 'about', label: t('settings_modal.extensions_label'), icon: 'i-heroicons-puzzle-piece' },
   { id: 'assistants', label: t('settings.assistants.title'), icon: 'i-heroicons-sparkles' },
   { id: 'developer', label: t('settings.developer.title'), icon: 'i-heroicons-code-bracket' },

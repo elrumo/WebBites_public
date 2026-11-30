@@ -1,7 +1,8 @@
-import { defineEventHandler, getHeader, readRawBody, setResponseHeaders, setResponseStatus, type H3Event } from 'h3'
+import { defineHandler, getHeader, readRawBody, setResponseHeaders, setResponseStatus, type H3Event } from 'nitro/h3'
 import { handleMcpPost } from '#root/server/utils/mcpProtocol'
 import { authenticateMcpRequest } from '#root/server/utils/mcpAuth'
 import { createMcpHandlers } from '#root/server/utils/mcpTools'
+import { defineRouteMeta } from 'nitro'
 
 /**
  * The WebBites MCP server: `POST https://api.webbites.io/mcp`.
@@ -58,10 +59,10 @@ function send(event: H3Event, status: number, headers: Record<string, string>, b
   return JSON.stringify(body)
 }
 
-export default defineEventHandler(async (event) => {
+export default defineHandler(async (event) => {
   // The 2025 revisions used GET for a server-push stream and DELETE to end a
   // session; neither exists here.
-  if (event.method !== 'POST') {
+  if (event.req.method !== 'POST') {
     return send(event, 405, { Allow: 'POST' }, { jsonrpc: '2.0', id: null, error: { code: -32600, message: 'Only POST is supported' } })
   }
   if (!originAllowed(event)) {

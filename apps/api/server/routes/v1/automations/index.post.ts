@@ -1,6 +1,7 @@
-import { defineEventHandler, readBody } from 'h3';
+import { defineHandler, readBody } from 'nitro/h3';
 import { initParseForBoards, requireAuth } from '#root/server/utils/boardUtils';
 import { createAutomation, parseAutomationBody, serializeAutomation } from '#root/server/utils/automations';
+import { defineRouteMeta } from 'nitro'
 
 defineRouteMeta({
   openAPI: {
@@ -29,11 +30,11 @@ defineRouteMeta({
   },
 });
 
-export default defineEventHandler(async (event) => {
+export default defineHandler(async (event) => {
   initParseForBoards();
   const auth = await requireAuth(event);
   const input = parseAutomationBody(await readBody(event));
   const row = await createAutomation(auth.userId, input);
-  event.node.res.statusCode = 201;
+  event.res.status = 201;
   return { success: true, automation: serializeAutomation(row) };
 });

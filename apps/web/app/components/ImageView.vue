@@ -49,6 +49,7 @@
 <script setup>
 import { ref, computed, watch } from 'vue'
 import { useElementSize } from '@vueuse/core'
+import VueEasyLightbox from 'vue-easy-lightbox'
 import { storeToRefs } from 'pinia'
 import { useStore } from '~/stores/myStore'
 import { bookmarkImages } from '~/composables/useBookmarkImages'

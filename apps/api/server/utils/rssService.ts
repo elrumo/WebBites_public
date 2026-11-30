@@ -9,7 +9,7 @@
  */
 
 import Parse from 'parse/node.js';
-import { createError } from 'h3';
+import { HTTPError } from 'nitro/h3';
 import { BROWSER_HEADERS } from './contentExtraction';
 import { createFileName, sendToQstash, getPartitionedQueue } from './serverUtils';
 import { getAiSummary } from '../routes/v1/content/getAiSummary.post';
@@ -166,7 +166,7 @@ export async function resolveFeedFromUrl(rawUrl: string): Promise<ResolvedFeed> 
         if (resolved) return resolved;
     }
 
-    throw createError({
+    throw new HTTPError({
         statusCode: 400,
         statusMessage:
             direct.status === 'error'
@@ -188,7 +188,7 @@ async function tryFeedUrl(url: string): Promise<ResolvedFeed | null> {
 /** `example.com` is a URL to a person and a parse error to `new URL`. */
 function withScheme(raw: string): string {
     const trimmed = String(raw || '').trim();
-    if (!trimmed) throw createError({ statusCode: 400, statusMessage: 'url is required' });
+    if (!trimmed) throw new HTTPError({ statusCode: 400, statusMessage: 'url is required' });
     if (/^https?:\/\//i.test(trimmed)) return trimmed;
     if (/^feed:\/\//i.test(trimmed)) return trimmed.replace(/^feed:\/\//i, 'https://');
     return `https://${trimmed}`;

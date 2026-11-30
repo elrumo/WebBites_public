@@ -2,13 +2,15 @@ import Parse from 'parse/node.js'
 import { runBillingHook } from '../utils/billing'
 import { welcomeBookmarks } from '../utils/welcomeBookmarks'
 import { sendToQstash, callBackendEndpoint } from '../utils/serverUtils.js'
+import { log } from '../utils/bookmarkLogger'
+import { defineHandler, readBody } from 'nitro/h3'
 
 Parse.initialize(process.env.VITE_PARSE_ID, process.env.VITE_PARSE_JS_KEY, process.env.VITE_PARSE_MASTER_KEY)
 Parse.serverURL = process.env.VITE_PARSE_URL;
 
 const UserOptions = Parse.Object.extend("userOptions");
 
-export default defineEventHandler(async (event) => {
+export default defineHandler(async (event) => {
     try {
         const rawBody = await readBody(event)
         const body = typeof rawBody === 'string' ? JSON.parse(rawBody) : rawBody

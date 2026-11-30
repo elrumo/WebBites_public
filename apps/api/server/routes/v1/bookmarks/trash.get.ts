@@ -1,7 +1,8 @@
-import { defineEventHandler, getQuery } from 'h3';
+import { defineHandler, getQuery } from 'nitro/h3';
 import Parse from 'parse/node.js';
 import { initParseForBoards, requireAuth } from '#root/server/utils/boardUtils';
 import { TRASH_RETENTION_DAYS as RETENTION_DAYS } from '#root/server/utils/bookmarkTrash';
+import { defineRouteMeta } from 'nitro'
 
 defineRouteMeta({
   openAPI: {
@@ -12,7 +13,7 @@ defineRouteMeta({
   },
 });
 
-export default defineEventHandler(async (event) => {
+export default defineHandler(async (event) => {
   initParseForBoards();
   const auth = await requireAuth(event);
   const { limit = 100 } = getQuery(event);

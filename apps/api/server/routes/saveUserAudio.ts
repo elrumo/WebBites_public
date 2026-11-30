@@ -23,7 +23,7 @@
  *              a retry rather than a 40MB re-send.
  */
 
-import { defineEventHandler, getHeader, readBody, readMultipartFormData } from 'h3';
+import { defineHandler, getHeader, readBody, readMultipartFormData } from 'nitro/h3';
 import Parse from 'parse/node.js';
 import { createFileName } from '#root/server/utils/serverUtils.js';
 import { getUserWithPlan, getBookmarkQuota } from '#root/server/utils/plans';
@@ -41,6 +41,7 @@ import {
 } from '#root/server/utils/audioFile';
 import { sanitizeTranscript, queueTranscription } from '#root/server/utils/audioTranscription';
 import { resolveActingUserId } from '#root/server/utils/requireUser';
+import { defineRouteMeta } from 'nitro'
 
 Parse.initialize(process.env.VITE_PARSE_ID, process.env.VITE_PARSE_JS_KEY, process.env.VITE_PARSE_MASTER_KEY);
 Parse.serverURL = process.env.VITE_PARSE_URL;
@@ -181,7 +182,7 @@ const truthy = (value: unknown): boolean =>
 /** Every part name a picker or a FormData might use for the file itself. */
 const FILE_PART_NAMES = ['file', 'files', 'file[]', 'files[]', 'audio', 'recording', 'upload'];
 
-export default defineEventHandler(async (event) => {
+export default defineHandler(async (event) => {
     try {
         const contentType = (getHeader(event, 'content-type') || '').toLowerCase();
 

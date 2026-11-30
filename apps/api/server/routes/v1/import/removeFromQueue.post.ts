@@ -7,7 +7,7 @@
  * Migrated from qstash-webhook.post.js to follow v1 unified architecture
  */
 
-import { defineEventHandler, readBody } from 'h3';
+import { defineHandler, readBody } from 'nitro/h3';
 import Parse from 'parse/node.js';
 import { ImportSessionManager } from '#root/server/utils/ImportSessionManager';
 import { sendToQstash, sendEmail, getPartitionedQueue } from '#root/server/utils/serverUtils.js';
@@ -47,7 +47,7 @@ interface RemoveFromQueueResponse {
 /**
  * Main event handler for removing bookmarks from queue
  */
-export default defineEventHandler(async (event): Promise<RemoveFromQueueResponse> => {
+export default defineHandler(async (event): Promise<RemoveFromQueueResponse> => {
   try {
     const body = await readBody(event) as RemoveFromQueueRequest;
 

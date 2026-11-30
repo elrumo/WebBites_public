@@ -1,4 +1,6 @@
 import Parse from 'parse/node.js';
+import { defineRouteMeta } from 'nitro'
+import { defineHandler, readBody } from 'nitro/h3'
 
 defineRouteMeta({
   openAPI: {
@@ -100,7 +102,7 @@ async function findOrCreateTag(tagName) {
   return tag;
 }
 
-export default defineEventHandler(async (event) => {
+export default defineHandler(async (event) => {
   try {
     const body = await readBody(event);
     const { websiteId, oldTags = [], newTags = [], userId: providedUserId } = body;

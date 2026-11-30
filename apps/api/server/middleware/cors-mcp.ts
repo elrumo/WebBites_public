@@ -1,4 +1,4 @@
-import { defineEventHandler, getRequestURL, setResponseHeaders, setResponseStatus } from 'h3'
+import { defineHandler, getRequestURL, setResponseHeaders, setResponseStatus } from 'nitro/h3'
 
 /**
  * CORS for the MCP endpoint and the OAuth endpoints around it, which browser-
@@ -13,7 +13,7 @@ import { defineEventHandler, getRequestURL, setResponseHeaders, setResponseStatu
 
 const PREFIXES = ['/mcp', '/oauth', '/.well-known']
 
-export default defineEventHandler((event) => {
+export default defineHandler((event) => {
   const path = getRequestURL(event).pathname
   if (!PREFIXES.some((prefix) => path === prefix || path.startsWith(`${prefix}/`))) return
 
@@ -22,7 +22,7 @@ export default defineEventHandler((event) => {
     'Access-Control-Expose-Headers': 'WWW-Authenticate, MCP-Protocol-Version, Retry-After, X-RateLimit-Limit, X-RateLimit-Remaining, X-RateLimit-Reset',
   })
 
-  if (event.method === 'OPTIONS') {
+  if (event.req.method === 'OPTIONS') {
     setResponseHeaders(event, {
       'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
       'Access-Control-Allow-Headers': 'Authorization, Content-Type, Accept, MCP-Protocol-Version, Mcp-Method, Mcp-Name, Mcp-Session-Id, Last-Event-ID',

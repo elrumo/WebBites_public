@@ -1,5 +1,6 @@
 // server/middleware/rate-limit.ts
-import { defineEventHandler, getRequestIP } from 'h3'
+import { defineHandler, getRequestIP } from 'nitro/h3'
+import { HTTPError, getRequestURL, setHeaders } from 'nitro/h3'
 
 // Simple in-memory rate limiting
 // For production, consider using Redis or another distributed cache
@@ -12,7 +13,7 @@ const EXTENSION_MAX_REQUESTS = 60000
 const SCREENSHOTS_WINDOW_MS = 1000
 const SCREENSHOTS_MAX_REQUESTS = 15
 
-export default defineEventHandler((event) => {
+export default defineHandler((event) => {
   return
   const path = getRequestURL(event).pathname
 
@@ -65,7 +66,7 @@ export default defineEventHandler((event) => {
       })
       
       // Return 429 Too Many Requests
-      throw createError({
+      throw new HTTPError({
         statusCode: 429,
         message: 'Too many requests, please try again later.'
       })

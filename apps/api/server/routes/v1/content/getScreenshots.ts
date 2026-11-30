@@ -2,9 +2,11 @@ import sharp from 'sharp';
 import Parse from 'parse/node.js';
 import { fetchUrl, logFailedImport, extractColorsFromImg, extractColorsFromImgBuffer, createFileName } from '../../../utils/serverUtils.js';
 import { captureScreenshot } from './images/screenshot.post.js';
-import { defineEventHandler, readBody, H3Event } from 'h3';
+import { defineHandler, readBody, H3Event } from 'nitro/h3';
 import { resolveUserPlan, hasPlanFeature } from '../../../utils/plans';
 import { fetchImageBytes } from '#root/server/utils/clientMetadata';
+import { log } from '../../../utils/bookmarkLogger'
+import { defineRouteMeta } from 'nitro'
 
 /**
  * Full-page screenshot height caps, in pixels.
@@ -274,7 +276,7 @@ export async function processScreenshots(params: RequestBody): Promise<Screensho
 /**
  * HTTP handler wrapper - extracts body and calls the core logic
  */
-export default defineEventHandler(async (event: H3Event): Promise<ScreenshotResponse> => {
+export default defineHandler(async (event: H3Event): Promise<ScreenshotResponse> => {
     const rawBody = await readBody(event) as RequestBody;
     return processScreenshots(rawBody);
 });

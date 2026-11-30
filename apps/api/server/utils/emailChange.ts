@@ -19,7 +19,7 @@
  * Rules that don't need Parse live in `emailChangeRules.ts`.
  */
 
-import { createError } from 'h3';
+import { HTTPError } from 'nitro/h3';
 import Parse from 'parse/node.js';
 import { sendEmail } from '#root/server/utils/serverUtils.js';
 import { invalidateSession } from '#root/server/utils/sessionCache.js';
@@ -81,7 +81,7 @@ async function loadUser(userId: string): Promise<Parse.User> {
     try {
         return await new Parse.Query(Parse.User).get(userId, { useMasterKey: true });
     } catch {
-        throw createError({ statusCode: 404, statusMessage: 'User not found' });
+        throw new HTTPError({ statusCode: 404, statusMessage: 'User not found' });
     }
 }
 
@@ -141,7 +141,7 @@ async function isAddressTaken(email: string, userId: string): Promise<boolean> {
 
 async function checkPassword(user: Parse.User, password: unknown): Promise<void> {
     if (typeof password !== 'string' || password.length === 0) {
-        throw createError({
+        throw new HTTPError({
             statusCode: 400,
             statusMessage: 'Enter your current password to change your email',
             data: { errorCode: 'PASSWORD_REQUIRED' },
@@ -154,7 +154,7 @@ async function checkPassword(user: Parse.User, password: unknown): Promise<void>
     } catch {
         // 400, not 403: both clients read a 401/403 from the backend as a
         // stale API key and mint a new one before retrying.
-        throw createError({
+        throw new HTTPError({
             statusCode: 400,
             statusMessage: 'That password is incorrect',
             data: { errorCode: 'INCORRECT_PASSWORD' },
@@ -169,7 +169,7 @@ export async function requestEmailChange(
     initParse();
     const newEmail = normalizeEmail(input.email);
     if (!isValidEmail(newEmail)) {
-        throw createError({
+        throw new HTTPError({
             statusCode: 400,
             statusMessage: 'Enter a valid email address',
             data: { errorCode: 'INVALID_EMAIL' },
@@ -180,7 +180,7 @@ export async function requestEmailChange(
     const currentEmail = normalizeEmail(user.get('email'));
 
     if (newEmail === currentEmail) {
-        throw createError({
+        throw new HTTPError({
             statusCode: 400,
             statusMessage: "That's already your email address",
             data: { errorCode: 'SAME_EMAIL' },
@@ -196,7 +196,7 @@ export async function requestEmailChange(
     }
 
     if (await isAddressTaken(newEmail, userId)) {
-        throw createError({
+        throw new HTTPError({
             statusCode: 409,
             statusMessage: 'Another account already uses that email address',
             data: { errorCode: 'EMAIL_TAKEN' },
@@ -215,7 +215,7 @@ export async function requestEmailChange(
         now
     );
     if (allowance.outcome !== 'send') {
-        throw createError({
+        throw new HTTPError({
             statusCode: 429,
             statusMessage:
                 allowance.outcome === 'cooldown'
@@ -271,13 +271,13 @@ export async function requestEmailChange(
         await row.save(null, { useMasterKey: true }).catch(() => {});
         if (!isMailEnabled()) {
             // Not a hiccup: this server has no way to send email, so retrying cannot help.
-            throw createError({
+            throw new HTTPError({
                 statusCode: 501,
                 statusMessage: 'Email is not set up on this server, so the address cannot be changed here. Ask the administrator.',
                 data: { errorCode: 'EMAIL_NOT_CONFIGURED' },
             });
         }
-        throw createError({
+        throw new HTTPError({
             statusCode: 503,
             statusMessage: "We couldn't send the verification email. Please try again in a moment.",
             data: { errorCode: 'EMAIL_SEND_FAILED' },
@@ -328,7 +328,7 @@ async function dropCachedSessions(user: Parse.User): Promise<void> {
 export async function confirmEmailChange(token: unknown): Promise<{ email: string }> {
     initParse();
     const invalid = () =>
-        createError({
+        new HTTPError({
             statusCode: 400,
             statusMessage: 'This link is invalid or has already been used',
             data: { errorCode: 'INVALID_TOKEN' },
@@ -343,7 +343,7 @@ export async function confirmEmailChange(token: unknown): Promise<{ email: strin
 
     if (isExpired(row)) {
         await retire(row).catch(() => {});
-        throw createError({
+        throw new HTTPError({
             statusCode: 410,
             statusMessage: 'This link has expired. Request a new one from Settings.',
             data: { errorCode: 'EXPIRED_TOKEN' },
@@ -362,7 +362,7 @@ export async function confirmEmailChange(token: unknown): Promise<{ email: strin
     // Someone may have signed up with the address since the link was sent.
     if (await isAddressTaken(newEmail, user.id as string)) {
         await retire(row).catch(() => {});
-        throw createError({
+        throw new HTTPError({
             statusCode: 409,
             statusMessage: 'Another account started using that email address. Try a different one.',
             data: { errorCode: 'EMAIL_TAKEN' },
@@ -377,7 +377,7 @@ export async function confirmEmailChange(token: unknown): Promise<{ email: strin
         billingState = billing?.beforeEmailChange ? await billing.beforeEmailChange(user) : undefined;
     } catch (error) {
         console.error('[emailChange] Billing provider could not prepare the change for', user.id, error);
-        throw createError({
+        throw new HTTPError({
             statusCode: 503,
             statusMessage: "We couldn't update your billing details. Please open the link again in a minute.",
             data: { errorCode: 'BILLING_UNAVAILABLE' },
@@ -395,7 +395,7 @@ export async function confirmEmailChange(token: unknown): Promise<{ email: strin
     } catch (error: any) {
         if (error?.code === Parse.Error.EMAIL_TAKEN || error?.code === Parse.Error.USERNAME_TAKEN) {
             await retire(row).catch(() => {});
-            throw createError({
+            throw new HTTPError({
                 statusCode: 409,
                 statusMessage: 'Another account started using that email address. Try a different one.',
                 data: { errorCode: 'EMAIL_TAKEN' },

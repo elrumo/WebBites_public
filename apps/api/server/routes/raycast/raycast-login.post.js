@@ -1,5 +1,6 @@
-import { defineEventHandler, readBody, createError } from 'h3'
+import { defineHandler, readBody, HTTPError } from 'nitro/h3'
 import Parse from 'parse/node.js'
+import { defineRouteMeta } from 'nitro'
 
 Parse.initialize(import.meta.env.VITE_PARSE_ID, import.meta.env.VITE_PARSE_JS_KEY, import.meta.env.VITE_PARSE_MASTER_KEY)
 Parse.serverURL = import.meta.env.VITE_PARSE_URL
@@ -117,12 +118,12 @@ defineRouteMeta({
   }
 });
 
-export default defineEventHandler(async (event) => {
+export default defineHandler(async (event) => {
   try {
     const { username, password } = await readBody(event)
 
     if (!username || !password) {
-      throw createError({
+      throw new HTTPError({
         statusCode: 400,
         statusMessage: 'Username and password are required'
       })
@@ -143,7 +144,7 @@ export default defineEventHandler(async (event) => {
 
     } catch (parseError) {
       console.error('Parse login error:', parseError)
-      throw createError({
+      throw new HTTPError({
         statusCode: 401,
         statusMessage: 'Invalid username or password'
       })
@@ -156,7 +157,7 @@ export default defineEventHandler(async (event) => {
       throw error
     }
     
-    throw createError({
+    throw new HTTPError({
       statusCode: 500,
       statusMessage: 'Login failed'
     })

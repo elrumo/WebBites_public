@@ -1,6 +1,8 @@
-import { defineEventHandler, getCookie, createError } from 'h3'
+import { defineHandler, getCookie, HTTPError } from 'nitro/h3'
 import Parse from 'parse/node.js';
 import { verifySession } from '../utils/sessionCache.js';
+import { log } from '../utils/bookmarkLogger'
+import { defineRouteMeta } from 'nitro'
 
 // Initialize Parse with your server details
 Parse.initialize(import.meta.env.VITE_PARSE_ID, import.meta.env.VITE_PARSE_JS_KEY, import.meta.env.VITE_PARSE_MASTER_KEY);
@@ -103,12 +105,12 @@ defineRouteMeta({
   }
 });
 
-export default defineEventHandler(async (event) => {
+export default defineHandler(async (event) => {
   try {
     const sessionToken = getCookie(event, 'parse.session')
 
     if (!sessionToken) {
-      throw createError({
+      throw new HTTPError({
         statusCode: 401,
         statusMessage: 'No session token'
       })
@@ -118,7 +120,7 @@ export default defineEventHandler(async (event) => {
     const user = await verifySession(sessionToken)
 
     if (!user) {
-      throw createError({
+      throw new HTTPError({
         statusCode: 401,
         statusMessage: 'Invalid session'
       });
@@ -131,10 +133,10 @@ export default defineEventHandler(async (event) => {
     const expiresAt = session?.get('expiresAt');
 
     // Add CORS headers for Chrome extension
-    event.node.res.setHeader('Access-Control-Allow-Origin', event.node.req.headers.origin || '*');
-    event.node.res.setHeader('Access-Control-Allow-Credentials', 'true');
-    event.node.res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
-    event.node.res.setHeader('Access-Control-Allow-Headers',
+    event.res.headers.set('Access-Control-Allow-Origin', (event.req.headers.get('origin') ?? undefined) || '*');
+    event.res.headers.set('Access-Control-Allow-Credentials', 'true');
+    event.res.headers.set('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
+    event.res.headers.set('Access-Control-Allow-Headers',
       'Content-Type, Authorization, Accept, X-Parse-Application-Id, X-Parse-Session-Token, X-Requested-With');
 
     // Return user data and auth details
@@ -163,7 +165,7 @@ export default defineEventHandler(async (event) => {
     }
 
     // Otherwise create a generic error
-    throw createError({
+    throw new HTTPError({
       statusCode: 500,
       statusMessage: 'Authentication failed'
     });

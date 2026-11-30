@@ -6,7 +6,7 @@
  * `userCode` on the website turns the request into an API key.
  */
 
-import { createError, defineEventHandler, readBody } from 'h3';
+import { HTTPError, defineHandler, readBody } from 'nitro/h3';
 import { ensureRedisConnected, getRedisClient } from '#root/server/utils/redis';
 import {
     DEVICE_AUTH_INTERVAL_SECONDS,
@@ -19,6 +19,7 @@ import {
     type DeviceAuthRequest,
 } from '#root/server/utils/deviceAuthRules';
 import { siteUrl } from '#root/server/utils/site';
+import { defineRouteMeta } from 'nitro'
 
 defineRouteMeta({
     openAPI: {
@@ -40,7 +41,7 @@ defineRouteMeta({
     },
 });
 
-export default defineEventHandler(async (event) => {
+export default defineHandler(async (event) => {
     const body = (await readBody(event).catch(() => ({}))) || {};
     const deviceCode = generateDeviceCode();
     const userCode = generateUserCode();
@@ -50,7 +51,7 @@ export default defineEventHandler(async (event) => {
     await ensureRedisConnected();
     // NX: a user code that is already out must never point at a second request.
     const claimed = await redis.set(userCodeKey(userCode), deviceCode, { expiration: { type: 'EX', value: DEVICE_AUTH_TTL_SECONDS }, condition: 'NX' });
-    if (!claimed) throw createError({ statusCode: 503, statusMessage: 'Please try again.' });
+    if (!claimed) throw new HTTPError({ statusCode: 503, statusMessage: 'Please try again.' });
     await redis.set(deviceKey(deviceCode), JSON.stringify(request), { expiration: { type: 'EX', value: DEVICE_AUTH_TTL_SECONDS } });
 
     const website = siteUrl();

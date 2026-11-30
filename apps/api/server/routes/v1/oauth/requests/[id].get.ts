@@ -1,8 +1,9 @@
-import { createError, defineEventHandler, getRouterParam } from 'h3'
+import { HTTPError, defineHandler, getRouterParam } from 'nitro/h3'
 import { requireUserId } from '#root/server/utils/requireUser'
 import { getPendingRequest } from '#root/server/utils/oauthStore'
 import { getUserWithPlan } from '#root/server/utils/plans'
 import { initParseForBoards } from '#root/server/utils/boardUtils'
+import { defineRouteMeta } from 'nitro'
 
 /**
  * GET /v1/oauth/requests/:id — what the consent page on webbites.io shows:
@@ -18,10 +19,10 @@ defineRouteMeta({
   },
 })
 
-export default defineEventHandler(async (event) => {
+export default defineHandler(async (event) => {
   const userId = await requireUserId(event)
   const pending = await getPendingRequest(getRouterParam(event, 'id') || '')
-  if (!pending) throw createError({ statusCode: 410, statusMessage: 'EXPIRED_REQUEST' })
+  if (!pending) throw new HTTPError({ statusCode: 410, statusMessage: 'EXPIRED_REQUEST' })
 
   initParseForBoards()
   const { user } = await getUserWithPlan(userId)

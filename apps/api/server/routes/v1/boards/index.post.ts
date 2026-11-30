@@ -1,8 +1,9 @@
-import { defineEventHandler, readBody, createError } from 'h3';
+import { defineHandler, readBody, HTTPError } from 'nitro/h3';
 import {
   initParseForBoards, requireAuth, createBoard, validateMode, sanitizeBoard,
 } from '#root/server/utils/boardUtils';
 import { syncBoardAutomation, parseBoardRule } from '#root/server/utils/automations';
+import { defineRouteMeta } from 'nitro'
 
 defineRouteMeta({
   openAPI: {
@@ -55,7 +56,7 @@ defineRouteMeta({
   },
 });
 
-export default defineEventHandler(async (event) => {
+export default defineHandler(async (event) => {
   initParseForBoards();
   const auth = await requireAuth(event);
   const body = await readBody(event);
@@ -65,18 +66,18 @@ export default defineEventHandler(async (event) => {
   const rule = kind === 'board' && body.rule ? parseBoardRule(body.rule) : undefined;
 
   if (!name || !String(name).trim()) {
-    throw createError({ statusCode: 400, statusMessage: 'name is required' });
+    throw new HTTPError({ statusCode: 400, statusMessage: 'name is required' });
   }
 
   if (kind === 'folder') {
     const folder = await createBoard(auth.user, auth.userId, { name, kind, color, icon, parentId, sortIndex });
-    event.node.res.statusCode = 201;
+    event.res.status = 201;
     return { success: true, board: sanitizeBoard(folder) };
   }
   validateMode(mode);
 
   if ((mode === 'smart' || mode === 'mixed') && !smartRules?.topics?.length && !rule?.conditions.length) {
-    throw createError({ statusCode: 400, statusMessage: 'Smart and mixed boards need AI topics or at least one condition' });
+    throw new HTTPError({ statusCode: 400, statusMessage: 'Smart and mixed boards need AI topics or at least one condition' });
   }
 
   const board = await createBoard(auth.user, auth.userId, {
@@ -85,6 +86,6 @@ export default defineEventHandler(async (event) => {
   // Smart boards file new bookmarks through an automation.
   await syncBoardAutomation(board, auth.userId, rule);
 
-  event.node.res.statusCode = 201;
+  event.res.status = 201;
   return { success: true, board: sanitizeBoard(board) };
 });

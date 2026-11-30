@@ -1,10 +1,11 @@
-import { defineEventHandler, getQuery, sendRedirect, setResponseHeaders } from 'h3'
+import { defineHandler, getQuery, sendRedirect, setResponseHeaders } from 'nitro/h3'
 import {
   checkRedirectUri, isValidCodeChallenge, redirectUriMatches, redirectWith, requestedScopes, resolveResource,
 } from '#root/server/utils/oauthRules'
 import { resolveClient } from '#root/server/utils/oauthClientMetadata'
 import { savePendingRequest } from '#root/server/utils/oauthStore'
 import { mcpIssuer, mcpResource, websiteUrl } from '#root/server/utils/mcpConfig'
+import { defineRouteMeta } from 'nitro'
 
 /**
  * GET /oauth/authorize — the start of the sign-in an MCP client sends the
@@ -27,7 +28,7 @@ defineRouteMeta({
 
 const str = (value: unknown) => (typeof value === 'string' ? value : undefined)
 
-export default defineEventHandler(async (event) => {
+export default defineHandler(async (event) => {
   setResponseHeaders(event, { 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer' })
   const query = getQuery(event)
   const issuer = mcpIssuer()

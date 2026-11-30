@@ -1,10 +1,23 @@
-// https://nitro.unjs.io/guide/typescript
+// Nitro 3 no longer generates .nitro/types/tsconfig.json (there is no
+// `nitro prepare`), so this file stands on its own. The options are the ones
+// that file set; `#root` is the alias nitro.config.ts defines, and the tsx unit
+// tests (`bun run test:*`) resolve it from here.
 {
-  "extends": "./.nitro/types/tsconfig.json",
   "compilerOptions": {
+    "forceConsistentCasingInFileNames": true,
+    "strict": false,
+    "noEmit": true,
+    "skipLibCheck": true,
+    "target": "ESNext",
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "allowJs": true,
+    "resolveJsonModule": true,
+    "allowSyntheticDefaultImports": true,
     "baseUrl": ".",
     "paths": {
       "#root/*": ["./*"]
     }
-  }
+  },
+  "include": ["server/**/*", "emailTemplates/**/*", "scripts/**/*", "nitro.config.ts"]
 }

@@ -73,6 +73,7 @@
                   :alt="$t('landing_page.hero.logo_alt')"
                   format="webp"
                   quality="90"
+                  width="400"
                   loading="eager"
                   fetchpriority="high"
                 />
@@ -97,7 +98,6 @@
                     fetchpriority="high"
                     format="webp"
                     quality="40"
-                    placeholder
                     data-tilt
                   />
                 </div>
@@ -113,7 +113,6 @@
                     fetchpriority="high"
                     format="webp"
                     quality="40"
-                    placeholder
                     data-tilt
                   />
                 </div>
@@ -128,7 +127,6 @@
                           fetchpriority="high"
                           format="webp"
                           quality="40"
-                          placeholder
                           data-tilt
                       />
                   </div>
@@ -143,7 +141,6 @@
                           fetchpriority="high"
                           format="webp"
                           quality="40"
-                          placeholder
                           data-tilt
                       />
                   </div>
@@ -218,7 +215,7 @@
                 </div>
 
                 <div class="main-feature-card-image">
-                  <img :src="feature.image" />
+                  <img :src="feature.image" loading="lazy" decoding="async" alt="" />
                 </div>
               </CardSpotlight>
             </motion.div>

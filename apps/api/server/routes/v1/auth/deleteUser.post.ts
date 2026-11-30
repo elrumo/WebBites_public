@@ -1,6 +1,8 @@
-import { defineEventHandler, readBody, createError } from 'h3'
+import { defineHandler, readBody, HTTPError } from 'nitro/h3'
 import Parse from 'parse/node.js'
 import { requireUserId } from '#root/server/utils/requireUser'
+import { validateInternalApiKey } from '../../../utils/api-keys'
+import { defineRouteMeta } from 'nitro'
 
 Parse.initialize(
   process.env.VITE_PARSE_ID as string,
@@ -107,7 +109,7 @@ defineRouteMeta({
   }
 })
 
-export default defineEventHandler(async (event) => {
+export default defineHandler(async (event) => {
   // The internal key names the user in the body. Anyone else deletes only
   // themselves, identified by their own session token or API key — the native
   // apps' in-app "Delete account" (App Store guideline 5.1.1(v)).
@@ -117,7 +119,7 @@ export default defineEventHandler(async (event) => {
 
   try {
     if (!userId) {
-      throw createError({
+      throw new HTTPError({
         statusCode: 400,
         statusMessage: 'User ID is required'
       })
@@ -131,7 +133,7 @@ export default defineEventHandler(async (event) => {
       const user = await userQuery.get(userId, { useMasterKey: true })
 
       if (!user) {
-        throw createError({
+        throw new HTTPError({
           statusCode: 404,
           statusMessage: 'User not found'
         })
@@ -153,7 +155,7 @@ export default defineEventHandler(async (event) => {
       console.error('[deleteUser] Parse error:', parseError)
 
       if (parseError.code === 101) {
-        throw createError({
+        throw new HTTPError({
           statusCode: 404,
           statusMessage: 'User not found'
         })
@@ -169,7 +171,7 @@ export default defineEventHandler(async (event) => {
       throw error
     }
 
-    throw createError({
+    throw new HTTPError({
       statusCode: 500,
       statusMessage: error.message ?? 'Failed to delete user account'
     })

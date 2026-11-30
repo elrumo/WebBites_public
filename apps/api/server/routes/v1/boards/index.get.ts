@@ -1,5 +1,6 @@
-import { defineEventHandler, getQuery } from 'h3';
+import { defineHandler, getQuery } from 'nitro/h3';
 import { initParseForBoards, requireAuthOrKey, getBoardsForUser } from '#root/server/utils/boardUtils';
+import { defineRouteMeta } from 'nitro'
 
 defineRouteMeta({
   openAPI: {
@@ -22,7 +23,7 @@ defineRouteMeta({
   },
 });
 
-export default defineEventHandler(async (event) => {
+export default defineHandler(async (event) => {
   initParseForBoards();
   const auth = await requireAuthOrKey(event);
   const query = getQuery(event);

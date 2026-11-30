@@ -5,7 +5,7 @@
 
 import Parse from 'parse/node.js';
 import crypto from 'crypto';
-import { createError, getHeader } from 'h3';
+import { HTTPError, getHeader } from 'nitro/h3';
 import { validateParseToken } from './raycast-auth.js';
 import { requireUserId } from './requireUser';
 import {
@@ -88,7 +88,7 @@ const VALID_VISIBILITIES: BoardVisibility[] = ['private', 'link', 'email_list', 
 
 export function validateMode(mode: string): asserts mode is BoardMode {
   if (!VALID_MODES.includes(mode as BoardMode)) {
-    throw createError({ statusCode: 400, statusMessage: `mode must be one of: ${VALID_MODES.join(', ')}` });
+    throw new HTTPError({ statusCode: 400, statusMessage: `mode must be one of: ${VALID_MODES.join(', ')}` });
   }
 }
 
@@ -97,13 +97,13 @@ export function validateVisibility(
   visibilityConfig?: VisibilityConfig
 ): asserts visibility is BoardVisibility {
   if (!VALID_VISIBILITIES.includes(visibility as BoardVisibility)) {
-    throw createError({ statusCode: 400, statusMessage: `visibility must be one of: ${VALID_VISIBILITIES.join(', ')}` });
+    throw new HTTPError({ statusCode: 400, statusMessage: `visibility must be one of: ${VALID_VISIBILITIES.join(', ')}` });
   }
   if (visibility === 'email_list' && (!visibilityConfig?.allowedEmails || visibilityConfig.allowedEmails.length === 0)) {
-    throw createError({ statusCode: 400, statusMessage: 'allowedEmails is required for email_list visibility' });
+    throw new HTTPError({ statusCode: 400, statusMessage: 'allowedEmails is required for email_list visibility' });
   }
   if (visibility === 'email_domain' && (!visibilityConfig?.allowedDomains || visibilityConfig.allowedDomains.length === 0)) {
-    throw createError({ statusCode: 400, statusMessage: 'allowedDomains is required for email_domain visibility' });
+    throw new HTTPError({ statusCode: 400, statusMessage: 'allowedDomains is required for email_domain visibility' });
   }
 }
 
@@ -158,7 +158,7 @@ export function verifyShareToken(rawToken: string, storedHash: string): boolean 
  */
 export function deriveShareToken(boardId: string, version: number = 0): { rawToken: string; tokenHash: string } {
   const secret = process.env.SHARE_LINK_SECRET || process.env.VITE_PARSE_MASTER_KEY;
-  if (!secret) throw createError({ statusCode: 500, statusMessage: 'Share links are not configured' });
+  if (!secret) throw new HTTPError({ statusCode: 500, statusMessage: 'Share links are not configured' });
   const rawToken = crypto.createHmac('sha256', secret).update(`${boardId}:${version}`).digest('hex').slice(0, 48);
   return { rawToken, tokenHash: crypto.createHash('sha256').update(rawToken).digest('hex') };
 }
@@ -216,9 +216,9 @@ export async function getOwnedBoardOrThrow(
   try {
     board = await query.get(boardId, { useMasterKey: true });
   } catch {
-    throw createError({ statusCode: 404, statusMessage: 'Board not found' });
+    throw new HTTPError({ statusCode: 404, statusMessage: 'Board not found' });
   }
-  if (!allowFolder && isFolder(board)) throw createError({ statusCode: 404, statusMessage: 'Board not found' });
+  if (!allowFolder && isFolder(board)) throw new HTTPError({ statusCode: 404, statusMessage: 'Board not found' });
   return board;
 }
 
@@ -240,13 +240,13 @@ export async function getBoardAccessOrThrow(
   try {
     board = await new Parse.Query(Boards).notEqualTo('isDeleted', true).get(boardId, { useMasterKey: true });
   } catch {
-    throw createError({ statusCode: 404, statusMessage: 'Board not found' });
+    throw new HTTPError({ statusCode: 404, statusMessage: 'Board not found' });
   }
-  if (isFolder(board)) throw createError({ statusCode: 404, statusMessage: 'Board not found' });
+  if (isFolder(board)) throw new HTTPError({ statusCode: 404, statusMessage: 'Board not found' });
   let role: BoardRole | null = null;
   if (board.get('owner')?.id === user.id) role = 'owner';
   else role = ((await getActiveMembership(boardId, user.id))?.get('role') as BoardRole | undefined) ?? null;
-  if (!hasRole(role, min)) throw createError({ statusCode: 404, statusMessage: 'Board not found' });
+  if (!hasRole(role, min)) throw new HTTPError({ statusCode: 404, statusMessage: 'Board not found' });
   return { board, role: role as BoardRole };
 }
 
@@ -262,7 +262,7 @@ export async function getWebsiteForUser(
   try {
     return await query.get(websiteId, { useMasterKey: true });
   } catch {
-    throw createError({ statusCode: 404, statusMessage: `Bookmark ${websiteId} not found` });
+    throw new HTTPError({ statusCode: 404, statusMessage: `Bookmark ${websiteId} not found` });
   }
 }
 
@@ -864,11 +864,11 @@ export async function resolveBoardPath(
   if (!parentId) return { parent: null, path: [] };
   const parent = await getOwnedBoardOrThrow(user, parentId, { allowFolder: true });
   if (!isFolder(parent)) {
-    throw createError({ statusCode: 400, statusMessage: 'Only folders can contain boards or other folders' });
+    throw new HTTPError({ statusCode: 400, statusMessage: 'Only folders can contain boards or other folders' });
   }
   const path = [...((parent.get('path') as string[]) || []), parent.id];
   if (path.length >= MAX_BOARD_DEPTH) {
-    throw createError({
+    throw new HTTPError({
       statusCode: 400,
       statusMessage: `Collections may nest at most ${MAX_BOARD_DEPTH} deep`,
     });
@@ -906,12 +906,12 @@ export async function moveBoard(
   parentId: string | null
 ): Promise<void> {
   if (parentId === board.id) {
-    throw createError({ statusCode: 400, statusMessage: 'A collection cannot contain itself' });
+    throw new HTTPError({ statusCode: 400, statusMessage: 'A collection cannot contain itself' });
   }
 
   const descendants = await getDescendantBoards(user, board.id);
   if (parentId && descendants.some((child) => child.id === parentId)) {
-    throw createError({
+    throw new HTTPError({
       statusCode: 400,
       statusMessage: 'A collection cannot be moved inside one of its own sub-collections',
     });
@@ -928,7 +928,7 @@ export async function moveBoard(
     oldPath.length
   );
   if (deepest - oldPath.length + newPath.length + 1 > MAX_BOARD_DEPTH) {
-    throw createError({
+    throw new HTTPError({
       statusCode: 400,
       statusMessage: `That move would nest collections more than ${MAX_BOARD_DEPTH} deep`,
     });
@@ -963,7 +963,7 @@ export async function reorderBoards(
   orderedIds: string[]
 ): Promise<Parse.Object[]> {
   if (new Set(orderedIds).size !== orderedIds.length) {
-    throw createError({ statusCode: 400, statusMessage: 'orderedIds has duplicates' });
+    throw new HTTPError({ statusCode: 400, statusMessage: 'orderedIds has duplicates' });
   }
   const rows = await Promise.all(orderedIds.map((id) => getOwnedBoardOrThrow(user, id, { allowFolder: true })));
   for (const row of rows) {

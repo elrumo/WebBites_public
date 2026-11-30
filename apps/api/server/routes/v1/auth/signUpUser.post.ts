@@ -1,10 +1,11 @@
-import { defineEventHandler, readBody, createError } from 'h3'
+import { defineHandler, readBody, HTTPError } from 'nitro/h3'
 import Parse from 'parse/node.js'
 import { decodeJwt } from 'jose'
 import { handleAppleAuth, AppleAuthError, type AppleAuthData } from '../../../utils/apple-auth'
 import { getFreePlanPointer } from '../../../utils/plans'
 import { storeAppleRefreshToken } from '../../../utils/appleTokens'
 import { selfUrl } from '../../../utils/site'
+import { defineRouteMeta } from 'nitro'
 
 Parse.initialize(
   process.env.VITE_PARSE_ID as string,
@@ -207,7 +208,7 @@ defineRouteMeta({
   }
 })
 
-export default defineEventHandler(async (event) => {
+export default defineHandler(async (event) => {
   try {
     const rawBody = await readBody(event)
     const body: Partial<SignUpRequestBody> = typeof rawBody === 'string' ? JSON.parse(rawBody) : rawBody
@@ -236,7 +237,7 @@ export default defineEventHandler(async (event) => {
 
         // Handle AppleAuthError with detailed error information
         if (error instanceof AppleAuthError) {
-          throw createError({
+          throw new HTTPError({
             statusCode: error.statusCode,
             statusMessage: error.message,
             data: {
@@ -246,7 +247,7 @@ export default defineEventHandler(async (event) => {
         }
 
         // Handle other errors
-        throw createError({
+        throw new HTTPError({
           statusCode: 500,
           statusMessage: error.message ?? 'Apple authentication failed',
           data: {
@@ -260,7 +261,7 @@ export default defineEventHandler(async (event) => {
       const { username, password, email } = body
 
       if (!username || !password || !email) {
-        throw createError({
+        throw new HTTPError({
           statusCode: 400,
           statusMessage: 'Username, password, and email are required'
         })
@@ -319,7 +320,7 @@ export default defineEventHandler(async (event) => {
 
     if (error.statusCode) throw error
 
-    throw createError({
+    throw new HTTPError({
       statusCode: 500,
       statusMessage: error.message ?? 'User registration failed'
     })

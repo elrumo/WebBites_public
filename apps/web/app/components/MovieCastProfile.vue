@@ -23,15 +23,8 @@
 </template>
 
 <script>
-import "vue3-circle-progress/dist/circle-progress.css";
-import CircleProgress from "vue3-circle-progress";
-
 export default {
     name: 'MovieCastProfile',
-    
-    components: {
-        CircleProgress
-    },
 
     props:{
         castProfile: {

@@ -1,8 +1,9 @@
 import { captureException } from '#root/server/utils/sentry.js';
-import { createError, defineEventHandler, H3Event, readBody } from 'h3';
+import { HTTPError, defineHandler, H3Event, readBody } from 'nitro/h3';
 import { incrementPendingBookmarkCount } from '#root/server/utils/distributedBookmarkCounter';
 import { removeFromMeilisearch } from '#root/server/utils/meilisearchTrash';
 import { removeEmbeddingBackups } from '#root/server/services/meilisearchSync';
+import { defineRouteMeta } from 'nitro'
 
 interface AfterDeleteBody {
   websiteId?: string;
@@ -66,14 +67,14 @@ defineRouteMeta({
   }
 });
 
-export default defineEventHandler(async (event: H3Event) => {
+export default defineHandler(async (event: H3Event) => {
   try {
     const body = await readBody(event) as AfterDeleteBody;
     const { websiteId, userId } = body;
     const wasCounted = body.wasCounted !== false;
 
     if (!userId) {
-      throw createError({
+      throw new HTTPError({
         statusCode: 400,
         statusMessage: 'userId is required'
       });
@@ -112,7 +113,7 @@ export default defineEventHandler(async (event: H3Event) => {
     console.error('[AFTER DELETE WEBSITES] Error:', error?.message || String(error));
     captureException(error);
 
-    throw createError({
+    throw new HTTPError({
       statusCode: error?.statusCode || 500,
       statusMessage: error?.statusMessage || 'Internal server error'
     });

@@ -11,7 +11,7 @@
  * unlocked, and whether a one-off import is available.
  */
 
-import { defineEventHandler, createError } from 'h3';
+import { defineHandler, HTTPError } from 'nitro/h3';
 import Parse from 'parse/node.js';
 import { validateApiKeyFromEvent } from '#root/server/utils/api-keys';
 import { getUserWithPlan, buildEntitlements } from '#root/server/utils/plans';
@@ -22,6 +22,8 @@ import {
     generateAccessReason,
 } from '#root/server/utils/serverUtils.js';
 import type { EntitlementsResponse } from '#root/server/types/plan.types';
+import { defineRouteMeta } from 'nitro'
+import { buildEntitlementsWithAi } from '#root/server/utils/aiWritingMeter';
 
 Parse.initialize(
     process.env.VITE_PARSE_ID as string,
@@ -69,10 +71,10 @@ defineRouteMeta({
     },
 });
 
-export default defineEventHandler(async (event): Promise<EntitlementsResponse> => {
+export default defineHandler(async (event): Promise<EntitlementsResponse> => {
     const userId = await validateApiKeyFromEvent(event);
     if (!userId) {
-        throw createError({ statusCode: 401, statusMessage: 'Unauthorized' });
+        throw new HTTPError({ statusCode: 401, statusMessage: 'Unauthorized' });
     }
 
     const { user, plan } = await getUserWithPlan(userId);
@@ -89,7 +91,7 @@ export default defineEventHandler(async (event): Promise<EntitlementsResponse> =
         userId,
         // plan, usage, features and planSource — the same four fields
         // /v1/me/plan/refresh and /v1/me/plan/appstore answer with.
-        ...buildEntitlements(user, plan),
+        ...(await buildEntitlementsWithAi(user, plan)),
         importAccess: {
             status: user.get('importAccessStatus') || 'none',
             hasAccess: Boolean(access.hasAccess),

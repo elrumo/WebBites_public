@@ -11,6 +11,7 @@ import Parse from 'parse/node.js';
 import { initParseForBoards } from '#root/server/utils/boardUtils';
 import { purgeCutoff } from '#root/server/utils/bookmarkTrash';
 import { removeFromMeilisearch } from '#root/server/utils/meilisearchTrash';
+import { defineTask } from 'nitro/task'
 
 export default defineTask({
   meta: {

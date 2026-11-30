@@ -1,5 +1,7 @@
 import Parse from 'parse/node.js'
 import { extractTextFromImage } from '#root/server/utils/tesseractScheduler.js'
+import { log } from '../../../../utils/bookmarkLogger'
+import { HTTPError, defineHandler, readBody } from 'nitro/h3'
 
 Parse.initialize(process.env.VITE_PARSE_ID, process.env.VITE_PARSE_JS_KEY, process.env.VITE_PARSE_MASTER_KEY)
 Parse.serverURL = process.env.VITE_PARSE_URL
@@ -20,14 +22,14 @@ function getImageUrl(site: any): string | null {
   return null
 }
 
-export default defineEventHandler(async (event) => {
+export default defineHandler(async (event) => {
   try {
     const rawBody: any = await readBody(event)
     const body: any = typeof rawBody === 'string' ? JSON.parse(rawBody) : rawBody
 
     const { websiteId } = body || {} as { websiteId?: string }
 
-    if (!websiteId) throw createError({ statusCode: 400, message: 'websiteId is required' })
+    if (!websiteId) throw new HTTPError({ statusCode: 400, message: 'websiteId is required' })
 
     const websiteQuery = new Parse.Query('websites')
     let website: any
@@ -35,7 +37,7 @@ export default defineEventHandler(async (event) => {
       website = await websiteQuery.get(websiteId, { useMasterKey: true })
     } catch (parseError: any) {
       if (parseError.code === Parse.Error.OBJECT_NOT_FOUND || parseError.message?.includes('Object not found')) {
-        throw createError({ statusCode: 404, message: `Website not found for ID: ${websiteId}` })
+        throw new HTTPError({ statusCode: 404, message: `Website not found for ID: ${websiteId}` })
       }
       throw parseError
     }
@@ -66,6 +68,6 @@ export default defineEventHandler(async (event) => {
   } catch (error) {
     const e = error as any
     log(`[getOcr] Error processing OCR: ${e?.message || e}`)
-    throw createError({ statusCode: 500, message: `Error processing OCR: ${e?.message || e}` })
+    throw new HTTPError({ statusCode: 500, message: `Error processing OCR: ${e?.message || e}` })
   }
 })

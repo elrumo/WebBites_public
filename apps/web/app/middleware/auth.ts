@@ -46,11 +46,14 @@ export default defineNuxtRouteMiddleware(async (to, from) => {
   // Set the auth status and userId in the state
   useState('auth:status').value = isLoggedIn
   useState('auth:userId').value = null // Will be populated by client-side auth check
+  // Whether this request already carried the HttpOnly API key (the client cannot
+  // read it). /app only waits for a key to be minted when there was none.
+  useState('auth:hasApiKey').value = !!wbApiKey.value
 
   // console.log('🔒 [SERVER] Final auth status - isLoggedIn:', isLoggedIn)
 
   // Route protection logic
-  const protectedRoutes = ['/app', '/admin']
+  const protectedRoutes = ['/app', '/admin', '/digest', '/insights']
   const isProtectedRoute = protectedRoutes.some(route => to.path.startsWith(route))
   const isAuthRoute = to.path === '/login'
 

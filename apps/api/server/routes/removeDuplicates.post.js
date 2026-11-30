@@ -1,8 +1,9 @@
 import Parse from 'parse/node.js'
+import { defineHandler, readBody } from 'nitro/h3'
 Parse.initialize(import.meta.env.VITE_PARSE_ID, import.meta.env.VITE_PARSE_JS_KEY, import.meta.env.VITE_PARSE_MASTER_KEY);
 Parse.serverURL = import.meta.env.VITE_PARSE_URL;
 
-export default defineEventHandler(async (event) => {
+export default defineHandler(async (event) => {
     let body = await readBody(event)  
     let userId = body.userId
     let returnOnly = body.returnOnly !== undefined ? body.returnOnly : true; // Fixed typo: boyd -> body

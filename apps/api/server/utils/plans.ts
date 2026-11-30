@@ -50,8 +50,9 @@
  */
 
 import Parse from 'parse/node.js';
-import { createError } from 'h3';
+import { HTTPError } from 'nitro/h3';
 import { isBillingEnabled, billingProviderName } from './billing';
+import { AI_WRITING_LIMITS } from './aiWriting';
 import type {
     PlanFeatures,
     PlanLimits,
@@ -185,6 +186,7 @@ export const FREE_PLAN_OBJECT_ID = process.env.BILLING_FREE_PLAN_ID || '';
 export const FALLBACK_FREE_LIMITS: PlanLimits = {
     bookmarks: 100,
     audioGenerations: 5,
+    aiRequests: AI_WRITING_LIMITS.free.perMonth,
 };
 
 /**
@@ -379,7 +381,7 @@ export function isPaidPlanId(planId: string | null | undefined): boolean {
 
 export function getPlanLimits(plan: Parse.Object | null | undefined): PlanLimits {
     // No billing: nothing is limited.
-    if (!isBillingEnabled()) return { bookmarks: null, audioGenerations: null };
+    if (!isBillingEnabled()) return { bookmarks: null, audioGenerations: null, aiRequests: null };
     const bookmarks = plan?.get('bookmarkCountLimit');
     const audio = plan?.get('audioGenerationLimit');
     // A number is a limit and an explicit null is "unlimited"; anything else (a missing
@@ -389,6 +391,7 @@ export function getPlanLimits(plan: Parse.Object | null | undefined): PlanLimits
     return {
         bookmarks: limit(bookmarks, FALLBACK_FREE_LIMITS.bookmarks),
         audioGenerations: limit(audio, FALLBACK_FREE_LIMITS.audioGenerations),
+        aiRequests: AI_WRITING_LIMITS[getPlanTier(plan)].perMonth,
     };
 }
 
@@ -414,6 +417,33 @@ export function getPlanFeatures(plan: Parse.Object | null | undefined): PlanFeat
 
 export function hasPlanFeature(plan: Parse.Object | null | undefined, feature: keyof PlanFeatures): boolean {
     return getPlanFeatures(plan)[feature];
+}
+
+/**
+ * `hasPlanFeature` for a user id, for hot routes that only hold the id.
+ *
+ * One user query on a miss, none on a hit: the answer is memoised per instance
+ * for 30 s, so a polled endpoint pays for the plan once. The TTL is what bounds
+ * how long an upgrade takes to unlock the feature on a running instance.
+ */
+const FEATURE_MEMO_TTL_MS = 30_000;
+const featureMemo = new Map<string, { at: number; allowed: boolean }>();
+
+export async function userHasPlanFeature(userId: string, feature: keyof PlanFeatures): Promise<boolean> {
+    const key = `${userId}:${feature}`;
+    const hit = featureMemo.get(key);
+    if (hit && Date.now() - hit.at < FEATURE_MEMO_TTL_MS) return hit.allowed;
+
+    const { plan } = await getUserWithPlan(userId);
+    const allowed = hasPlanFeature(plan, feature);
+    if (featureMemo.size > 5000) featureMemo.clear();
+    featureMemo.set(key, { at: Date.now(), allowed });
+    return allowed;
+}
+
+/** Forget memoised answers. For tests and for plan-change handlers that want an instant effect. */
+export function clearUserFeatureMemo(): void {
+    featureMemo.clear();
 }
 
 /**
@@ -562,7 +592,7 @@ export async function getUserWithPlan(
             .catch((error) => {
                 // 101 is "object not found"; anything else is a Parse failure worth seeing in the logs.
                 if (error?.code !== 101) console.error(`[plans] Could not load user ${userOrId}:`, error?.code, error?.message);
-                throw createError({ statusCode: 400, statusMessage: 'Invalid user ID' });
+                throw new HTTPError({ statusCode: 400, statusMessage: 'Invalid user ID' });
             })
         : userOrId;
 

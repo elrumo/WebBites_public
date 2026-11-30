@@ -39,7 +39,7 @@
       "complete": "완료!",
       "complete_description": "모든 북마크가 WebBites로 가져와졌습니다.",
       "error": "문제가 발생했습니다. 다시 시도해주세요",
-      "final_success": "북마크가 가져와졌습니다. 😊",
+      "final_success": "북마크가 가져와졌습니다.",
       "progress": "잠시만 기다려주세요...",
       "progress_description": "북마크가 많은 경우 몇 초가 걸릴 수 있습니다",
       "remaining": "가져올 북마크 남음:",
@@ -646,7 +646,7 @@
   },
   "settings": {
     "ai_language": "AI 언어",
-    "ai_language_description": "요약과 태그가 작성되는 언어입니다.",
+    "ai_language_description": "태그가 작성되는 언어입니다. 요약은 항상 기사의 언어로 작성됩니다.",
     "ai_language_same": "콘텐츠와 동일",
     "auth": {
       "create_account_description": "이메일 을 입력 하 여 로그인 하거나 계정 을 생성 하세요",
@@ -872,7 +872,8 @@
     "plan_details": "플랜 상세정보",
     "update_plan": "플랜 업데이트",
     "updating_plan": "플랜 업데이트 중",
-    "upgrade_to_add_more": "업그레이드하여 추가"
+    "upgrade_to_add_more": "업그레이드하여 추가",
+    "ai_upgrade": "이번 달 AI 요청을 모두 사용했어요. Plus로 업그레이드하면 더 쓸 수 있어요."
   },
   "usage": {
     "usage_limit_reached": "사용 한도 초과, 플랜을 업그레이드 해주세요"
@@ -1074,6 +1075,13 @@
     "page_title": "이메일 확인 · WebBites"
   },
   "cli_login": {
+    "kobo_title": "Kobo에서 로그인",
+    "kobo_body": "이 코드가 Kobo에 표시된 코드와 같을 때만 승인하세요.",
+    "kobo_approved_body": "Kobo로 돌아가세요. 잠시 후 로그인됩니다. 이 탭은 닫아도 됩니다.",
+    "kobo_declined_body": "Kobo가 접근 권한을 받지 못했어요. 이 탭은 닫아도 됩니다.",
+    "kobo_expired_body": "코드는 10분 동안 유효하며 한 번만 사용할 수 있어요. Kobo에서 WebBites를 열어 새 코드를 받으세요.",
+    "kobo_invalid_body": "Kobo에 표시된 QR 코드를 다시 스캔하세요.",
+    "kobo_page_title": "Kobo에서 로그인 · WebBites",
     "title": "WebBites CLI에 로그인",
     "body": "이 코드가 터미널에 표시된 코드와 일치할 때만 승인하세요.",
     "signed_in_as": "{email}(으)로 로그인됨",
@@ -1466,11 +1474,20 @@
         "image": {
           "title": "이미지",
           "subtitle": "사진 업로드"
+        },
+        "ai": {
+          "title": "AI에게 요청",
+          "subtitle": "쓰기, 이어 쓰기, 아이디어"
+        },
+        "noteLink": {
+          "title": "메모 연결",
+          "subtitle": "다른 메모로 가는 링크, 멘션, 카드"
         }
       },
       "groups": {
         "basic": "기본 블록",
-        "media": "미디어"
+        "media": "미디어",
+        "ai": "AI"
       },
       "no_match": "“{query}”라는 블록이 없습니다"
     },
@@ -1478,6 +1495,83 @@
       "duplicate": "복제",
       "copy_text": "텍스트 복사",
       "turn_into": "다음으로 변환"
+    },
+    "ai": {
+      "label": "AI 도우미",
+      "ask_ai": "AI에게 요청",
+      "placeholder_edit": "선택한 부분을 AI에게 수정 요청…",
+      "placeholder_write": "AI에게 무엇이든 써 달라고 요청…",
+      "placeholder_refine": "AI에게 바꿀 내용을 알려 주세요…",
+      "send": "보내기",
+      "stop": "중지",
+      "writing": "작성 중…",
+      "actions": {
+        "improve": "글 다듬기",
+        "fix": "맞춤법 및 문법 수정",
+        "shorter": "짧게",
+        "longer": "길게",
+        "simplify": "쉽게 쓰기",
+        "summarize": "요약",
+        "bullets": "글머리 기호로 바꾸기",
+        "tone": "어조 바꾸기",
+        "translate": "번역",
+        "continue": "이어 쓰기",
+        "summarize_note": "이 메모 요약",
+        "explain": "설명하기",
+        "action_items": "할 일 찾기",
+        "action_items_note": "할 일 찾기",
+        "explain_note": "이 메모 설명",
+        "translate_note": "메모 번역"
+      },
+      "tones": {
+        "professional": "전문적",
+        "casual": "편안한",
+        "friendly": "친근한",
+        "confident": "자신감 있는",
+        "direct": "직설적"
+      },
+      "result": {
+        "replace": "선택 부분 바꾸기",
+        "insert": "삽입",
+        "insert_below": "아래에 삽입",
+        "retry": "다시 시도",
+        "discard": "버리기"
+      },
+      "usage": {
+        "left": "이번 달 {limit}회 중 {remaining}회 남음",
+        "none_left": "이번 달 남은 횟수 없음",
+        "upgrade": "Plus로 더 사용하기"
+      },
+      "errors": {
+        "generic": "AI가 지금 답하지 못했어요. 다시 시도해 주세요.",
+        "quota_title": "이번 달 AI 요청을 모두 사용했어요"
+      },
+      "disclaimer": "AI는 실수할 수 있어요. 작성한 내용을 확인하세요.",
+      "groups": {
+        "edit": "수정 또는 검토",
+        "generate": "선택 부분으로 생성",
+        "write": "쓰기",
+        "note": "메모로 생성",
+        "draft": "AI로 초안 작성"
+      },
+      "drafts": {
+        "brainstorm": "아이디어 내기",
+        "outline": "개요",
+        "blog": "블로그 글",
+        "email": "이메일",
+        "social": "SNS 게시물",
+        "agenda": "회의 안건",
+        "pros_cons": "장단점 목록",
+        "todo": "할 일 목록",
+        "essay": "에세이",
+        "story": "이야기",
+        "poem": "시"
+      },
+      "placeholder_topic": "어떤 주제로 쓸까요?",
+      "draft_hint": "주제를 입력하고 Enter를 누르세요.",
+      "ask_hint": "Enter를 눌러 AI에게 물어보세요.",
+      "discard_confirm": "이 AI 답변을 버릴까요?",
+      "keep": "유지"
     }
   },
   "cards": {
@@ -1866,7 +1960,9 @@
     "audio_limit": "프리미엄 오디오 트랙 {limit}개 이용",
     "import_bookmarks": "북마크 가져오기",
     "start": "둘러보기 시작",
-    "unlimited": "무제한"
+    "unlimited": "무제한",
+    "ai": "메모 속 AI",
+    "ai_limit": "매월 AI 요청 {limit}회"
   },
   "rss": {
     "mark_all_read": "모두 읽음으로 표시",
@@ -1886,6 +1982,17 @@
       "import_failed_rows": "{count}개를 읽을 수 없습니다",
       "import_failed": "해당 OPML 파일을 가져올 수 없습니다.",
       "export_failed": "피드를 내보낼 수 없습니다."
+    },
+    "public_feed": {
+      "menu": "공개 피드…",
+      "title": "내 공개 피드",
+      "description": "모든 피드를 하나의 RSS 피드로 합쳤어요. 어떤 피드 리더에서든 열 수 있고, 가능한 경우 AI 요약과 전체 텍스트도 포함됩니다.",
+      "enable": "공개 피드 켜기",
+      "copy": "주소 복사",
+      "private_note": "이 주소를 아는 사람은 누구나 피드를 읽을 수 있으니 비공개로 유지하세요.",
+      "rotate": "새 주소 받기",
+      "rotated": "새 주소를 만들었어요. 이전 주소는 더 이상 작동하지 않습니다.",
+      "failed": "공개 피드를 업데이트하지 못했어요."
     },
     "add_feed": {
       "title": "피드 추가",
@@ -2207,7 +2314,27 @@
       "no_file": "선택한 파일이 없습니다",
       "too_large": "파일 크기가 10MB 제한을 초과합니다",
       "not_image": "선택한 파일은 이미지가 아닙니다"
-    }
+    },
+    "slash_hint": "‘/’를 입력해 명령어 보기",
+    "toolbar": {
+      "label": "서식",
+      "link_placeholder": "링크를 붙여넣거나 입력하세요…",
+      "apply_link": "링크 적용",
+      "remove_link": "링크 제거",
+      "edit_link": "링크 편집",
+      "copy_link": "링크 복사",
+      "image_size": "이미지 크기",
+      "turn_into": "다음으로 변환 (현재: {block})",
+      "bold": "굵게",
+      "italic": "기울임꼴",
+      "underline": "밑줄",
+      "strike": "취소선",
+      "code": "인라인 코드",
+      "highlight": "강조 표시",
+      "link": "링크",
+      "clear": "서식 지우기"
+    },
+    "ai_slash_hint": "스페이스로 AI, ‘/’로 명령어"
   },
   "website_modal_media_view": {
     "backdrop_alt": "{title}의 배경 포스터",
@@ -2470,5 +2597,216 @@
     "other": "더 있나요? (선택)",
     "skip_question": "이 질문 건너뛰기",
     "thanks": "감사해요, 큰 도움이 돼요!"
+  },
+  "note_links": {
+    "not_found": "메모를 찾을 수 없어요",
+    "untitled": "제목 없음",
+    "show_as": "표시 방식",
+    "insert_as": "삽입 방식",
+    "open": "메모 열기",
+    "history": "연결된 메모",
+    "back": "뒤로",
+    "back_to": "{title}(으)로 돌아가기",
+    "forward": "앞으로",
+    "styles": {
+      "link": "링크",
+      "mention": "멘션",
+      "card": "카드",
+      "preview": "미리보기"
+    },
+    "picker": {
+      "label": "메모 연결",
+      "recent": "최근 메모",
+      "results": "메모와 북마크",
+      "empty": "찾은 항목이 없어요",
+      "create": "“{title}” 메모 만들기"
+    }
+  },
+  "usage_cards": {
+    "ai_requests": "AI 요청",
+    "ai_none_left": "이번 달 남은 횟수 없음",
+    "ai_resets": "이번 달 AI 요청을 모두 사용했어요. 매월 1일에 초기화돼요."
+  },
+  "digest": {
+    "title": "다이제스트",
+    "nav": "다이제스트",
+    "past": "지난 다이제스트",
+    "empty_title": "아직 다이제스트가 없습니다",
+    "empty_text": "설정에서 다이제스트를 켜면 첫 번째 다이제스트가 기다리고 있을 거예요. 지금 구독 중인 피드로 바로 만들어 볼 수도 있어요.",
+    "generate_now": "지금 만들기",
+    "nothing_new": "지난 다이제스트 이후 새 기사가 없습니다.",
+    "cooldown": "방금 다이제스트가 만들어졌어요. 몇 분 뒤에 다시 시도해 주세요.",
+    "generate_failed": "지금은 다이제스트를 만들 수 없습니다.",
+    "load_failed": "다이제스트를 불러오지 못했습니다.",
+    "load_more": "이전 다이제스트 보기",
+    "back": "다이제스트",
+    "back_to_app": "WebBites로 돌아가기",
+    "design": "디자인",
+    "styles": {
+      "classic": "클래식",
+      "magazine": "매거진",
+      "stories": "스토리",
+      "bento": "벤토"
+    },
+    "articles": "기사 {count}개 | 기사 {count}개",
+    "feeds": "피드 {count}개 | 피드 {count}개",
+    "minutes": "헤드라인 {count}분",
+    "articles_label": "기사",
+    "minutes_label": "헤드라인 읽는 시간(분)",
+    "ai_server": "WebBites AI가 작성",
+    "ai_device": "내 기기에서 작성",
+    "ai_fallback": "AI 없이 구성",
+    "badge_device": "기기에서",
+    "issue": "이번 호 목차",
+    "open_article": "기사 열기",
+    "end_title": "다이제스트는 여기까지예요",
+    "end_text": "모두 확인했어요. 다음 다이제스트는 준비되는 대로 보내드릴게요.",
+    "replay": "다시 보기",
+    "previous": "이전",
+    "next": "다음",
+    "close": "닫기",
+    "not_found": "이 다이제스트는 더 이상 없습니다.",
+    "email_me": "이 다이제스트를 이메일로 받기",
+    "emailed": "이메일로 보냈습니다.",
+    "email_failed": "이메일을 보내지 못했습니다.",
+    "delete": "이 다이제스트 삭제",
+    "delete_failed": "다이제스트를 삭제하지 못했습니다.",
+    "settings": {
+      "title": "다이제스트",
+      "description": "구독 중인 뉴스와 피드를 나만을 위해 정리한 다이제스트예요. 언제든 다시 읽을 수 있도록 보관됩니다.",
+      "enabled": "다이제스트 받기",
+      "enabled_hint": "피드의 새 기사 중에서 골라 드려요.",
+      "frequency": "빈도",
+      "morning": "매일 아침",
+      "daily": "매일",
+      "weekly": "매주",
+      "weekday": "요일",
+      "time": "시간",
+      "next": "다음 다이제스트: {time}",
+      "last": "마지막 다이제스트: {time}",
+      "never": "아직 작성된 다이제스트가 없습니다",
+      "notify": "알림 받기",
+      "notify_hint": "iPhone, iPad, Mac에서는 앱이 닫혀 있어도 준비되면 알림을 보내드려요.",
+      "email": "이메일로 받기",
+      "email_hint": "계정 이메일 주소로 보내드려요.",
+      "style": "기본 디자인",
+      "ai_note": "WebBites AI가 작성합니다. iPhone, iPad, Mac 앱에서는 기기의 Apple Intelligence를 대신 선택할 수 있어요.",
+      "ai_device_active": "앱이 기기에서 다이제스트를 작성합니다. 클라우드에서 작성하도록 되돌릴 수 있어요.",
+      "ai_use_cloud": "클라우드 AI 사용",
+      "ai_free_note": "현재 요금제에서는 AI 없이 새 글을 피드별로 묶어 다이제스트를 만듭니다. 업그레이드하면 WebBites AI가 제목과 글마다 한 줄 소개를 작성해요.",
+      "feed_title": "다이제스트 피드",
+      "feed_hint": "모든 다이제스트는 피드 리더에 추가할 수 있는 비공개 피드에도 보관돼요. 주소는 다른 사람에게 알리지 마세요.",
+      "copy": "주소 복사",
+      "rotate": "새 주소 받기",
+      "rotated": "완료했어요. 이전 주소는 더 이상 작동하지 않습니다.",
+      "stats_title": "북마크 요약",
+      "stats_hint": "저장한 내용에 대한 짧은 이메일이에요. 유형, 태그, 히트맵, 그리고 나는 어떤 유형의 저장러인지까지.",
+      "stats_weekly": "매주",
+      "stats_monthly": "매월",
+      "stats_off": "끔",
+      "stats_open": "내 인사이트 보기",
+      "stats_send": "지금 보내기",
+      "stats_sent": "보냈어요. 받은편지함을 확인해 주세요.",
+      "stats_failed": "이메일을 보내지 못했습니다.",
+      "view_all": "모든 다이제스트 보기",
+      "save_failed": "다이제스트 설정을 저장하지 못했습니다.",
+      "load_failed": "다이제스트 설정을 불러오지 못했습니다."
+    }
+  },
+  "insights": {
+    "nav": "인사이트",
+    "title": "북마크 인사이트",
+    "period": "기간",
+    "period_weekly": "주",
+    "period_monthly": "월",
+    "period_year": "연",
+    "load_failed": "인사이트를 불러오지 못했습니다.",
+    "bookmarks": "북마크 저장 | 북마크 저장",
+    "vs_before": "이전 기간 대비",
+    "in_library": "라이브러리에 {count}개",
+    "play_wrapped": "내 리뷰 보기",
+    "you_are": "당신은",
+    "types_title": "저장하는 것들",
+    "nothing": "아직 없어요.",
+    "heatmap": "최근 26주",
+    "less": "적게",
+    "more": "많이",
+    "streak_line": "{current}일 연속 · 최장 {longest}일",
+    "rhythm": "나의 리듬",
+    "rhythm_tip": "{day} {hour}쯤 가장 많이 저장해요. 읽을 시간을 정하기 좋은 때예요.",
+    "tags_title": "인기 태그",
+    "top_sites": "자주 저장한 사이트",
+    "highlights": "다시 볼 만한 것",
+    "wrapped": "리뷰",
+    "wrapped_title_weekly": "이번 주의 북마크",
+    "wrapped_title_monthly": "이번 달의 북마크",
+    "wrapped_title_year": "올해의 북마크",
+    "wrapped_intro": "탭해서 저장한 것을 확인하세요.",
+    "you_saved": "저장한 수",
+    "mostly": "주로",
+    "your_tags": "나의 태그",
+    "you_save_most": "가장 많이 저장하는 요일",
+    "around": "{hour}쯤",
+    "your_streak": "나의 연속 기록",
+    "longest_streak": "일 연속 | 일 연속",
+    "see_dashboard": "대시보드 보기",
+    "types": {
+      "website": "웹페이지",
+      "article": "기사",
+      "video": "동영상",
+      "image": "이미지",
+      "pdf": "PDF",
+      "text": "메모",
+      "recipe": "레시피",
+      "movie": "영화",
+      "game": "게임",
+      "audio": "오디오"
+    },
+    "persona": {
+      "night_owl": {
+        "title": "밤샘 올빼미",
+        "blurb": "저장의 대부분이 해가 진 뒤에 이뤄져요. 가장 깊은 토끼굴은 밤 11시에 시작됩니다."
+      },
+      "early_bird": {
+        "title": "아침형 얼리버드",
+        "blurb": "하루가 시작되기 전, 첫 커피와 함께 모아요."
+      },
+      "video_binger": {
+        "title": "동영상 몰아보기파",
+        "blurb": "저장한 것 대부분이 볼거리예요. 나중에 볼 목록에도 나중에 볼 목록이 있어요."
+      },
+      "visual_collector": {
+        "title": "비주얼 컬렉터",
+        "blurb": "눈으로 저장하는 사람. 이미지, 레퍼런스, 보기 좋은 것들."
+      },
+      "note_taker": {
+        "title": "메모광",
+        "blurb": "저장만 하지 않고 직접 적어요. 라이브러리의 상당 부분이 내가 쓴 글이에요."
+      },
+      "researcher": {
+        "title": "리서처",
+        "blurb": "논문, 긴 글, 참고 자료. 기억하려는 것만이 아니라 이해하려고 저장해요."
+      },
+      "librarian": {
+        "title": "사서",
+        "blurb": "저장한 거의 모든 것에 태그가 있어요. 미래의 내가 다 찾을 수 있어요."
+      },
+      "weekend_saver": {
+        "title": "주말 저장러",
+        "blurb": "자기 시간에 둘러봐요. 라이브러리는 토요일과 일요일에 자라요."
+      },
+      "streaker": {
+        "title": "꾸준러",
+        "blurb": "하루도 빠짐없이 일주일 이상. 꾸준함이 전부예요."
+      },
+      "explorer": {
+        "title": "탐험가",
+        "blurb": "이것저것 다 궁금해요. 눈길이 가는 것을 저장하고 계속 나아가요."
+      },
+      "newcomer": {
+        "title": "새내기",
+        "blurb": "이제 막 시작했어요. 몇 개 더 저장하면 여기에 나만의 패턴이 나타나요."
+      }
+    }
   }
 }

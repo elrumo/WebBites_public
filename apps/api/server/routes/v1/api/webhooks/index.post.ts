@@ -1,6 +1,7 @@
-import { defineEventHandler, readBody } from 'h3'
+import { defineHandler, readBody } from 'nitro/h3'
 import { requireUserId } from '#root/server/utils/requireUser'
 import { createWebhook, serializeWebhook } from '#root/server/utils/webhooks'
+import { defineRouteMeta } from 'nitro'
 
 defineRouteMeta({
   openAPI: {
@@ -27,7 +28,7 @@ defineRouteMeta({
   },
 })
 
-export default defineEventHandler(async (event) => {
+export default defineHandler(async (event) => {
   const userId = await requireUserId(event)
   const row = await createWebhook(userId, (await readBody(event)) || {})
   return serializeWebhook(row, { withSecret: true })

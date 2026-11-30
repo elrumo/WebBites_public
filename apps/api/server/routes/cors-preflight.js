@@ -1,18 +1,17 @@
 // server/api/cors-preflight.js
-export default defineEventHandler((event) => {
+import { defineHandler } from 'nitro/h3'
+
+export default defineHandler((event) => {
     // Get origin from request or use wildcard
-    const origin = event.node.req.headers.origin || '*';
-    const res = event.node.res;
-    
+    const origin = (event.req.headers.get('origin') ?? undefined) || '*';
     // Set CORS headers
-    res.setHeader('Access-Control-Allow-Origin', origin);
-    res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
-    res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization, Accept');
-    res.setHeader('Access-Control-Allow-Credentials', 'true');
-    res.setHeader('Access-Control-Max-Age', '86400');
-    
+    event.res.headers.set('Access-Control-Allow-Origin', origin);
+    event.res.headers.set('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
+    event.res.headers.set('Access-Control-Allow-Headers', 'Content-Type, Authorization, Accept');
+    event.res.headers.set('Access-Control-Allow-Credentials', 'true');
+    event.res.headers.set('Access-Control-Max-Age', '86400');
+
     // Return 204 No Content
-    res.statusCode = 204;
-    res.end();
-    return null;
+    event.res.status = 204;
+    return '';
   });

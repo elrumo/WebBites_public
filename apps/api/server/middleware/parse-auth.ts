@@ -1,13 +1,13 @@
-import { defineEventHandler, getRequestURL, readBody, createError } from 'h3'
+import { defineHandler, getRequestURL, readBody, HTTPError } from 'nitro/h3'
 import { validateParseToken } from '../utils/raycast-auth.js'
 
 /**
  * Parse Session Authentication Middleware
  * Validates Parse session tokens for search and extension endpoints
  */
-export default defineEventHandler(async (event) => {
+export default defineHandler(async (event) => {
   // Skip middleware for GET requests
-  if (event.method === 'GET') return
+  if (event.req.method === 'GET') return
 
   return
   const path = getRequestURL(event).pathname
@@ -20,7 +20,7 @@ export default defineEventHandler(async (event) => {
     const parseUser = await validateParseToken(event)
 
     if (!parseUser) {
-      throw createError({
+      throw new HTTPError({
         statusCode: 401,
         message: 'Access denied'
       })
@@ -38,7 +38,7 @@ export default defineEventHandler(async (event) => {
     if (error && typeof error === 'object' && 'statusCode' in error) {
       throw error
     }
-    throw createError({
+    throw new HTTPError({
       statusCode: 500,
       message: error instanceof Error ? error.message : 'Authentication failed'
     })

@@ -1,8 +1,9 @@
 import Parse from 'parse/node.js'
-import { defineEventHandler, getQuery, createError } from 'h3'
+import { defineHandler, getQuery, HTTPError } from 'nitro/h3'
 import { requireAdmin } from '#root/server/utils/requireAdmin'
 import { initParseForBoards } from '#root/server/utils/boardUtils'
 import { readApiMetrics } from '#root/server/utils/apiMetrics'
+import { defineRouteMeta } from 'nitro'
 
 defineRouteMeta({
   openAPI: {
@@ -13,7 +14,7 @@ defineRouteMeta({
   },
 })
 
-export default defineEventHandler(async (event) => {
+export default defineHandler(async (event) => {
   await requireAdmin(event)
   initParseForBoards()
 

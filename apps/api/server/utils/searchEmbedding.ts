@@ -1,6 +1,6 @@
 import { createHash } from 'crypto'
 import { LRUCache } from 'lru-cache'
-import { createError } from 'h3'
+import { HTTPError } from 'nitro/h3'
 import { getOpenAI } from './aiClients'
 import { log } from './bookmarkLogger'
 import { aiConfigured } from './aiClients'
@@ -58,7 +58,7 @@ export async function embedSearchQuery(query: string): Promise<number[]> {
     return embedding
   } catch (error: any) {
     console.error('Embedding generation error:', error)
-    throw createError({
+    throw new HTTPError({
       statusCode: 500,
       statusMessage: `Embedding generation failed: ${error.message}`,
     })

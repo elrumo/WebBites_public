@@ -1,9 +1,10 @@
-import { createError, defineEventHandler, readBody } from 'h3';
+import { HTTPError, defineHandler, readBody } from 'nitro/h3';
 import Parse from 'parse/node.js';
 import { initParseForBoards, requireAuth } from '#root/server/utils/boardUtils';
 import { saveWebsiteToSearchIndices } from '#root/server/utils/serverUtils.js';
 import { softDeleteBookmarks } from '#root/server/routes/batchDelete.post.js';
 import { buildMergedImages, unionTags, MAX_IMAGES } from '#root/server/utils/bookmarkImages';
+import { defineRouteMeta } from 'nitro'
 
 defineRouteMeta({
   openAPI: {
@@ -33,16 +34,16 @@ defineRouteMeta({
   },
 });
 
-export default defineEventHandler(async (event) => {
+export default defineHandler(async (event) => {
   initParseForBoards();
   const auth = await requireAuth(event);
   const { ids, targetId } = (await readBody(event)) || {};
 
   if (!Array.isArray(ids) || ids.length < 2) {
-    throw createError({ statusCode: 400, statusMessage: 'ids must contain at least two bookmarks' });
+    throw new HTTPError({ statusCode: 400, statusMessage: 'ids must contain at least two bookmarks' });
   }
   if (targetId && !ids.includes(targetId)) {
-    throw createError({ statusCode: 400, statusMessage: 'targetId must be one of ids' });
+    throw new HTTPError({ statusCode: 400, statusMessage: 'targetId must be one of ids' });
   }
 
   // Ownership and type are trust boundaries, not conveniences: this endpoint
@@ -57,7 +58,7 @@ export default defineEventHandler(async (event) => {
   const rows = await query.find({ useMasterKey: true });
 
   if (rows.length < 2) {
-    throw createError({
+    throw new HTTPError({
       statusCode: 400,
       statusMessage: 'Need at least two of your own image bookmarks to merge',
     });
@@ -74,7 +75,7 @@ export default defineEventHandler(async (event) => {
   // The target leads, so its own picture stays the cover.
   const images = buildMergedImages([target, ...sources]);
   if (images.length === 0) {
-    throw createError({ statusCode: 400, statusMessage: 'None of those bookmarks has an image' });
+    throw new HTTPError({ statusCode: 400, statusMessage: 'None of those bookmarks has an image' });
   }
 
   target.set('images', images);

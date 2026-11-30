@@ -1,4 +1,4 @@
-import { H3Event, createError, getHeader, setHeaders } from 'h3'
+import { H3Event, HTTPError, getHeader, setHeaders } from 'nitro/h3'
 import Parse from 'parse/node.js'
 import { validateApiKey, hashApiKey, displayApiKey } from './api-keys'
 import { getRedisClient, ensureRedisConnected } from './redis'
@@ -112,10 +112,10 @@ export async function meterApiCall({ userId, tier, rateBucket, usageField }: {
 export async function requireApiCaller(event: H3Event): Promise<ApiCaller> {
   initParseForBoards()
   const apiKey = getHeader(event, 'authorization')?.replace(/^Bearer\s+/i, '').trim()
-  if (!apiKey) throw createError({ statusCode: 401, statusMessage: 'Missing Authorization: Bearer <api key>' })
+  if (!apiKey) throw new HTTPError({ statusCode: 401, statusMessage: 'Missing Authorization: Bearer <api key>' })
 
   const userId = await validateApiKey(apiKey)
-  if (!userId || userId === 'custom') throw createError({ statusCode: 401, statusMessage: 'Invalid API key' })
+  if (!userId || userId === 'custom') throw new HTTPError({ statusCode: 401, statusMessage: 'Invalid API key' })
 
   const { user, plan } = await getUserWithPlan(userId)
   const tier = getPlanTier(plan)
@@ -125,7 +125,7 @@ export async function requireApiCaller(event: H3Event): Promise<ApiCaller> {
   const outcome = await meterApiCall({ userId, tier, rateBucket: `api_rate:${hashApiKey(apiKey).slice(0, 32)}`, usageField: `key:${displayApiKey(apiKey)}` })
   setHeaders(event, outcome.headers)
   if (outcome.ok === false) {
-    throw createError({
+    throw new HTTPError({
       statusCode: 429,
       statusMessage: outcome.message,
       data: outcome.reason === 'monthly' ? { errorType: 'UsageError', quotaKind: 'api' } : undefined,

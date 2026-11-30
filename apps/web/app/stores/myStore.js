@@ -558,6 +558,8 @@ export const useStore = defineStore('websitesStore', {
       return {
         audio: remaining(this.usage?.audio),
         bookmarks: remaining(this.usage?.bookmarks),
+        // AI is optional in the answer; without it there is nothing to warn about.
+        ai: this.usage?.ai ? remaining(this.usage.ai) : Infinity,
       };
     },
 
@@ -1706,6 +1708,8 @@ export const useStore = defineStore('websitesStore', {
     },
 
     async fetchSingleWebsite(id) {
+      // A note expanded from the composer is shown before its row exists.
+      if (!id) return;
       try {
         if (location.hostname.includes("localhost")) log(`fetchSingleWebsite started for id ${id}`);
 
@@ -2338,8 +2342,10 @@ export const useStore = defineStore('websitesStore', {
         let site = await query.get(id);
         site.set(column, value);
         await site.save();
-        // Keep the merge baseline in sync after a local save
-        if (column === 'textNote') {
+        // Keep the merge baseline in sync after a local save — of the note on
+        // screen. A save flushed for the note just left (following a linked
+        // note) lands after the switch and must not become the new note's.
+        if (column === 'textNote' && id === this.webToShow?.objectId) {
           this.lastServerTextNote = value;
         }
       } catch (error) {
@@ -3562,6 +3568,9 @@ export const useStore = defineStore('websitesStore', {
           try {
             log("isFirstTime 1");
             let userOptions = new UserOptions();
+            // `orderBy: 'newFirst'` comes with the defaults. A bare
+            // `orderBy = 'newFirst'` here threw (no such variable in a module),
+            // so a new account's options were never created.
             let defaultUserOptions = useStoreConstants().defaultUserOptions;
             log('new defaultUserOptions: ', defaultUserOptions);
             this.isFirstTime = true;

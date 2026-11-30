@@ -168,6 +168,7 @@ import { computed, ref } from 'vue'
 import { storeToRefs } from 'pinia'
 import { useStore } from '~/stores/myStore'
 import { relativeDate } from '~/utils/relativeDate'
+import { DynamicScroller, DynamicScrollerItem } from 'vue-virtual-scroller'
 import 'vue-virtual-scroller/dist/vue-virtual-scroller.css'
 
 const { t } = useI18n()

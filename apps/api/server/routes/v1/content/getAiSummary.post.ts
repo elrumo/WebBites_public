@@ -4,13 +4,14 @@ import { captureException } from '#root/server/utils/sentry.js';
 // import { nodeProfilingIntegration } from '@sentry/profiling-node';
 
 import Parse from 'parse/node.js'
-import { defineEventHandler, readBody, createError } from 'h3';
+import { defineHandler, readBody, HTTPError } from 'nitro/h3';
 
 import { htmlSourceManager } from '#root/server/utils/htmlSourceManager.js';
 import { getSiteById, askGpt } from '#root/server/utils/serverUtils.js';
-import { getAiLanguage } from '#root/server/utils/aiLanguage.js';
+import { summaryLanguageInstruction } from '#root/server/utils/aiLanguage.js';
 import { validateInternalApiKey } from '../../../utils/api-keys'
 import { requireUserId } from '../../../utils/requireUser'
+import { log } from '../../../utils/bookmarkLogger'
 
 Parse.initialize(process.env.VITE_PARSE_ID, process.env.VITE_PARSE_JS_KEY, process.env.VITE_PARSE_MASTER_KEY);
 Parse.serverURL = process.env.VITE_PARSE_URL;
@@ -80,7 +81,7 @@ interface HtmlResult {
     [key: string]: any;
 }
 
-export default defineEventHandler(async (event): Promise<AiSummaryResult> => {
+export default defineHandler(async (event): Promise<AiSummaryResult> => {
     const startTime = performance.now();
     const requestId = `${Date.now()}.${Math.random()}`;
 
@@ -97,7 +98,7 @@ export default defineEventHandler(async (event): Promise<AiSummaryResult> => {
         const isInternal = validateInternalApiKey(event);
         const model = isInternal ? body.model ?? null : null;
         if (savedSiteId && !isInternal) {
-            throw createError({ statusCode: 403, statusMessage: 'savedSiteId requires the internal API key' });
+            throw new HTTPError({ statusCode: 403, statusMessage: 'savedSiteId requires the internal API key' });
         }
         const userId: string | null = isInternal ? (body?.userId || null) : await requireUserId(event);
 
@@ -229,21 +230,23 @@ export async function getAiSummary({
 
         if (processedHtml && type !== 'textNote' && type !== 'image') {
 
-            // The output language is the user's setting, not a guess about the
-            // source text — a reader who wants English summaries wants them for
-            // the German article too. 'same as the content' is one of the values.
-            const language = await getAiLanguage(userId, savedSite?.get('language'));
+            // A summary is always in the article's own language, whatever the
+            // reader's AI-language setting says: the setting still decides tags,
+            // but a Spanish article summarised in English is just a translation
+            // nobody asked for. `websites.language` names it when it is known;
+            // otherwise the model is told to read it off the text.
+            const languageInstruction = summaryLanguageInstruction(savedSite?.get('language'));
 
-            log(`[getAiSummary] output language: ${language}`);
+            log(`[getAiSummary] language instruction: ${languageInstruction}`);
 
             let summaryPrompt: string;
 
             if (prompt) {
                 log(`[getAiSummary] using custom prompt: ${prompt}`);
-                summaryPrompt = prompt + `\n\nText to summarize: ${processedHtml}`;
+                summaryPrompt = prompt + `\n\n${languageInstruction}\n\nText to summarize: ${processedHtml}`;
             } else {
                 summaryPrompt = `
-                You are a web expert and your job is to create a TL;DR of the text bellow, which has is an extracted snippet from a website, and FOUR emojis at most. Return the text in ${language}. YOU MUST ALWAYS RETURN IN JSON FORMAT.
+                You are a web expert and your job is to create a TL;DR of the text bellow, which has is an extracted snippet from a website, and FOUR emojis at most. ${languageInstruction} YOU MUST ALWAYS RETURN IN JSON FORMAT.
                 
                 Example of the json to return:
                     {tldr: '', pointsThatBestDescribeThePage: [{title: '', oneLineDescription: '', emojiThatBestRepresentsThePoint: ''}]}.

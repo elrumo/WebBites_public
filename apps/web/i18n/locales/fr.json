@@ -39,7 +39,7 @@
       "complete": "C’est fait !",
       "complete_description": "Tous vos signets ont été importés dans WebBites.",
       "error": "Une erreur s’est produite, veuillez réessayer",
-      "final_success": "Vos signets ont été importés. 😊",
+      "final_success": "Vos signets ont été importés.",
       "progress": "Un instant…",
       "progress_description": "Si vous avez beaucoup de signets, cela peut prendre quelques secondes",
       "remaining": "Signets restant à importer :",
@@ -646,7 +646,7 @@
   },
   "settings": {
     "ai_language": "Langue de l’IA",
-    "ai_language_description": "La langue dans laquelle les résumés et les tags sont rédigés.",
+    "ai_language_description": "La langue dans laquelle les tags sont rédigés. Les résumés suivent toujours la langue de l’article.",
     "ai_language_same": "Identique au contenu",
     "auth": {
       "create_account_description": "Saisissez votre e-mail pour vous connecter ou créer un compte",
@@ -872,7 +872,8 @@
     "plan_details": "Détails de l’offre",
     "update_plan": "Modifier l’offre",
     "updating_plan": "Modification de l’offre",
-    "upgrade_to_add_more": "Passez à l’offre supérieure pour en ajouter davantage"
+    "upgrade_to_add_more": "Passez à l’offre supérieure pour en ajouter davantage",
+    "ai_upgrade": "Vous avez utilisé les requêtes IA de ce mois-ci. Passez à Plus pour en avoir plus."
   },
   "usage": {
     "usage_limit_reached": "Limite d’utilisation atteinte, veuillez passer à une offre supérieure"
@@ -1074,6 +1075,13 @@
     "page_title": "Confirmez votre e-mail · WebBites"
   },
   "cli_login": {
+    "kobo_title": "Connectez-vous sur votre Kobo",
+    "kobo_body": "N’approuvez que si ce code correspond à celui affiché sur votre Kobo.",
+    "kobo_approved_body": "Retournez sur votre Kobo. Il se connectera dans un instant. Vous pouvez fermer cet onglet.",
+    "kobo_declined_body": "Votre Kobo n’a pas obtenu l’accès. Vous pouvez fermer cet onglet.",
+    "kobo_expired_body": "Les codes durent 10 minutes et ne servent qu’une fois. Ouvrez WebBites sur votre Kobo pour en obtenir un nouveau.",
+    "kobo_invalid_body": "Scannez à nouveau le code QR sur votre Kobo.",
+    "kobo_page_title": "Connectez-vous sur votre Kobo · WebBites",
     "title": "Connexion à la CLI de WebBites",
     "body": "N’approuvez que si ce code correspond à celui affiché dans votre terminal.",
     "signed_in_as": "Connecté en tant que {email}",
@@ -1466,11 +1474,20 @@
         "image": {
           "title": "Image",
           "subtitle": "Importer une image"
+        },
+        "ai": {
+          "title": "Demander à l’IA",
+          "subtitle": "Écrire, continuer ou trouver des idées"
+        },
+        "noteLink": {
+          "title": "Lier une note",
+          "subtitle": "Lien, mention ou carte vers une autre note"
         }
       },
       "groups": {
         "basic": "Blocs de base",
-        "media": "Médias"
+        "media": "Médias",
+        "ai": "IA"
       },
       "no_match": "Aucun bloc nommé « {query} »"
     },
@@ -1478,6 +1495,83 @@
       "duplicate": "Dupliquer",
       "copy_text": "Copier le texte",
       "turn_into": "Transformer en"
+    },
+    "ai": {
+      "label": "Assistant IA",
+      "ask_ai": "Demander à l’IA",
+      "placeholder_edit": "Demandez à l’IA de modifier la sélection…",
+      "placeholder_write": "Demandez à l’IA d’écrire ce que vous voulez…",
+      "placeholder_refine": "Dites à l’IA quoi changer…",
+      "send": "Envoyer",
+      "stop": "Arrêter",
+      "writing": "Rédaction…",
+      "actions": {
+        "improve": "Améliorer le texte",
+        "fix": "Corriger l’orthographe et la grammaire",
+        "shorter": "Raccourcir",
+        "longer": "Développer",
+        "simplify": "Simplifier",
+        "summarize": "Résumer",
+        "bullets": "Convertir en liste à puces",
+        "tone": "Changer le ton",
+        "translate": "Traduire",
+        "continue": "Continuer à écrire",
+        "summarize_note": "Résumer cette note",
+        "explain": "Expliquer",
+        "action_items": "Trouver les actions à mener",
+        "action_items_note": "Trouver les actions à mener",
+        "explain_note": "Expliquer cette note",
+        "translate_note": "Traduire la note"
+      },
+      "tones": {
+        "professional": "Professionnel",
+        "casual": "Décontracté",
+        "friendly": "Amical",
+        "confident": "Assuré",
+        "direct": "Direct"
+      },
+      "result": {
+        "replace": "Remplacer la sélection",
+        "insert": "Insérer",
+        "insert_below": "Insérer en dessous",
+        "retry": "Réessayer",
+        "discard": "Ignorer"
+      },
+      "usage": {
+        "left": "Encore {remaining} sur {limit} ce mois-ci",
+        "none_left": "Plus aucune ce mois-ci",
+        "upgrade": "En avoir plus avec Plus"
+      },
+      "errors": {
+        "generic": "L’IA n’a pas pu répondre. Réessayez.",
+        "quota_title": "Vous avez utilisé les requêtes IA de ce mois-ci"
+      },
+      "disclaimer": "L’IA peut se tromper. Vérifiez ce qu’elle écrit.",
+      "groups": {
+        "edit": "Modifier ou relire",
+        "generate": "Générer à partir de la sélection",
+        "write": "Écrire",
+        "note": "Générer à partir de la note",
+        "draft": "Rédiger avec l’IA"
+      },
+      "drafts": {
+        "brainstorm": "Trouver des idées",
+        "outline": "Plan",
+        "blog": "Article de blog",
+        "email": "E-mail",
+        "social": "Post pour les réseaux",
+        "agenda": "Ordre du jour",
+        "pros_cons": "Pour et contre",
+        "todo": "Liste de tâches",
+        "essay": "Essai",
+        "story": "Histoire",
+        "poem": "Poème"
+      },
+      "placeholder_topic": "Sur quel sujet ?",
+      "draft_hint": "Saisissez un sujet et appuyez sur Entrée.",
+      "ask_hint": "Appuyez sur Entrée pour demander à l’IA.",
+      "discard_confirm": "Ignorer cette réponse de l’IA ?",
+      "keep": "La garder"
     }
   },
   "cards": {
@@ -1866,7 +1960,9 @@
     "audio_limit": "Accédez à {limit} pistes audio premium",
     "import_bookmarks": "Importer des signets",
     "start": "Commencer à explorer",
-    "unlimited": "illimité"
+    "unlimited": "illimité",
+    "ai": "L’IA dans vos notes",
+    "ai_limit": "{limit} requêtes IA par mois"
   },
   "rss": {
     "mark_all_read": "Tout marquer comme lu",
@@ -1886,6 +1982,17 @@
       "import_failed_rows": "{count} impossibles à lire",
       "import_failed": "Impossible d’importer ce fichier OPML.",
       "export_failed": "Impossible d’exporter vos flux."
+    },
+    "public_feed": {
+      "menu": "Flux public…",
+      "title": "Votre flux public",
+      "description": "Tous vos flux réunis en un seul flux RSS que vous pouvez ouvrir dans n’importe quel lecteur, avec des résumés IA et le texte intégral lorsqu’ils sont disponibles.",
+      "enable": "Activer le flux public",
+      "copy": "Copier l’adresse",
+      "private_note": "Toute personne disposant de cette adresse peut lire votre flux : gardez-la privée.",
+      "rotate": "Obtenir une nouvelle adresse",
+      "rotated": "Nouvelle adresse créée. L’ancienne ne fonctionne plus.",
+      "failed": "Impossible de mettre à jour votre flux public."
     },
     "add_feed": {
       "title": "Ajouter un flux",
@@ -2207,7 +2314,27 @@
       "no_file": "Aucun fichier sélectionné",
       "too_large": "La taille du fichier dépasse la limite de 10 Mo",
       "not_image": "Le fichier sélectionné n’est pas une image"
-    }
+    },
+    "slash_hint": "Tapez ‘/’ pour les commandes",
+    "toolbar": {
+      "label": "Mise en forme",
+      "link_placeholder": "Collez ou saisissez un lien…",
+      "apply_link": "Appliquer le lien",
+      "remove_link": "Supprimer le lien",
+      "edit_link": "Modifier le lien",
+      "copy_link": "Copier le lien",
+      "image_size": "Taille de l’image",
+      "turn_into": "Transformer en (actuel : {block})",
+      "bold": "Gras",
+      "italic": "Italique",
+      "underline": "Souligné",
+      "strike": "Barré",
+      "code": "Code en ligne",
+      "highlight": "Surligner",
+      "link": "Lien",
+      "clear": "Effacer la mise en forme"
+    },
+    "ai_slash_hint": "Espace pour l’IA, ‘/’ pour les commandes"
   },
   "website_modal_media_view": {
     "backdrop_alt": "Image de fond pour {title}",
@@ -2470,5 +2597,216 @@
     "other": "Autre chose ? (facultatif)",
     "skip_question": "Passer la question",
     "thanks": "Merci, cela nous aide beaucoup !"
+  },
+  "note_links": {
+    "not_found": "Note introuvable",
+    "untitled": "Sans titre",
+    "show_as": "Afficher comme",
+    "insert_as": "Insérer comme",
+    "open": "Ouvrir la note",
+    "history": "Notes liées",
+    "back": "Retour",
+    "back_to": "Retour à {title}",
+    "forward": "Suivant",
+    "styles": {
+      "link": "Lien",
+      "mention": "Mention",
+      "card": "Carte",
+      "preview": "Aperçu"
+    },
+    "picker": {
+      "label": "Lier une note",
+      "recent": "Notes récentes",
+      "results": "Notes et favoris",
+      "empty": "Aucun résultat",
+      "create": "Créer la note « {title} »"
+    }
+  },
+  "usage_cards": {
+    "ai_requests": "Requêtes IA",
+    "ai_none_left": "Plus aucune ce mois-ci",
+    "ai_resets": "Vous avez utilisé les requêtes IA de ce mois-ci. Elles sont renouvelées le 1er."
+  },
+  "digest": {
+    "title": "Récap",
+    "nav": "Récap",
+    "past": "Récaps précédents",
+    "empty_title": "Pas encore de récap",
+    "empty_text": "Activez un récap dans les réglages et le premier vous attendra. Ou écrivez-en un tout de suite à partir des flux que vous suivez.",
+    "generate_now": "En écrire un maintenant",
+    "nothing_new": "Aucun nouvel article depuis votre dernier récap.",
+    "cooldown": "Un récap vient d’être créé. Réessayez dans quelques minutes.",
+    "generate_failed": "Impossible d’écrire un récap pour le moment.",
+    "load_failed": "Impossible de charger vos récaps.",
+    "load_more": "Afficher les récaps plus anciens",
+    "back": "Récaps",
+    "back_to_app": "Retour à WebBites",
+    "design": "Design",
+    "styles": {
+      "classic": "Classique",
+      "magazine": "Magazine",
+      "stories": "Stories",
+      "bento": "Bento"
+    },
+    "articles": "{count} article | {count} articles",
+    "feeds": "{count} flux | {count} flux",
+    "minutes": "{count} min de titres",
+    "articles_label": "Articles",
+    "minutes_label": "Minutes de titres",
+    "ai_server": "Écrit par l’IA de WebBites",
+    "ai_device": "Écrit sur votre appareil",
+    "ai_fallback": "Assemblé sans IA",
+    "badge_device": "Sur l’appareil",
+    "issue": "Dans ce numéro",
+    "open_article": "Ouvrir l’article",
+    "end_title": "Voilà votre récap",
+    "end_text": "Vous êtes à jour. Le prochain sera prêt quand vous le serez.",
+    "replay": "Revoir",
+    "previous": "Précédent",
+    "next": "Suivant",
+    "close": "Fermer",
+    "not_found": "Ce récap n’existe plus.",
+    "email_me": "M’envoyer ce récap par e-mail",
+    "emailed": "Envoyé à votre adresse e-mail.",
+    "email_failed": "Impossible d’envoyer l’e-mail.",
+    "delete": "Supprimer ce récap",
+    "delete_failed": "Impossible de supprimer le récap.",
+    "settings": {
+      "title": "Récap",
+      "description": "Un récap personnel des actualités et des flux que vous suivez, écrit pour vous et conservé pour que vous le lisiez quand vous voulez.",
+      "enabled": "M’envoyer un récap",
+      "enabled_hint": "Choisi parmi les nouveaux articles de vos flux.",
+      "frequency": "Fréquence",
+      "morning": "Chaque matin",
+      "daily": "Chaque jour",
+      "weekly": "Chaque semaine",
+      "weekday": "Jour",
+      "time": "Heure",
+      "next": "Prochain récap : {time}",
+      "last": "Dernier récap : {time}",
+      "never": "Aucun récap écrit pour l’instant",
+      "notify": "Me notifier",
+      "notify_hint": "Sur iPhone, iPad et Mac, une notification dès qu’il est prêt, même si l’app est fermée.",
+      "email": "Me l’envoyer par e-mail",
+      "email_hint": "Envoyé à l’adresse e-mail de votre compte.",
+      "style": "Design par défaut",
+      "ai_note": "Écrit par l’IA de WebBites. Dans les apps iPhone, iPad et Mac, vous pouvez choisir Apple Intelligence sur votre appareil.",
+      "ai_device_active": "Vos apps écrivent le récap sur l’appareil. Revenez en arrière pour qu’il soit écrit pour vous dans le cloud.",
+      "ai_use_cloud": "Utiliser l’IA du cloud",
+      "ai_free_note": "Avec votre offre, le récap est composé sans IA : les nouveaux articles regroupés par flux. Passez à l’offre supérieure pour que l’IA de WebBites écrive un titre et une ligne par article.",
+      "feed_title": "Votre flux de récaps",
+      "feed_hint": "Chaque récap est aussi conservé dans un flux privé que vous pouvez ajouter à n’importe quel lecteur de flux. Gardez l’adresse pour vous.",
+      "copy": "Copier l’adresse",
+      "rotate": "Obtenir une nouvelle adresse",
+      "rotated": "C’est fait. L’ancienne adresse ne fonctionne plus.",
+      "stats_title": "Vos favoris, en résumé",
+      "stats_hint": "Un court e-mail sur ce que vous avez enregistré : types, tags, une carte de chaleur et le type d’enregistreur que vous êtes.",
+      "stats_weekly": "Chaque semaine",
+      "stats_monthly": "Chaque mois",
+      "stats_off": "Désactivé",
+      "stats_open": "Voir mes statistiques",
+      "stats_send": "En envoyer un maintenant",
+      "stats_sent": "Envoyé. Vérifiez votre boîte de réception.",
+      "stats_failed": "Impossible d’envoyer l’e-mail.",
+      "view_all": "Voir tous les récaps",
+      "save_failed": "Impossible d’enregistrer les réglages du récap.",
+      "load_failed": "Impossible de charger les réglages du récap."
+    }
+  },
+  "insights": {
+    "nav": "Statistiques",
+    "title": "Vos statistiques de favoris",
+    "period": "Période",
+    "period_weekly": "Semaine",
+    "period_monthly": "Mois",
+    "period_year": "Année",
+    "load_failed": "Impossible de charger vos statistiques.",
+    "bookmarks": "favori enregistré | favoris enregistrés",
+    "vs_before": "par rapport à la période précédente",
+    "in_library": "{count} dans votre bibliothèque",
+    "play_wrapped": "Voir mon bilan",
+    "you_are": "Vous êtes",
+    "types_title": "Ce que vous enregistrez",
+    "nothing": "Rien pour l’instant.",
+    "heatmap": "Les 26 dernières semaines",
+    "less": "Moins",
+    "more": "Plus",
+    "streak_line": "Série de {current} jours · record {longest}",
+    "rhythm": "Votre rythme",
+    "rhythm_tip": "Vous enregistrez le plus le {day}, vers {hour}. Un bon moment pour planifier votre lecture.",
+    "tags_title": "Tags principaux",
+    "top_sites": "Sites principaux",
+    "highlights": "À revoir",
+    "wrapped": "Bilan",
+    "wrapped_title_weekly": "Votre semaine en favoris",
+    "wrapped_title_monthly": "Votre mois en favoris",
+    "wrapped_title_year": "Votre année en favoris",
+    "wrapped_intro": "Touchez pour voir ce que vous avez gardé.",
+    "you_saved": "Vous avez enregistré",
+    "mostly": "Surtout",
+    "your_tags": "Vos tags",
+    "you_save_most": "Vous enregistrez le plus le",
+    "around": "vers {hour}",
+    "your_streak": "Votre série",
+    "longest_streak": "jour d’affilée | jours d’affilée",
+    "see_dashboard": "Voir le tableau de bord",
+    "types": {
+      "website": "Pages web",
+      "article": "Articles",
+      "video": "Vidéos",
+      "image": "Images",
+      "pdf": "PDF",
+      "text": "Notes",
+      "recipe": "Recettes",
+      "movie": "Films",
+      "game": "Jeux",
+      "audio": "Audio"
+    },
+    "persona": {
+      "night_owl": {
+        "title": "L’Oiseau de nuit",
+        "blurb": "La plupart de vos enregistrements arrivent à la nuit tombée. Les meilleurs terriers de lapin commencent à 23 h."
+      },
+      "early_bird": {
+        "title": "Le Lève-tôt",
+        "blurb": "Vous collectionnez avec le premier café, avant que la journée ne démarre."
+      },
+      "video_binger": {
+        "title": "Le Binge-watcher",
+        "blurb": "Presque tout ce que vous gardez se regarde. Votre pile à voir plus tard a sa propre pile."
+      },
+      "visual_collector": {
+        "title": "Le Collectionneur d’images",
+        "blurb": "Vous enregistrez avec les yeux : images, références, choses qui ont de l’allure."
+      },
+      "note_taker": {
+        "title": "Le Preneur de notes",
+        "blurb": "Vous ne faites pas qu’enregistrer, vous écrivez. Une grande part de votre bibliothèque, ce sont vos propres mots."
+      },
+      "researcher": {
+        "title": "Le Chercheur",
+        "blurb": "Articles scientifiques, longues lectures et documentation. Vous enregistrez pour comprendre, pas seulement pour retenir."
+      },
+      "librarian": {
+        "title": "Le Bibliothécaire",
+        "blurb": "Presque tout ce que vous enregistrez est tagué. Votre futur vous retrouvera tout."
+      },
+      "weekend_saver": {
+        "title": "L’Enregistreur du week-end",
+        "blurb": "Vous naviguez sur votre temps libre. Votre bibliothèque grandit le samedi et le dimanche."
+      },
+      "streaker": {
+        "title": "Le Régulier",
+        "blurb": "Une semaine ou plus sans manquer un jour. La régularité, c’est tout le jeu."
+      },
+      "explorer": {
+        "title": "L’Explorateur",
+        "blurb": "Un peu de tout et curieux de tout. Vous gardez ce qui attire votre attention et vous continuez."
+      },
+      "newcomer": {
+        "title": "Le Nouveau",
+        "blurb": "Vous débutez. Enregistrez encore quelques éléments et votre profil apparaîtra ici."
+      }
+    }
   }
 }

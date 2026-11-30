@@ -39,7 +39,7 @@
       "complete": "Fertig!",
       "complete_description": "Alle deine Lesezeichen wurden in WebBites importiert.",
       "error": "Etwas ist schiefgelaufen. Bitte versuche es noch einmal.",
-      "final_success": "Deine Lesezeichen wurden importiert. 😊",
+      "final_success": "Deine Lesezeichen wurden importiert.",
       "progress": "Einen Moment …",
       "progress_description": "Bei vielen Lesezeichen kann das einige Sekunden dauern",
       "remaining": "Noch zu importierende Lesezeichen:",
@@ -646,7 +646,7 @@
   },
   "settings": {
     "ai_language": "KI-Sprache",
-    "ai_language_description": "Die Sprache, in der Zusammenfassungen und Tags verfasst werden.",
+    "ai_language_description": "Die Sprache, in der Tags verfasst werden. Zusammenfassungen folgen immer der Sprache des Artikels.",
     "ai_language_same": "Wie der Inhalt",
     "auth": {
       "create_account_description": "Gib deine E-Mail-Adresse ein, um dich anzumelden oder einen Account zu erstellen",
@@ -872,7 +872,8 @@
     "plan_details": "Tarifdetails",
     "update_plan": "Tarif ändern",
     "updating_plan": "Tarif wird geändert",
-    "upgrade_to_add_more": "Upgrade, um mehr hinzuzufügen"
+    "upgrade_to_add_more": "Upgrade, um mehr hinzuzufügen",
+    "ai_upgrade": "Du hast die KI-Anfragen dieses Monats aufgebraucht. Mit Plus bekommst du mehr."
   },
   "usage": {
     "usage_limit_reached": "Nutzungslimit erreicht, bitte upgrade deinen Tarif"
@@ -1074,6 +1075,13 @@
     "page_title": "E-Mail-Adresse bestätigen · WebBites"
   },
   "cli_login": {
+    "kobo_title": "Auf deinem Kobo anmelden",
+    "kobo_body": "Genehmige nur, wenn dieser Code mit dem auf deinem Kobo übereinstimmt.",
+    "kobo_approved_body": "Geh zurück zu deinem Kobo. Er meldet sich gleich an. Du kannst diesen Tab schließen.",
+    "kobo_declined_body": "Dein Kobo hat keinen Zugriff erhalten. Du kannst diesen Tab schließen.",
+    "kobo_expired_body": "Codes gelten 10 Minuten und nur einmal. Öffne WebBites auf deinem Kobo, um einen neuen zu erhalten.",
+    "kobo_invalid_body": "Scanne den QR-Code auf deinem Kobo erneut.",
+    "kobo_page_title": "Auf deinem Kobo anmelden · WebBites",
     "title": "Bei der WebBites CLI anmelden",
     "body": "Gib nur frei, wenn dieser Code mit dem in deinem Terminal übereinstimmt.",
     "signed_in_as": "Angemeldet als {email}",
@@ -1466,11 +1474,20 @@
         "image": {
           "title": "Bild",
           "subtitle": "Ein Bild hochladen"
+        },
+        "ai": {
+          "title": "KI fragen",
+          "subtitle": "Schreiben, fortsetzen oder Ideen sammeln"
+        },
+        "noteLink": {
+          "title": "Notiz verknüpfen",
+          "subtitle": "Link, Erwähnung oder Karte zu einer anderen Notiz"
         }
       },
       "groups": {
         "basic": "Grundlegende Blöcke",
-        "media": "Medien"
+        "media": "Medien",
+        "ai": "KI"
       },
       "no_match": "Kein Block mit dem Namen „{query}“"
     },
@@ -1478,6 +1495,83 @@
       "duplicate": "Duplizieren",
       "copy_text": "Text kopieren",
       "turn_into": "Umwandeln in"
+    },
+    "ai": {
+      "label": "KI-Assistent",
+      "ask_ai": "KI fragen",
+      "placeholder_edit": "KI bitten, die Auswahl zu bearbeiten…",
+      "placeholder_write": "KI bitten, etwas zu schreiben…",
+      "placeholder_refine": "Sag der KI, was sie ändern soll…",
+      "send": "Senden",
+      "stop": "Stopp",
+      "writing": "Schreibt…",
+      "actions": {
+        "improve": "Text verbessern",
+        "fix": "Rechtschreibung & Grammatik",
+        "shorter": "Kürzer",
+        "longer": "Länger",
+        "simplify": "Vereinfachen",
+        "summarize": "Zusammenfassen",
+        "bullets": "In Stichpunkte umwandeln",
+        "tone": "Ton ändern",
+        "translate": "Übersetzen",
+        "continue": "Weiterschreiben",
+        "summarize_note": "Notiz zusammenfassen",
+        "explain": "Erklären",
+        "action_items": "Aufgaben finden",
+        "action_items_note": "Aufgaben finden",
+        "explain_note": "Diese Notiz erklären",
+        "translate_note": "Notiz übersetzen"
+      },
+      "tones": {
+        "professional": "Professionell",
+        "casual": "Locker",
+        "friendly": "Freundlich",
+        "confident": "Selbstbewusst",
+        "direct": "Direkt"
+      },
+      "result": {
+        "replace": "Auswahl ersetzen",
+        "insert": "Einfügen",
+        "insert_below": "Darunter einfügen",
+        "retry": "Erneut versuchen",
+        "discard": "Verwerfen"
+      },
+      "usage": {
+        "left": "Noch {remaining} von {limit} diesen Monat",
+        "none_left": "Diesen Monat keine mehr",
+        "upgrade": "Mehr mit Plus"
+      },
+      "errors": {
+        "generic": "Die KI konnte gerade nicht antworten. Versuch es noch einmal.",
+        "quota_title": "Du hast die KI-Anfragen dieses Monats aufgebraucht"
+      },
+      "disclaimer": "KI kann Fehler machen. Prüfe, was sie schreibt.",
+      "groups": {
+        "edit": "Bearbeiten oder prüfen",
+        "generate": "Aus der Auswahl erstellen",
+        "write": "Schreiben",
+        "note": "Aus der Notiz erstellen",
+        "draft": "Mit KI entwerfen"
+      },
+      "drafts": {
+        "brainstorm": "Ideen sammeln",
+        "outline": "Gliederung",
+        "blog": "Blogbeitrag",
+        "email": "E-Mail",
+        "social": "Social-Media-Beitrag",
+        "agenda": "Besprechungsagenda",
+        "pros_cons": "Pro- und Contra-Liste",
+        "todo": "To-do-Liste",
+        "essay": "Essay",
+        "story": "Geschichte",
+        "poem": "Gedicht"
+      },
+      "placeholder_topic": "Worum soll es gehen?",
+      "draft_hint": "Gib ein Thema ein und drücke die Eingabetaste.",
+      "ask_hint": "Eingabetaste drücken, um die KI zu fragen.",
+      "discard_confirm": "Diese KI-Antwort verwerfen?",
+      "keep": "Behalten"
     }
   },
   "cards": {
@@ -1866,7 +1960,9 @@
     "audio_limit": "Zugriff auf {limit} Premium-Audiotitel",
     "import_bookmarks": "Lesezeichen importieren",
     "start": "Jetzt entdecken",
-    "unlimited": "unbegrenzt"
+    "unlimited": "unbegrenzt",
+    "ai": "KI in deinen Notizen",
+    "ai_limit": "{limit} KI-Anfragen pro Monat"
   },
   "rss": {
     "mark_all_read": "Alle als gelesen markieren",
@@ -1886,6 +1982,17 @@
       "import_failed_rows": "{count} konnten nicht gelesen werden",
       "import_failed": "Diese OPML-Datei konnte nicht importiert werden.",
       "export_failed": "Deine Feeds konnten nicht exportiert werden."
+    },
+    "public_feed": {
+      "menu": "Öffentlicher Feed …",
+      "title": "Dein öffentlicher Feed",
+      "description": "Alle deine Feeds in einem einzigen RSS-Feed, den du in jedem Feed-Reader öffnen kannst – mit KI-Zusammenfassungen und Volltext, wo verfügbar.",
+      "enable": "Öffentlichen Feed aktivieren",
+      "copy": "Adresse kopieren",
+      "private_note": "Jeder mit dieser Adresse kann deinen Feed lesen. Halte sie deshalb privat.",
+      "rotate": "Neue Adresse erstellen",
+      "rotated": "Neue Adresse erstellt. Die alte funktioniert nicht mehr.",
+      "failed": "Dein öffentlicher Feed konnte nicht aktualisiert werden."
     },
     "add_feed": {
       "title": "Feed hinzufügen",
@@ -2207,7 +2314,27 @@
       "no_file": "Keine Datei ausgewählt",
       "too_large": "Die Datei überschreitet das Limit von 10 MB",
       "not_image": "Die ausgewählte Datei ist kein Bild"
-    }
+    },
+    "slash_hint": "‘/’ für Befehle eingeben",
+    "toolbar": {
+      "label": "Formatierung",
+      "link_placeholder": "Link einfügen oder eingeben…",
+      "apply_link": "Link übernehmen",
+      "remove_link": "Link entfernen",
+      "edit_link": "Link bearbeiten",
+      "copy_link": "Link kopieren",
+      "image_size": "Bildgröße",
+      "turn_into": "Umwandeln in (aktuell: {block})",
+      "bold": "Fett",
+      "italic": "Kursiv",
+      "underline": "Unterstrichen",
+      "strike": "Durchgestrichen",
+      "code": "Inline-Code",
+      "highlight": "Hervorheben",
+      "link": "Link",
+      "clear": "Formatierung entfernen"
+    },
+    "ai_slash_hint": "Leertaste für KI, ‘/’ für Befehle"
   },
   "website_modal_media_view": {
     "backdrop_alt": "Hintergrundbild für {title}",
@@ -2470,5 +2597,216 @@
     "other": "Sonst noch etwas? (optional)",
     "skip_question": "Frage überspringen",
     "thanks": "Danke, das hilft uns sehr!"
+  },
+  "note_links": {
+    "not_found": "Notiz nicht gefunden",
+    "untitled": "Ohne Titel",
+    "show_as": "Anzeigen als",
+    "insert_as": "Einfügen als",
+    "open": "Notiz öffnen",
+    "history": "Verknüpfte Notizen",
+    "back": "Zurück",
+    "back_to": "Zurück zu {title}",
+    "forward": "Vorwärts",
+    "styles": {
+      "link": "Link",
+      "mention": "Erwähnung",
+      "card": "Karte",
+      "preview": "Vorschau"
+    },
+    "picker": {
+      "label": "Notiz verknüpfen",
+      "recent": "Letzte Notizen",
+      "results": "Notizen und Lesezeichen",
+      "empty": "Nichts gefunden",
+      "create": "Notiz „{title}“ erstellen"
+    }
+  },
+  "usage_cards": {
+    "ai_requests": "KI-Anfragen",
+    "ai_none_left": "Diesen Monat keine mehr",
+    "ai_resets": "Du hast die KI-Anfragen dieses Monats aufgebraucht. Sie werden am 1. zurückgesetzt."
+  },
+  "digest": {
+    "title": "Digest",
+    "nav": "Digest",
+    "past": "Frühere Digests",
+    "empty_title": "Noch keine Digests",
+    "empty_text": "Aktiviere in den Einstellungen einen Digest und der erste wartet auf dich. Oder schreibe gleich jetzt einen aus den Feeds, denen du folgst.",
+    "generate_now": "Jetzt einen schreiben",
+    "nothing_new": "Seit deinem letzten Digest gibt es keine neuen Artikel.",
+    "cooldown": "Gerade wurde ein Digest erstellt. Versuche es in ein paar Minuten noch einmal.",
+    "generate_failed": "Der Digest konnte gerade nicht geschrieben werden.",
+    "load_failed": "Deine Digests konnten nicht geladen werden.",
+    "load_more": "Ältere Digests anzeigen",
+    "back": "Digests",
+    "back_to_app": "Zurück zu WebBites",
+    "design": "Design",
+    "styles": {
+      "classic": "Klassisch",
+      "magazine": "Magazin",
+      "stories": "Stories",
+      "bento": "Bento"
+    },
+    "articles": "{count} Artikel | {count} Artikel",
+    "feeds": "{count} Feed | {count} Feeds",
+    "minutes": "{count} Min. Schlagzeilen",
+    "articles_label": "Artikel",
+    "minutes_label": "Minuten Schlagzeilen",
+    "ai_server": "Geschrieben von der WebBites-KI",
+    "ai_device": "Auf deinem Gerät geschrieben",
+    "ai_fallback": "Ohne KI zusammengestellt",
+    "badge_device": "Auf dem Gerät",
+    "issue": "In dieser Ausgabe",
+    "open_article": "Artikel öffnen",
+    "end_title": "Das war dein Digest",
+    "end_text": "Du bist auf dem neuesten Stand. Der nächste ist bereit, wenn du es bist.",
+    "replay": "Wiederholen",
+    "previous": "Zurück",
+    "next": "Weiter",
+    "close": "Schließen",
+    "not_found": "Diesen Digest gibt es nicht mehr.",
+    "email_me": "Diesen Digest per E-Mail senden",
+    "emailed": "An deine E-Mail-Adresse gesendet.",
+    "email_failed": "Die E-Mail konnte nicht gesendet werden.",
+    "delete": "Diesen Digest löschen",
+    "delete_failed": "Der Digest konnte nicht gelöscht werden.",
+    "settings": {
+      "title": "Digest",
+      "description": "Ein persönlicher Digest der Nachrichten und Feeds, denen du folgst, für dich geschrieben und aufbewahrt, damit du ihn jederzeit lesen kannst.",
+      "enabled": "Digest an mich senden",
+      "enabled_hint": "Ausgewählt aus den neuen Artikeln in deinen Feeds.",
+      "frequency": "Wie oft",
+      "morning": "Jeden Morgen",
+      "daily": "Jeden Tag",
+      "weekly": "Jede Woche",
+      "weekday": "Tag",
+      "time": "Uhrzeit",
+      "next": "Nächster Digest: {time}",
+      "last": "Letzter Digest: {time}",
+      "never": "Noch kein Digest geschrieben",
+      "notify": "Benachrichtigen",
+      "notify_hint": "Auf iPhone, iPad und Mac eine Benachrichtigung, sobald er fertig ist, auch wenn die App geschlossen ist.",
+      "email": "Per E-Mail senden",
+      "email_hint": "Wird an die E-Mail-Adresse deines Kontos gesendet.",
+      "style": "Standarddesign",
+      "ai_note": "Geschrieben von der WebBites-KI. In den Apps für iPhone, iPad und Mac kannst du stattdessen Apple Intelligence auf deinem Gerät wählen.",
+      "ai_device_active": "Deine Apps schreiben den Digest auf dem Gerät. Wechsle zurück, damit er in der Cloud für dich geschrieben wird.",
+      "ai_use_cloud": "Cloud-KI verwenden",
+      "ai_free_note": "Mit deinem Tarif entsteht der Digest ohne KI: die neuen Artikel, nach Feed gruppiert. Mit einem Upgrade schreibt die WebBites-KI eine Schlagzeile und eine Zeile zu jedem Beitrag.",
+      "feed_title": "Dein Digest-Feed",
+      "feed_hint": "Jeder Digest wird außerdem in einem privaten Feed aufbewahrt, den du in jedem Feedreader hinzufügen kannst. Behalte die Adresse für dich.",
+      "copy": "Adresse kopieren",
+      "rotate": "Neue Adresse erstellen",
+      "rotated": "Erledigt. Die alte Adresse funktioniert nicht mehr.",
+      "stats_title": "Deine Lesezeichen, zusammengefasst",
+      "stats_hint": "Eine kurze E-Mail darüber, was du gespeichert hast: Arten, Tags, eine Heatmap und welcher Sammlertyp du bist.",
+      "stats_weekly": "Jede Woche",
+      "stats_monthly": "Jeden Monat",
+      "stats_off": "Aus",
+      "stats_open": "Meine Statistiken ansehen",
+      "stats_send": "Jetzt eine senden",
+      "stats_sent": "Gesendet. Schau in dein Postfach.",
+      "stats_failed": "Die E-Mail konnte nicht gesendet werden.",
+      "view_all": "Alle Digests ansehen",
+      "save_failed": "Deine Digest-Einstellungen konnten nicht gespeichert werden.",
+      "load_failed": "Deine Digest-Einstellungen konnten nicht geladen werden."
+    }
+  },
+  "insights": {
+    "nav": "Statistiken",
+    "title": "Deine Lesezeichen-Statistiken",
+    "period": "Zeitraum",
+    "period_weekly": "Woche",
+    "period_monthly": "Monat",
+    "period_year": "Jahr",
+    "load_failed": "Deine Statistiken konnten nicht geladen werden.",
+    "bookmarks": "Lesezeichen gespeichert | Lesezeichen gespeichert",
+    "vs_before": "gegenüber dem Zeitraum davor",
+    "in_library": "{count} in deiner Bibliothek",
+    "play_wrapped": "Meinen Rückblick ansehen",
+    "you_are": "Du bist",
+    "types_title": "Was du speicherst",
+    "nothing": "Noch nichts.",
+    "heatmap": "Letzte 26 Wochen",
+    "less": "Weniger",
+    "more": "Mehr",
+    "streak_line": "Serie von {current} Tagen · längste {longest}",
+    "rhythm": "Dein Rhythmus",
+    "rhythm_tip": "Du speicherst am meisten {day}, gegen {hour}. Ein guter Moment, um dein Lesen einzuplanen.",
+    "tags_title": "Top-Tags",
+    "top_sites": "Top-Seiten",
+    "highlights": "Einen zweiten Blick wert",
+    "wrapped": "Rückblick",
+    "wrapped_title_weekly": "Deine Woche in Lesezeichen",
+    "wrapped_title_monthly": "Dein Monat in Lesezeichen",
+    "wrapped_title_year": "Dein Jahr in Lesezeichen",
+    "wrapped_intro": "Tippe, um zu sehen, was du behalten hast.",
+    "you_saved": "Du hast gespeichert",
+    "mostly": "Vor allem",
+    "your_tags": "Deine Tags",
+    "you_save_most": "Du speicherst am meisten",
+    "around": "gegen {hour}",
+    "your_streak": "Deine Serie",
+    "longest_streak": "Tag in Folge | Tage in Folge",
+    "see_dashboard": "Zum Dashboard",
+    "types": {
+      "website": "Webseiten",
+      "article": "Artikel",
+      "video": "Videos",
+      "image": "Bilder",
+      "pdf": "PDFs",
+      "text": "Notizen",
+      "recipe": "Rezepte",
+      "movie": "Filme",
+      "game": "Spiele",
+      "audio": "Audio"
+    },
+    "persona": {
+      "night_owl": {
+        "title": "Die Nachteule",
+        "blurb": "Die meisten deiner Lesezeichen entstehen nach Einbruch der Dunkelheit. Die besten Kaninchenbauten beginnen um 23 Uhr."
+      },
+      "early_bird": {
+        "title": "Der Frühaufsteher",
+        "blurb": "Du sammelst mit dem ersten Kaffee, bevor der Tag richtig losgeht."
+      },
+      "video_binger": {
+        "title": "Der Video-Marathoni",
+        "blurb": "Das meiste, was du behältst, kann man anschauen. Dein Später-ansehen-Stapel hat einen eigenen Stapel."
+      },
+      "visual_collector": {
+        "title": "Der Bildersammler",
+        "blurb": "Du speicherst mit den Augen: Bilder, Referenzen, Dinge, die etwas hermachen."
+      },
+      "note_taker": {
+        "title": "Der Notizenschreiber",
+        "blurb": "Du speicherst nicht nur, du schreibst auch auf. Ein großer Teil deiner Bibliothek besteht aus deinen eigenen Worten."
+      },
+      "researcher": {
+        "title": "Der Rechercheur",
+        "blurb": "Paper, Longreads und Nachschlagewerke. Du speicherst, um zu verstehen, nicht nur, um dich zu erinnern."
+      },
+      "librarian": {
+        "title": "Der Bibliothekar",
+        "blurb": "Fast alles, was du speicherst, hat Tags. Dein zukünftiges Ich findet alles wieder."
+      },
+      "weekend_saver": {
+        "title": "Der Wochenend-Sammler",
+        "blurb": "Du stöberst in deiner Freizeit. Samstags und sonntags wächst deine Bibliothek."
+      },
+      "streaker": {
+        "title": "Der Dranbleiber",
+        "blurb": "Eine Woche oder mehr ohne einen Tag auszulassen. Beständigkeit ist alles."
+      },
+      "explorer": {
+        "title": "Der Entdecker",
+        "blurb": "Von allem etwas und an allem interessiert. Du speicherst, was dir ins Auge fällt, und machst weiter."
+      },
+      "newcomer": {
+        "title": "Der Neuling",
+        "blurb": "Du fängst gerade an. Speichere noch ein paar Dinge und dein Muster erscheint hier."
+      }
+    }
   }
 }

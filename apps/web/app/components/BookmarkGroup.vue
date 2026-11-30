@@ -270,8 +270,12 @@
 <script setup>
 import { storeToRefs } from 'pinia'
 import { useStore } from '~/stores/myStore'
-import _ from 'lodash';
+// Per-method imports: `import _ from 'lodash'` put all of lodash (~70 KB) in
+// front of the library's first paint for two helpers.
+import lodashThrottle from 'lodash/throttle';
+import lodashDebounce from 'lodash/debounce';
 import Parse from 'parse';
+import { DynamicScroller, DynamicScrollerItem } from 'vue-virtual-scroller'
 import 'vue-virtual-scroller/dist/vue-virtual-scroller.css'
 import { vTilt } from '~/utils/vanillaTilt'
 
@@ -414,7 +418,7 @@ onMounted(async () => {
         updateStyles();
 
         // Create throttled scroll handler with performance tracking
-        memoizedHandleScroll = _.throttle(() => {
+        memoizedHandleScroll = lodashThrottle(() => {
                 hasUserScrolled.value = true;
                 handleScroll();
             }, 500);
@@ -445,7 +449,7 @@ onBeforeUnmount(async () => {
 
 // Create debounced resize handler with performance tracking
 const handleResize = (() => {
-    const debouncedResize = _.debounce(() => {
+    const debouncedResize = lodashDebounce(() => {
         updateColumnCount(false);
     }, 150);
 

@@ -1,5 +1,7 @@
-import { getCookie } from 'h3'
+import { getCookie } from 'nitro/h3'
 import { validateApiKey, listUserApiKeys, hashApiKey, revokeApiKey } from '../../../utils/api-keys'
+import { defineRouteMeta } from 'nitro'
+import { defineHandler, deleteCookie } from 'nitro/h3'
 defineRouteMeta({
   openAPI: {
     tags: ['Authentication'],
@@ -38,7 +40,7 @@ defineRouteMeta({
  *
  * To fully revoke an API key, use DELETE /v1/keys/revoke
  */
-export default defineEventHandler(async (event) => {
+export default defineHandler(async (event) => {
   // Revoke the key the cookie holds when it is one minted at sign-in: deleting
   // the cookie alone left a working key behind on the server for good.
   const cookieKey = getCookie(event, 'wb_api_key')

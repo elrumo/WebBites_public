@@ -1,7 +1,8 @@
 import { captureException } from '#root/server/utils/sentry.js';
-import { defineEventHandler, readBody, createError } from 'h3';
+import { defineHandler, readBody, HTTPError } from 'nitro/h3';
 import Parse from 'parse/node.js';
 import { fetchUrl, saveBookmarkToUser } from '#root/server/utils/serverUtils.js';
+import { defineRouteMeta } from 'nitro'
 
 const Websites = Parse.Object.extend("websites");
 
@@ -75,13 +76,13 @@ defineRouteMeta({
     }
 });
 
-export default defineEventHandler(async (event) => {
+export default defineHandler(async (event) => {
     try {
         const rawBody = await readBody(event);
         const body = typeof rawBody === 'string' ? JSON.parse(rawBody) : rawBody;
 
-        if (!body.userId) throw createError({ statusCode: 400, statusMessage: 'No user ID provided' });
-        if (!body.mediaBookmark) throw createError({ statusCode: 400, statusMessage: 'No media bookmark provided' });
+        if (!body.userId) throw new HTTPError({ statusCode: 400, statusMessage: 'No user ID provided' });
+        if (!body.mediaBookmark) throw new HTTPError({ statusCode: 400, statusMessage: 'No media bookmark provided' });
 
         const movieService = new SaveMovie();
         const result = await movieService.saveMovieAsBookmark(
@@ -96,13 +97,13 @@ export default defineEventHandler(async (event) => {
         // saveBookmarkToUser; the previous extra call here had its arguments
         // swapped and crashed when the save failed.
         if (result.status === 'error') {
-            throw createError({ statusCode: 500, statusMessage: 'Error saving movie bookmark' });
+            throw new HTTPError({ statusCode: 500, statusMessage: 'Error saving movie bookmark' });
         }
 
         return result;
     } catch (error) {
         console.error('[saveMovie] Error saving movie bookmark:', error);
-        throw createError({ statusCode: 500, statusMessage: 'Error saving movie bookmark' });
+        throw new HTTPError({ statusCode: 500, statusMessage: 'Error saving movie bookmark' });
     }
 });
 

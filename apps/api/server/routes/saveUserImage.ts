@@ -1,4 +1,4 @@
-import { defineEventHandler, getHeader, readBody, readMultipartFormData } from 'h3';
+import { defineHandler, getHeader, readBody, readMultipartFormData } from 'nitro/h3';
 import Parse from 'parse/node.js'
 import { compressBase64Image, createFileName, extractColorsFromImgBuffer, saveSiteColors, sendToQstash, getPartitionedQueue } from '#root/server/utils/serverUtils.js';
 import { MAX_IMAGES, unionTags, type BookmarkImage } from '#root/server/utils/bookmarkImages';
@@ -55,7 +55,7 @@ function sanitizeFileName(fileName?: string): string {
     return /^[a-zA-Z]/.test(cleaned) ? cleaned : 'img_' + cleaned;
 }
 
-export default defineEventHandler(async (event) => {
+export default defineHandler(async (event) => {
     try {
         const contentType = (getHeader(event, 'content-type') || '').toLowerCase();
 

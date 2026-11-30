@@ -1,8 +1,9 @@
-import { defineEventHandler } from 'h3'
+import { defineHandler } from 'nitro/h3'
 import { resolveResource, verifyPkceS256 } from '#root/server/utils/oauthRules'
 import { createGrant, issueTokens, refreshTokens, takeCode } from '#root/server/utils/oauthStore'
 import { authenticateClient, oauthError, oauthJson, readOAuthBody } from '#root/server/utils/oauthHttp'
 import { mcpResource } from '#root/server/utils/mcpConfig'
+import { defineRouteMeta } from 'nitro'
 
 /**
  * POST /oauth/token — trades an authorization code (with its PKCE verifier)
@@ -18,7 +19,7 @@ defineRouteMeta({
   },
 })
 
-export default defineEventHandler(async (event) => {
+export default defineHandler(async (event) => {
   try {
     const body = await readOAuthBody(event)
     const auth = await authenticateClient(event, body)

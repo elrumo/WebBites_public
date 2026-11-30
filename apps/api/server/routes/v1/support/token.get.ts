@@ -8,9 +8,10 @@
  */
 
 import { createHmac } from 'node:crypto'
-import { defineEventHandler, createError } from 'h3'
+import { defineHandler, HTTPError } from 'nitro/h3'
 import Parse from 'parse/node.js'
 import { requireUserId } from '#root/server/utils/requireUser'
+import { defineRouteMeta } from 'nitro'
 
 defineRouteMeta({
   openAPI: {
@@ -25,11 +26,11 @@ function b64(value: unknown): string {
   return Buffer.from(JSON.stringify(value)).toString('base64url')
 }
 
-export default defineEventHandler(async (event) => {
+export default defineHandler(async (event) => {
   const userId = await requireUserId(event)
   const publicKey = process.env.HELPBITES_PUBLIC_KEY
   const secret = process.env.HELPBITES_PRIVATE_KEY
-  if (!publicKey || !secret) throw createError({ statusCode: 503, statusMessage: 'Help chat is not configured' })
+  if (!publicKey || !secret) throw new HTTPError({ statusCode: 503, statusMessage: 'Help chat is not configured' })
 
   if (!Parse.applicationId) {
     Parse.initialize(process.env.VITE_PARSE_ID as string, process.env.VITE_PARSE_JS_KEY as string, process.env.VITE_PARSE_MASTER_KEY as string)

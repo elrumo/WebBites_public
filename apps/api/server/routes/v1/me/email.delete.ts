@@ -5,9 +5,10 @@
  * so there is nothing else to undo.
  */
 
-import { defineEventHandler } from 'h3';
+import { defineHandler } from 'nitro/h3';
 import { requireUserId } from '#root/server/utils/requireUser';
 import { cancelEmailChange } from '#root/server/utils/emailChange';
+import { defineRouteMeta } from 'nitro'
 
 defineRouteMeta({
     openAPI: {
@@ -20,7 +21,7 @@ defineRouteMeta({
     },
 });
 
-export default defineEventHandler(async (event) => {
+export default defineHandler(async (event) => {
     const userId = await requireUserId(event);
     return { success: true, ...(await cancelEmailChange(userId)) };
 });

@@ -1,4 +1,4 @@
-import { createError } from 'h3'
+import { HTTPError } from 'nitro/h3'
 import { getRedisClient, ensureRedisConnected } from './redis'
 
 /**
@@ -38,15 +38,15 @@ export const CONNECTORS: Connector[] = [
 
 export function connector(id: string): Connector {
   const found = CONNECTORS.find((c) => c.id === id)
-  if (!found) throw createError({ statusCode: 404, statusMessage: `Unknown service "${id}"` })
-  if (found.auth === 'unavailable') throw createError({ statusCode: 410, statusMessage: found.note })
+  if (!found) throw new HTTPError({ statusCode: 404, statusMessage: `Unknown service "${id}"` })
+  if (found.auth === 'unavailable') throw new HTTPError({ statusCode: 410, statusMessage: found.note })
   const configured = found.id !== 'raindrop' || (process.env.RAINDROP_CLIENT_ID && process.env.RAINDROP_CLIENT_SECRET)
-  if (!configured) throw createError({ statusCode: 503, statusMessage: `${found.name} is not configured on this server` })
+  if (!configured) throw new HTTPError({ statusCode: 503, statusMessage: `${found.name} is not configured on this server` })
   return found
 }
 
 function bad(service: string, status: number): never {
-  throw createError({
+  throw new HTTPError({
     statusCode: status === 401 || status === 403 ? 401 : 502,
     statusMessage: status === 401 || status === 403 ? `${service} rejected that token` : `${service} answered ${status}`,
   })

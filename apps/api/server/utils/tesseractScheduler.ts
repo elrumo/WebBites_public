@@ -2,6 +2,7 @@ import Tesseract from 'tesseract.js';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { toInternalUrl } from './internalUrl';
+import { log } from './bookmarkLogger'
 
 // Language data: the .traineddata files shipped in the image (the working directory), or whatever
 // OCR_LANG_PATH points at. Only if neither has them does it fall back to a public mirror, which

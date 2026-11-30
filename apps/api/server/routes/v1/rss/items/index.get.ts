@@ -1,4 +1,4 @@
-import { defineEventHandler, getQuery } from 'h3';
+import { defineHandler, getQuery } from 'nitro/h3';
 import {
     initParseForRss,
     requireRssUserId,
@@ -7,6 +7,7 @@ import {
     listReadLater,
     MAX_ITEMS_PER_PAGE,
 } from '#root/server/utils/rssUtils';
+import { defineRouteMeta } from 'nitro'
 
 defineRouteMeta({
     openAPI: {
@@ -76,7 +77,7 @@ defineRouteMeta({
     },
 });
 
-export default defineEventHandler(async (event) => {
+export default defineHandler(async (event) => {
     initParseForRss();
     const userId = await requireRssUserId(event);
 

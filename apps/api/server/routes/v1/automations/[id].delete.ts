@@ -1,6 +1,7 @@
-import { defineEventHandler, getRouterParam } from 'h3';
+import { defineHandler, getRouterParam } from 'nitro/h3';
 import { initParseForBoards, requireAuth } from '#root/server/utils/boardUtils';
 import { getAutomation, deleteAutomation } from '#root/server/utils/automations';
+import { defineRouteMeta } from 'nitro'
 
 defineRouteMeta({
   openAPI: {
@@ -12,10 +13,10 @@ defineRouteMeta({
   },
 });
 
-export default defineEventHandler(async (event) => {
+export default defineHandler(async (event) => {
   initParseForBoards();
   const auth = await requireAuth(event);
   await deleteAutomation(await getAutomation(auth.userId, getRouterParam(event, 'id')!));
-  event.node.res.statusCode = 204;
+  event.res.status = 204;
   return null;
 });

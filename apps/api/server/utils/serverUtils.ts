@@ -23,6 +23,8 @@ import { assertPublicUrl, safeFetch, readCappedBody } from './safeUrl';
 import { fetchImageBytes } from './clientMetadata';
 import { siterelicKey } from './renderService';
 import { selfUrl } from './site';
+import { log } from './bookmarkLogger'
+import { HTTPError } from 'nitro/h3'
 
 Parse.initialize(process.env.VITE_PARSE_ID, process.env.VITE_PARSE_JS_KEY, process.env.VITE_PARSE_MASTER_KEY);
 Parse.serverURL = process.env.VITE_PARSE_URL;
@@ -829,17 +831,17 @@ export async function callBackendEndpoint (
 
             // On final failure, throw appropriate error
             if (is524Error) {
-                throw createError({
+                throw new HTTPError({
                     statusCode: 524,
                     message: `Backend endpoint ${endpoint} timed out after ${retries + 1} attempts. The server took too long to respond.`
                 });
             } else if (isTimeoutError) {
-                throw createError({
+                throw new HTTPError({
                     statusCode: 408,
                     message: `Request to ${endpoint} timed out after ${timeout}ms`
                 });
             } else if (is429Error) {
-                throw createError({
+                throw new HTTPError({
                     statusCode: 429,
                     message: `Rate limit exceeded when calling ${endpoint}. Please try again later.`,
                     data: {
@@ -848,7 +850,7 @@ export async function callBackendEndpoint (
                     }
                 });
             } else {
-                throw createError({
+                throw new HTTPError({
                     statusCode: error.statusCode || 500,
                     message: `Error calling backend endpoint: ${endpoint}. Error: ${error.message}`
                 });
@@ -1737,7 +1739,7 @@ export async function saveBookmarkToUser(user: Parse.User, savedSite: Parse.Obje
         await user.save(null, { useMasterKey: true });
     } catch (error) {
         console.error('[saveBookmarkToUser] Error saving bookmark to user:', error);
-        throw createError({ statusCode: 500, statusMessage: 'Error saving bookmark to user' });
+        throw new HTTPError({ statusCode: 500, statusMessage: 'Error saving bookmark to user' });
     }
 }
 
@@ -1777,7 +1779,7 @@ export async function getExistingUrls(user: Parse.User): Promise<string[]> {
         return urlsArray;
     } catch (error) {
         console.error('[getExistingUrls] Error fetching existing URLs:', error);
-        throw createError({ statusCode: 500, statusMessage: '[getExistingUrls] Error fetching existing URLs' });
+        throw new HTTPError({ statusCode: 500, statusMessage: '[getExistingUrls] Error fetching existing URLs' });
     }
 }
 

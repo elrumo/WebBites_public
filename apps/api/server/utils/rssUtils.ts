@@ -25,12 +25,12 @@
 
 import Parse from 'parse/node.js';
 import crypto from 'crypto';
-import { createError, type H3Event } from 'h3';
+import { HTTPError, type H3Event } from 'nitro/h3';
 import { validateApiKeyFromEvent } from './api-keys';
 import { makeOwnerAcl } from './boardUtils';
 import { getRedisClient, ensureRedisConnected } from './redis';
 import { normalizeFeedUrl, RSS_CONTENT_TEXT_LIMIT, type ParsedFeed, type ParsedFeedItem } from './rssParser';
-import { getUserWithPlan, hasPlanFeature } from './plans';
+import { getUserWithPlan, hasPlanFeature, userHasPlanFeature } from './plans';
 import type {
     RssFeedResponse,
     RssSubscriptionResponse,
@@ -97,7 +97,7 @@ export function initParseForRss() {
 export async function requireRssUserId(event: H3Event): Promise<string> {
     const userId = await validateApiKeyFromEvent(event);
     if (!userId) {
-        throw createError({ statusCode: 401, statusMessage: 'Unauthorized' });
+        throw new HTTPError({ statusCode: 401, statusMessage: 'Unauthorized' });
     }
     return userId;
 }
@@ -143,6 +143,13 @@ export function buildMarkKey(userId: string, itemId: string): string {
 // ─── Plan gate ───────────────────────────────────────────────────────────────
 
 /**
+ * On-demand AI summaries (the server model) are a paid feature (`aiSummaries`).
+ * Memoised per user for 30 s (see `userHasPlanFeature`), so the summary
+ * endpoint can ask before it touches any other row.
+ */
+export const isAiSummaryAllowed = (userId: string): Promise<boolean> => userHasPlanFeature(userId, 'aiSummaries');
+
+/**
  * Per-feed full-text extraction is a paid feature.
  *
  * The entitlement itself lives in `utils/plans.ts`. This used to read a
@@ -163,7 +170,7 @@ export async function isAutoExtractAllowed(userId: string): Promise<boolean> {
  * it a level down where neither looks. Routes pair this with
  * `setResponseStatus(event, 403)`.
  */
-export function usageErrorBody(message: string, quotaKind: 'audio' | 'rssAutoExtract' | 'backups') {
+export function usageErrorBody(message: string, quotaKind: 'audio' | 'rssAutoExtract' | 'backups' | 'aiSummaries') {
     // `quotaKind` is additive: `streamAudio` omits it and clients fall back to
     // the audio quota, which is what it has always meant. It exists so the RSS
     // extraction gate can say what the user actually ran into rather than
@@ -327,7 +334,7 @@ export async function getSubscriptionOrThrow(userId: string, subscriptionId: str
     try {
         return await query.get(subscriptionId, { useMasterKey: true });
     } catch {
-        throw createError({ statusCode: 404, statusMessage: 'Subscription not found' });
+        throw new HTTPError({ statusCode: 404, statusMessage: 'Subscription not found' });
     }
 }
 
@@ -787,7 +794,7 @@ export async function getItemOrThrow(itemId: string): Promise<Parse.Object> {
     try {
         return await query.get(itemId, { useMasterKey: true });
     } catch {
-        throw createError({ statusCode: 404, statusMessage: 'Article not found' });
+        throw new HTTPError({ statusCode: 404, statusMessage: 'Article not found' });
     }
 }
 
@@ -800,7 +807,7 @@ export async function getItemOrThrow(itemId: string): Promise<Parse.Object> {
  */
 export async function getSubscriptionForItem(userId: string, item: Parse.Object): Promise<Parse.Object> {
     const feed = item.get('feed');
-    if (!feed?.id) throw createError({ statusCode: 404, statusMessage: 'Article not found' });
+    if (!feed?.id) throw new HTTPError({ statusCode: 404, statusMessage: 'Article not found' });
 
     const query = new Parse.Query(Subscriptions);
     query.equalTo('subscriptionKey', buildSubscriptionKey(userId, feed.id));
@@ -809,7 +816,7 @@ export async function getSubscriptionForItem(userId: string, item: Parse.Object)
     const subscription = await query.first({ useMasterKey: true });
 
     if (!subscription) {
-        throw createError({ statusCode: 403, statusMessage: 'Not subscribed to this feed' });
+        throw new HTTPError({ statusCode: 403, statusMessage: 'Not subscribed to this feed' });
     }
     return subscription;
 }

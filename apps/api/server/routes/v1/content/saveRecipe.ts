@@ -1,8 +1,9 @@
 import { captureException } from '#root/server/utils/sentry.js'
-import { defineEventHandler, readBody, createError } from 'h3'
+import { defineHandler, readBody, HTTPError } from 'nitro/h3'
 import { validateInternalApiKey } from '#root/server/utils/api-keys'
 import { requireUserId } from '#root/server/utils/requireUser'
 import { saveRecipeBookmark } from '#root/server/utils/recipeBookmark'
+import { defineRouteMeta } from 'nitro'
 
 defineRouteMeta({
   openAPI: {
@@ -48,14 +49,14 @@ defineRouteMeta({
   },
 })
 
-export default defineEventHandler(async (event) => {
+export default defineHandler(async (event) => {
   try {
     const rawBody = await readBody(event)
     const body = (typeof rawBody === 'string' ? JSON.parse(rawBody) : rawBody) || {}
 
     // Users save as themselves; only the pipeline may name another user.
     const userId: string = validateInternalApiKey(event) && body.userId ? String(body.userId) : await requireUserId(event)
-    if (!body.recipe || typeof body.recipe !== 'object') throw createError({ statusCode: 400, statusMessage: 'No recipe provided' })
+    if (!body.recipe || typeof body.recipe !== 'object') throw new HTTPError({ statusCode: 400, statusMessage: 'No recipe provided' })
 
     const row = await saveRecipeBookmark({
       userId,
@@ -70,6 +71,6 @@ export default defineEventHandler(async (event) => {
     if (error?.statusCode) throw error
     console.log('error saving recipe: ', error)
     captureException(error)
-    throw createError({ statusCode: 500, statusMessage: 'Error saving recipe' })
+    throw new HTTPError({ statusCode: 500, statusMessage: 'Error saving recipe' })
   }
 })

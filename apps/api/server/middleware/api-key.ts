@@ -1,4 +1,4 @@
-import { defineEventHandler, getHeader, createError, getCookie, getRequestURL, getRequestIP, setResponseStatus } from 'h3'
+import { defineHandler, getHeader, HTTPError, getCookie, getRequestURL, getRequestIP, setResponseStatus } from 'nitro/h3'
 import { validateParseToken } from '../utils/raycast-auth.js'
 import { validateApiKey, validateInternalApiKey } from '../utils/api-keys'
 import { routeAccess, normalisePath } from '../utils/apiRouteAccess'
@@ -17,12 +17,12 @@ import { routeAccess, normalisePath } from '../utils/apiRouteAccess'
  *   (Bearer wb_live_...) or the wb_api_key cookie.
  */
 
-export default defineEventHandler(async (event) => {
+export default defineHandler(async (event) => {
   let path: string
   try {
     path = normalisePath(getRequestURL(event).pathname)
   } catch {
-    throw createError({ statusCode: 400, message: 'Malformed path' })
+    throw new HTTPError({ statusCode: 400, message: 'Malformed path' })
   }
 
   const access = routeAccess(path)
@@ -35,7 +35,7 @@ export default defineEventHandler(async (event) => {
   // suffix-less route that does not read a body) ran with no credential at
   // all. The `cors` route rule only adds headers, it never ends the request.
   // Answer here instead; those headers are already on the response.
-  if (event.method === 'OPTIONS') {
+  if (event.req.method === 'OPTIONS') {
     setResponseStatus(event, 204)
     return ''
   }
@@ -46,7 +46,7 @@ export default defineEventHandler(async (event) => {
   }
 
   if (access === 'internal') {
-    throw createError({ statusCode: 401, message: 'Internal route: missing or invalid internal API key' })
+    throw new HTTPError({ statusCode: 401, message: 'Internal route: missing or invalid internal API key' })
   }
 
   const authHeader = getHeader(event, 'authorization')
@@ -61,19 +61,19 @@ export default defineEventHandler(async (event) => {
   }
 
   const apiKey = authHeader?.startsWith('Bearer ') ? authHeader.substring(7) : getCookie(event, 'wb_api_key')
-  if (!apiKey) throw createError({ statusCode: 401, message: 'Missing API key.' })
+  if (!apiKey) throw new HTTPError({ statusCode: 401, message: 'Missing API key.' })
 
   let userId: string | null
   try {
     userId = await validateApiKey(apiKey)
   } catch (error: any) {
     console.error(`[AUTH:MIDDLEWARE] API key validation error: ${error.message} (IP: ${getRequestIP(event)}, Path: ${path})`)
-    throw createError({ statusCode: 500, message: 'Failed to validate API key' })
+    throw new HTTPError({ statusCode: 500, message: 'Failed to validate API key' })
   }
 
   if (!userId) {
     console.error(`[AUTH:MIDDLEWARE] Invalid API key attempt from ${getRequestIP(event)}`)
-    throw createError({ statusCode: 401, message: 'Invalid API key' })
+    throw new HTTPError({ statusCode: 401, message: 'Invalid API key' })
   }
 
   event.context.apiKey = { key: apiKey, userId }

@@ -1,6 +1,7 @@
-import { defineEventHandler, getRouterParam, createError } from 'h3'
+import { defineHandler, getRouterParam, HTTPError } from 'nitro/h3'
 import Parse from 'parse/node.js'
 import { requireApiCaller, serializeBookmark } from '#root/server/utils/publicApi'
+import { defineRouteMeta } from 'nitro'
 
 defineRouteMeta({
   openAPI: {
@@ -11,7 +12,7 @@ defineRouteMeta({
   },
 })
 
-export default defineEventHandler(async (event) => {
+export default defineHandler(async (event) => {
   const caller = await requireApiCaller(event)
   const query = new Parse.Query('websites')
   query.equalTo('user', caller.user)
@@ -20,7 +21,7 @@ export default defineEventHandler(async (event) => {
   // or fetching one by id would be the way around the list filter.
   query.notContainedIn('hiddenFrom', ['library', 'everywhere'])
   const row = await query.get(String(getRouterParam(event, 'id')), { useMasterKey: true }).catch(() => null)
-  if (!row) throw createError({ statusCode: 404, statusMessage: 'Bookmark not found' })
+  if (!row) throw new HTTPError({ statusCode: 404, statusMessage: 'Bookmark not found' })
   // What the reader shows beside the screenshot: the extracted article, as the
   // markup file when there is one and the flat text otherwise.
   return {

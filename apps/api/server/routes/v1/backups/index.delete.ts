@@ -1,6 +1,7 @@
-import { defineEventHandler } from 'h3';
+import { defineHandler } from 'nitro/h3';
 import { initParseForBoards, requireAuth } from '#root/server/utils/boardUtils';
 import { getBackupConfig } from '#root/server/utils/backups';
+import { defineRouteMeta } from 'nitro'
 
 defineRouteMeta({
   openAPI: {
@@ -11,7 +12,7 @@ defineRouteMeta({
   },
 });
 
-export default defineEventHandler(async (event) => {
+export default defineHandler(async (event) => {
   initParseForBoards();
   const auth = await requireAuth(event);
   const row = await getBackupConfig(auth.userId);

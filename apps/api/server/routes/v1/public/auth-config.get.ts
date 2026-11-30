@@ -1,5 +1,6 @@
-import { defineEventHandler } from 'h3'
+import { defineHandler } from 'nitro/h3'
 import { appleSignInEnabled, appleWebClientId } from '../../../utils/apple-auth'
+import { defineRouteMeta } from 'nitro'
 
 defineRouteMeta({
   openAPI: {
@@ -10,8 +11,8 @@ defineRouteMeta({
   },
 })
 
-export default defineEventHandler((event) => {
+export default defineHandler((event) => {
   // Read on every call: the admin page can change it while the server runs.
-  event.node.res.setHeader('Cache-Control', 'no-store')
+  event.res.headers.set('Cache-Control', 'no-store')
   return { apple: { enabled: appleSignInEnabled(), clientId: appleWebClientId() } }
 })

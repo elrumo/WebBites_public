@@ -1,7 +1,9 @@
 import { drain, inflightCounts, requestFinished, requestStarted } from '../utils/inflight'
+import { definePlugin } from 'nitro'
 
 /**
- * Graceful shutdown for the Bun preset, which has none: on SIGTERM the process
+ * Graceful shutdown for the Bun preset (srvx's own is turned off in
+ * server/server.ts, since it stops the server before anything drains): on SIGTERM the process
  * just died, mid-request and mid-job, and Nitro's `close` hook (which stops the
  * Redis job workers) never ran.
  *
@@ -13,7 +15,7 @@ import { drain, inflightCounts, requestFinished, requestStarted } from '../utils
  */
 const GRACE_MS = Number(process.env.SHUTDOWN_GRACE_MS) || 8000
 
-export default defineNitroPlugin((nitroApp) => {
+export default definePlugin((nitroApp) => {
   nitroApp.hooks.hook('request', (event) => {
     requestStarted()
     event.context.inflightCounted = true
@@ -23,8 +25,10 @@ export default defineNitroPlugin((nitroApp) => {
     event.context.inflightCounted = false
     requestFinished()
   }
-  nitroApp.hooks.hook('afterResponse', finished)
-  nitroApp.hooks.hook('error', (_error, { event }) => finished(event))
+  // Nitro 3 calls `response` for every request, errors included; `error` is
+  // kept for an error thrown while building that response.
+  nitroApp.hooks.hook('response', (_res, event) => finished(event))
+  nitroApp.hooks.hook('error', (_error, context) => finished(context?.event))
 
   let stopping = false
   const stop = async (signal: string) => {

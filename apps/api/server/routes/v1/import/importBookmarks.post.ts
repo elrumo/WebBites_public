@@ -6,11 +6,13 @@
  * free tier, subscription, and paid import access.
  */
 
-import { defineEventHandler, readBody } from 'h3';
+import { defineHandler, readBody } from 'nitro/h3';
 import Parse from 'parse/node.js';
 import { sendToQstash, validateImportAccess, calculateQuotaInfo, getExistingUrls, getPartitionedQueue } from '../../../utils/serverUtils.js';
 import { ImportSessionManager } from '../../../utils/ImportSessionManager';
 import { toInternalUrl } from '../../../utils/internalUrl';
+import { errorLog, log } from '../../../utils/bookmarkLogger'
+import { defineRouteMeta } from 'nitro'
 
 // Initialize Parse
 Parse.initialize(
@@ -398,7 +400,7 @@ defineRouteMeta({
   }
 });
 
-export default defineEventHandler(async (event): Promise<ImportBookmarksResponse> => {
+export default defineHandler(async (event): Promise<ImportBookmarksResponse> => {
     const body = await readBody(event) as ImportBookmarksRequest;
     const userId = body.userId;
     const forceImport = body.forceImport || false;

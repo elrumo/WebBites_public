@@ -1,4 +1,4 @@
-import { H3Event, createError, getHeader } from 'h3'
+import { H3Event, HTTPError, getHeader } from 'nitro/h3'
 import { validateApiKey } from './api-keys'
 import { verifySession } from './sessionCache.js'
 
@@ -12,7 +12,7 @@ import { verifySession } from './sessionCache.js'
  */
 export async function requireUserId(event: H3Event): Promise<string> {
   const token = getHeader(event, 'authorization')?.replace(/^Bearer\s+/i, '').trim()
-  if (!token) throw createError({ statusCode: 401, statusMessage: 'Missing Authorization header' })
+  if (!token) throw new HTTPError({ statusCode: 401, statusMessage: 'Missing Authorization header' })
 
   if (token.startsWith('r:')) {
     const user = await verifySession(token).catch(() => null)
@@ -21,7 +21,7 @@ export async function requireUserId(event: H3Event): Promise<string> {
     const userId = await validateApiKey(token)
     if (userId && userId !== 'custom') return userId
   }
-  throw createError({ statusCode: 401, statusMessage: 'Invalid or expired credentials' })
+  throw new HTTPError({ statusCode: 401, statusMessage: 'Invalid or expired credentials' })
 }
 
 /**
@@ -36,7 +36,7 @@ export async function requireUserId(event: H3Event): Promise<string> {
 export async function resolveActingUserId(event: H3Event, bodyUserId?: unknown): Promise<string> {
   if (event.context.internal) {
     if (typeof bodyUserId === 'string' && bodyUserId.trim()) return bodyUserId.trim()
-    throw createError({ statusCode: 400, statusMessage: 'Missing userId' })
+    throw new HTTPError({ statusCode: 400, statusMessage: 'Missing userId' })
   }
 
   // The api-key middleware has already validated the credential by the time a

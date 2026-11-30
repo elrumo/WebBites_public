@@ -1,6 +1,7 @@
-import { defineEventHandler } from 'h3'
+import { defineHandler } from 'nitro/h3'
 import { revokeToken } from '#root/server/utils/oauthStore'
 import { authenticateClient, oauthError, oauthJson, readOAuthBody } from '#root/server/utils/oauthHttp'
+import { defineRouteMeta } from 'nitro'
 
 /**
  * POST /oauth/revoke — RFC 7009. Revoking either token ends the whole
@@ -11,7 +12,7 @@ defineRouteMeta({
   openAPI: { tags: ['MCP'], summary: 'Revoke an OAuth token (RFC 7009)' },
 })
 
-export default defineEventHandler(async (event) => {
+export default defineHandler(async (event) => {
   try {
     const body = await readOAuthBody(event)
     const auth = await authenticateClient(event, body)

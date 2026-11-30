@@ -3,6 +3,8 @@
  * This ensures consistency between saveToSearchIndex and migrateToMeilisearch
  */
 
+import { removeHtmlTags } from './serverUtils'
+
 interface SiteColors {
   colorCategory?: string;
   colorName?: string;

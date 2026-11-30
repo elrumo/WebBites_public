@@ -46,7 +46,7 @@ const emit = defineEmits(['remove'])
   box-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.1), 0 1px 2px rgba(0, 0, 0, 0.06);
 }
 
-:global(.dark) .search-chip{
+.dark .search-chip{
   box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.1);
 }
 

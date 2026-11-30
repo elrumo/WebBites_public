@@ -47,6 +47,42 @@
                          rather than a jump. See `measureCard`. -->
                     <div class="nb-card" :style="cardStyle" ref="composeSurfaceEl">
                         <div :ref="measureCard" class="nb-card-inner">
+                            <!-- Close, and for what is written rather than
+                                 collected, expand: in the corner where a sheet
+                                 keeps them, so they stay put however long the
+                                 note gets. The body scrolls under them. -->
+                            <div class="nb-card-corner">
+                                <!-- Saves first, then hands the note to its
+                                     detail view (a drawing to the full-screen
+                                     board), so every keystroke after this is
+                                     an edit on a row that exists. -->
+                                <UButton
+                                    v-if="canExpandFromComposer"
+                                    :disabled="submitSiteDisabled || loadingSave"
+                                    :loading="loadingExpand"
+                                    variant="ghost"
+                                    color="neutral"
+                                    size="sm"
+                                    square
+                                    icon="i-heroicons-arrows-pointing-out-20-solid"
+                                    class="nb-corner-btn"
+                                    :aria-label="$t('bookmarks.expand_to_edit')"
+                                    :title="$t('bookmarks.expand_to_edit')"
+                                    @click="expandToFullscreen"
+                                />
+                                <UButton
+                                    variant="ghost"
+                                    color="neutral"
+                                    size="sm"
+                                    square
+                                    icon="i-heroicons-x-mark-20-solid"
+                                    class="nb-corner-btn"
+                                    :aria-label="$t('common.close')"
+                                    :title="$t('common.close')"
+                                    @click="desktopModal = false"
+                                />
+                            </div>
+
                             <div class="nb-card-body" :class="'nb-card-body--' + selectedType">
                                 <BookmarkEditor v-bind="editorBindings" />
                             </div>
@@ -109,27 +145,6 @@
                                     </button>
                                 </div>
 
-                                <!-- Notes and drawings are the two kinds that are
-                                     written rather than collected, and a 560px
-                                     popover is a cramped place to write. Expanding
-                                     saves first — the bookmark exists before the
-                                     sheet opens, so every later keystroke is an
-                                     edit — then the card grows into a full-screen
-                                     editor. -->
-                                <UButton
-                                    v-if="canExpandFromComposer"
-                                    :disabled="submitSiteDisabled || loadingSave"
-                                    :loading="loadingExpand"
-                                    variant="ghost"
-                                    color="neutral"
-                                    size="lg"
-                                    square
-                                    icon="i-heroicons-arrows-pointing-out"
-                                    class="nb-expand-trigger"
-                                    :aria-label="$t('bookmarks.expand_to_edit')"
-                                    :title="$t('bookmarks.expand_to_edit')"
-                                    @click="expandToFullscreen"
-                                />
                                 <!-- While a voice note is recording this is Stop:
                                      the first press ends the take and the button
                                      comes back as Save, so a note is never
@@ -338,7 +353,12 @@
       pasteBoard,
       typeOfNewBookmark,
       isMobile,
-      startLoadingTipTap
+      startLoadingTipTap,
+      // The detail modal, which a note expands into.
+      webToShow,
+      cardPosition,
+      showWebsiteModal,
+      showSideBarOptions,
   } = storeToRefs(store);
 
   const previousUrl = ref('');
@@ -730,6 +750,11 @@
       searchResultsMovies: searchResultsMovies.value,
       searchResultsGames: searchResultsGames.value,
       onNotesUpdated: (e) => {
+          // This listener runs before the editor's v-model has written the
+          // new HTML back, so detection would otherwise judge the field one
+          // edit late — and a single paste is a single edit, which left a
+          // pasted note sitting under "Website" until the next keystroke.
+          if (typeof e === 'string') newWebsiteData.value = e;
           autoDetectType();
           debounce(() => notesUpdated(e), typeOfNewBookmark.value == 'website' ? 100 : 500);
       },
@@ -791,24 +816,205 @@
       }
   });
 
+  // ── Draft ──────────────────────────────────────────────────────────────────
+  // What is in the composer and not yet saved is kept in localStorage, so a
+  // reload, a crash or a closed tab gives it back the next time the composer
+  // opens. Per user, so a shared browser never hands one account's half-written
+  // note to another. Files cannot be kept (a File does not survive a reload);
+  // everything typed or drawn can.
+
+  /** Only the popover composer keeps a draft: the wizard and quick save hold nothing to lose. */
+  const keepsDraft = !isInline && !isQuickSave;
+  const DRAFT_VERSION = 1;
+  const DRAFT_WRITE_MS = 400;
+  /** Kinds whose draft is the text or the board; the type comes back with it. */
+  const DRAFT_TYPES = ['website', 'textNote', 'movie', 'game', 'drawing'];
+
+  const draftKey = () => {
+      const userId = Parse.User.current()?.id;
+      return userId ? `webbites:compose-draft:${userId}` : null;
+  };
+
+  /**
+   * Set once this instance's popover has been opened. The header and the
+   * empty-library state can both mount a composer, and the type lives in the
+   * shared store, so an instance nobody is typing into must not write its own
+   * (empty or stale) state over the draft of the one that is.
+   */
+  let draftOwner = false;
+  let draftTimer = null;
+  /**
+   * Set while a note expanded into its detail view is still being saved in
+   * the background. The composer is empty by then, and writing that would
+   * delete the only copy a crash could still give back.
+   */
+  let draftHeld = false;
+
+  const composerIsEmpty = () =>
+      isTextboxEmpty.value && filesToUpload.value.length === 0 && isDrawingEmpty(drawingSnapshot.value);
+
+  /** The composer as it stands, or null when there is nothing worth keeping. */
+  const draftSnapshot = () => {
+      const type = typeOfNewBookmark.value;
+      const html = isTextboxEmpty.value ? '' : (newWebsiteData.value || '');
+      const drawing = type === 'drawing' && !isDrawingEmpty(drawingSnapshot.value) ? drawingSnapshot.value : null;
+      if (!html && !drawing) return null;
+
+      const media = (type === 'movie' || type === 'game') && mediaBookmark.value && Object.keys(mediaBookmark.value).length
+          ? mediaBookmark.value
+          : null;
+
+      return {
+          v: DRAFT_VERSION,
+          savedAt: Date.now(),
+          type: DRAFT_TYPES.includes(type) ? type : null,
+          forceType: forceType.value,
+          recipe: recipeMode.value,
+          html,
+          drawing,
+          media,
+          tags: pickedTags.value,
+          board: selectedBoard.value ? { id: selectedBoard.value.id, name: selectedBoard.value.name } : null,
+          notes: pickedNotes.value,
+      };
+  };
+
+  const writeDraft = () => {
+      clearTimeout(draftTimer);
+      draftTimer = null;
+      const key = draftKey();
+      if (!keepsDraft || !draftOwner || draftHeld || !key) return;
+
+      const draft = draftSnapshot();
+      try {
+          if (!draft) {
+              localStorage.removeItem(key);
+              return;
+          }
+          try {
+              localStorage.setItem(key, JSON.stringify(draft));
+          } catch (quotaError) {
+              // A board with pictures pasted in can outgrow the quota; the
+              // words are still worth keeping.
+              if (!draft.drawing) throw quotaError;
+              if (draft.html) localStorage.setItem(key, JSON.stringify({ ...draft, type: null, drawing: null }));
+          }
+      } catch (error) {
+          console.warn('[newBookmark] could not keep the draft: ', error);
+      }
+  };
+
+  const scheduleDraftWrite = () => {
+      if (!keepsDraft || !draftOwner || draftHeld) return;
+      clearTimeout(draftTimer);
+      draftTimer = setTimeout(writeDraft, DRAFT_WRITE_MS);
+  };
+
+  /** Saved, or deliberately emptied: there is no draft any more. */
+  const clearDraft = () => {
+      clearTimeout(draftTimer);
+      draftTimer = null;
+      const key = draftKey();
+      if (!keepsDraft || !key) return;
+      try { localStorage.removeItem(key); } catch {}
+  };
+
+  const readDraft = () => {
+      const key = draftKey();
+      if (!keepsDraft || !key) return null;
+      try {
+          const draft = JSON.parse(localStorage.getItem(key) || 'null');
+          return draft?.v === DRAFT_VERSION && (draft.html || draft.drawing) ? draft : null;
+      } catch {
+          return null;
+      }
+  };
+
+  /**
+   * Put a kept draft back into an empty composer. Resolves true when there was one.
+   *
+   * The type goes in first and is given a tick: its watcher resets the
+   * search results, the selected movie and the board, and would otherwise
+   * wipe what is restored after it.
+   */
+  const restoreDraft = async () => {
+      const draft = readDraft();
+      if (!draft) return false;
+
+      const type = DRAFT_TYPES.includes(draft.type) ? draft.type : null;
+      newWebsiteData.value = draft.html || null;
+      newUrlValue.value = draft.html || '';
+      // Before the type: the board reads its snapshot when it mounts.
+      if (type === 'drawing' && draft.drawing) drawingSnapshot.value = draft.drawing;
+      recipeMode.value = !!draft.recipe && type === 'website';
+      typeOfNewBookmark.value = type || checkTypeOfNewBookmark();
+      forceType.value = !!draft.forceType && !!type;
+      await nextTick();
+
+      pickedTags.value = Array.isArray(draft.tags) ? draft.tags : [];
+      selectedBoard.value = draft.board
+          ? (store.boards || []).find(board => board.id === draft.board.id) || draft.board
+          : null;
+      pickedNotes.value = typeof draft.notes === 'string' ? draft.notes : '';
+      notesOpen.value = !!pickedNotes.value.trim();
+
+      if (draft.html) {
+          // A link's preview is fetched off `previousUrl`.
+          const url = typeOfNewBookmark.value === 'website' ? linkOnly(draft.html) : null;
+          if (url) previousUrl.value = url;
+          await notesUpdated(draft.html);
+      }
+      if (draft.media && (type === 'movie' || type === 'game')) selectMedia(draft.media);
+      return true;
+  };
+
+  if (keepsDraft) {
+      // Shallow: each of these is replaced, not mutated, when it changes — and
+      // a drawing's snapshot is too big to walk on every stroke.
+      watch(
+          [newWebsiteData, typeOfNewBookmark, forceType, recipeMode, drawingSnapshot, mediaBookmark, selectedBoard, pickedNotes],
+          scheduleDraftWrite
+      );
+      watch(pickedTags, scheduleDraftWrite, { deep: true });
+  }
+
+  // A reload or a closed tab must not lose the last few keystrokes still
+  // waiting on the write.
+  const flushDraft = () => { if (draftTimer) writeDraft(); };
+  onMounted(() => window.addEventListener('pagehide', flushDraft));
+  onBeforeUnmount(() => {
+      flushDraft();
+      window.removeEventListener('pagehide', flushDraft);
+  });
+
   // When the popover opens, prep TipTap + clipboard.
   watch(desktopModal, async (val) => {
       if (val) {
           startLoadingTipTap.value = true;
+          draftOwner = true;
+
+          // Whatever was being written before a reload comes back first. A
+          // draft still in memory from a dismissed popover is the same one.
+          // Not while a note expanded from here is still saving: the kept
+          // draft is that note, and it is open in the detail view.
+          const restored = composerIsEmpty() && !draftHeld ? await restoreDraft() : false;
 
           // Nothing asks which kind of bookmark this is any more, so the
           // composer opens on one. A link is what most saves are, and prose
           // typed into it becomes a note on its own — `checkTypeOfNewBookmark`
           // moves the selection as you write. A draft left over from a popover
           // that was dismissed keeps whatever type it had.
-          if (isTextboxEmpty.value && filesToUpload.value.length === 0 && !drawingSnapshot.value) {
+          const startsEmpty = !restored && composerIsEmpty();
+          if (startsEmpty) {
               typeOfNewBookmark.value = 'website';
               forceType.value = false;
           }
 
           let pasteboardUrl = await checkPasteboard();
 
-          if (!pasteboardUrl.isSame && pasteboardUrl.url != '') {
+          // The link on the clipboard is a suggestion for an empty composer,
+          // never a replacement for something already written in it.
+          if (startsEmpty && composerIsEmpty() && !pasteboardUrl.isSame && pasteboardUrl.url != '') {
             // Clipboard already holds a link: fill the composer with it.
             newWebsiteData.value = '<a>'+pasteboardUrl.url+'</a>';
             previousUrl.value = pasteboardUrl.url;
@@ -1091,37 +1297,56 @@
       tags.value = tagsList;
   };
 
+  /**
+   * The editor's HTML as the words it shows.
+   *
+   * Block boundaries become spaces — stripping the tags alone glued two
+   * paragraphs into one long word, so a link on one line and a link on the
+   * next read as a single address — and entities are decoded, so `&amp;` in a
+   * query string is the `&` the browser will ask for. DOMParser rather than
+   * `innerHTML` on a scratch element: it builds an inert document, so nothing
+   * in the markup loads or runs.
+   */
+  const plainText = (html) => {
+      if (!html) return '';
+      const spaced = html.replace(/<\/(p|div|li|h[1-6]|blockquote|pre)>|<br\s*\/?>/gi, ' $&');
+      if (typeof DOMParser === 'undefined') return spaced.replace(/<[^>]*>/g, '').trim();
+      return (new DOMParser().parseFromString(spaced, 'text/html').body.textContent || '').trim();
+  };
+
+  /** The address, when the field holds a link and nothing else; otherwise null. */
+  const linkOnly = (html) => {
+      const text = plainText(html);
+      return /^https?:\/\/\S+$/i.test(text) && validateUrl(text) ? text : null;
+  };
+
+  /**
+   * What the field holds: a link, or a note.
+   *
+   * A link on its own is a website. Anything more — a sentence around it, a
+   * second link, a pasted brief that cites a reference — is a note that
+   * mentions links. It used to be "exactly one URL anywhere means a website",
+   * so a long note with a single link in it was filed as a bookmark whose
+   * address was the whole note, and Save stayed disabled because that is not
+   * a URL.
+   *
+   * Answers; does not decide. Assigning the type here as well walked straight
+   * past `forceType` and un-pinned a choice the reader had made by hand.
+   */
   const checkTypeOfNewBookmark = () => {
-      if (isTextboxEmpty.value) {
-          return 'empty';
-      } else {
-          let htmlString = newWebsiteData.value;
-          let htmlContent = htmlString.replace(/<[^>]*>/g, '');
+      if (isTextboxEmpty.value) return 'empty';
 
-          if(htmlContent.length == 0) return 'website';
+      const html = newWebsiteData.value || '';
+      if (!plainText(html)) return 'website';
 
-          const pattern = /https?:\/\/(?:www\.)?[-a-zA-Z0-9@:%._\+~#=]{2,256}\.[a-z]{2,6}\b([-a-zA-Z0-9@:%_\+.~#?&//=]*)/g;
-          const regex = new RegExp(pattern);
-          let allUrls = htmlString.match(regex);
-          allUrls = [...new Set(allUrls)];
+      const url = linkOnly(html);
+      if (!url) return 'textNote';
 
-          // Answers; does not decide. It used to assign the type here as well,
-          // which walked straight past `forceType` and un-pinned a choice the
-          // reader had just made by hand.
-          if(allUrls.length == 0 && htmlContent.length > 0 && typeOfNewBookmark.value == 'website'){
-              return 'textNote';
-          }
-
-          if (allUrls.length > 0 && htmlContent.length > 3 && allUrls.length == 1) {
-              if (previousUrl.value != allUrls[0]) {
-                  fetchWebsitePreview(allUrls[0]);
-              }
-              previousUrl.value = allUrls[0];
-              return 'website';
-          } else {
-              return 'textNote';
-          }
-      }
+      // Warm the preview for a link we have not seen yet; `notesUpdated`
+      // picks it up through `previousUrl`.
+      if (previousUrl.value !== url) fetchWebsitePreview(url);
+      previousUrl.value = url;
+      return 'website';
   };
 
   function clearFiles() {
@@ -1438,6 +1663,11 @@
               pickedNotes.value = '';
               notesOpen.value = false;
               selectedBoard.value = null;
+              // The other kinds empty the field as they save; a link left its
+              // address behind, to be offered again — and kept as a draft —
+              // the next time the composer opened.
+              if (type === 'website' && !options.quickSave) clearNotes();
+              if (!options.quickSave) clearDraft();
               fileSaved(board, saved);
           }
 
@@ -1543,7 +1773,9 @@
   });
 
   /**
-   * Save, then grow the card into a full-screen editor for what was saved.
+   * Save, then carry on writing somewhere with room: a note opens in its
+   * detail view (`expandNoteToDetail`), a drawing grows into the full-screen
+   * board below.
    *
    * Save first and the sheet opens onto a bookmark that already exists, so
    * every keystroke after it is an edit on a row (the modal autosaves through
@@ -1557,6 +1789,8 @@
       // two bookmarks.
       if (loadingExpand.value || loadingSave.value) return;
       if (!canExpandFromComposer.value || submitSiteDisabled.value) return;
+
+      if (typeOfNewBookmark.value === 'textNote') return expandNoteToDetail();
 
       loadingExpand.value = true;
       const type = typeOfNewBookmark.value;
@@ -1574,37 +1808,28 @@
           if (!(await canSaveNewBookmark())) return;
 
           let bookmarkId = null;
-          let noteHtml = null;
           let drawing = null;
 
-          if (type === 'textNote') {
-              noteHtml = newWebsiteData.value;
-              showAlert({ message: t('new_bookmark.saving_note'), permanent: true, type: 'info', loader: true });
+          showAlert({ message: t('new_bookmark.saving_drawing'), permanent: true, type: 'info', loader: true });
 
-              const saved = await saveTextNote({ textNote: noteHtml, tags: tagsForSave() });
-              bookmarkId = savedNoteId(saved);
-          } else {
-              showAlert({ message: t('new_bookmark.saving_drawing'), permanent: true, type: 'info', loader: true });
-
-              // commit() must run while the board is still mounted, so it is
-              // here — before the popover is allowed to tear down. It flushes
-              // the debounced snapshot, uploads any images still inline, and
-              // exports the PNG the grid card will show.
-              const committed = await drawingCanvas.value?.commit();
-              drawing = committed?.drawing || drawingSnapshot.value;
-              if (isDrawingEmpty(drawing)) {
-                  showAlert({ message: t('new_bookmark.nothing_to_save') });
-                  return;
-              }
-
-              const saved = await saveDrawing({
-                  drawing,
-                  siteTitle: cleanedNoteText.value || t('bookmarks.drawing.untitled'),
-                  tags: tagsForSave(),
-                  thumbnailUrl: committed?.thumbnailUrl || null,
-              });
-              bookmarkId = saved?.websiteId;
+          // commit() must run while the board is still mounted, so it is
+          // here — before the popover is allowed to tear down. It flushes
+          // the debounced snapshot, uploads any images still inline, and
+          // exports the PNG the grid card will show.
+          const committed = await drawingCanvas.value?.commit();
+          drawing = committed?.drawing || drawingSnapshot.value;
+          if (isDrawingEmpty(drawing)) {
+              showAlert({ message: t('new_bookmark.nothing_to_save') });
+              return;
           }
+
+          const saved = await saveDrawing({
+              drawing,
+              siteTitle: cleanedNoteText.value || t('bookmarks.drawing.untitled'),
+              tags: tagsForSave(),
+              thumbnailUrl: committed?.thumbnailUrl || null,
+          });
+          bookmarkId = saved?.websiteId;
 
           if (!bookmarkId) throw new Error('save returned no bookmark id');
 
@@ -1617,7 +1842,7 @@
           expandPayload.value = {
               type,
               bookmarkId,
-              noteHtml,
+              noteHtml: null,
               drawing,
               originRect,
           };
@@ -1626,16 +1851,150 @@
           skipMorphOut = true;
           desktopModal.value = false;
           clearNotes();
+          clearDraft();
           showAlert({ message: t('new_bookmark.saved'), timeOnScreen: 1500 });
       } catch (error) {
           console.log('error expanding to full-screen editor: ', error);
-          showAlert({
-              message: type === 'drawing' ? t('new_bookmark.drawing_error') : t('alerts.bookmark.save_error_note'),
-              type: 'danger',
-          });
+          showAlert({ message: t('new_bookmark.drawing_error'), type: 'danger' });
       } finally {
           loadingExpand.value = false;
       }
+  }
+
+  /**
+   * Save the note, then open it in its own detail view — the same modal a
+   * card in the grid opens — growing out of the composer card.
+   *
+   * The detail modal draws its opening from `cardPosition`, so handing it the
+   * card's rect makes the composer the card it grows from. Its details sidebar
+   * stays shut: what was just written is the point, not its metadata. From
+   * there the note autosaves like any other (TextNoteView), so nothing typed
+   * after this is a draft that can be lost.
+   */
+  function expandNoteToDetail() {
+      const rect = composeSurfaceEl.value?.getBoundingClientRect();
+      const noteHtml = newWebsiteData.value;
+      const noteTags = tagsForSave();
+      const picked = { tags: [...pickedTags.value], board: selectedBoard.value, forceType: forceType.value };
+
+      // The kept draft stays until the row exists: a crash while the save is
+      // in flight must still give the note back.
+      flushDraft();
+      draftHeld = true;
+
+      // Open now. The modal draws its opening from `cardPosition`, so the
+      // composer is the card it grows out of.
+      if (rect?.width) {
+          cardPosition.value = { top: rect.top, left: rect.left, width: rect.width, height: rect.height };
+      }
+      // Enough of a row for the modal to open on. It has no id until the save
+      // below comes back; the note view holds its autosave until then.
+      webToShow.value = { type: 'textNote', textNote: noteHtml, tags: noteTags, siteTitle: '', url: '' };
+      // The reactive copy the editor writes into, kept so the save can find
+      // what was typed after it started, even once the modal has moved on.
+      const opened = webToShow.value;
+
+      // The card hands over to the detail rather than shrinking back into
+      // the "+".
+      skipMorphOut = true;
+      desktopModal.value = false;
+      showWebsiteModal.value = true;
+      // The modal settles its own sidebar as it opens (a note's is shut);
+      // said again here so a wide window does not open it.
+      showSideBarOptions.value = false;
+
+      pickedTags.value = [];
+      pickedNotes.value = '';
+      notesOpen.value = false;
+      selectedBoard.value = null;
+      textNote.value = '';
+      clearNotes();
+
+      focusDetailEditor();
+      saveExpandedNote({ opened, noteHtml, noteTags, picked });
+  }
+
+  /**
+   * The background half of `expandNoteToDetail`. No "saving" alert: the note
+   * is already open in front of the reader, which says more than a toast.
+   */
+  async function saveExpandedNote({ opened, noteHtml, noteTags, picked }) {
+      let alerted = false;
+      try {
+          // Both of these show their own alert when they say no.
+          if (!(await canSaveNewBookmark())) { alerted = true; throw new Error('bookmark limit reached'); }
+          const saved = await saveTextNote({ textNote: noteHtml, tags: noteTags });
+          if (saved === 'Error') { alerted = true; throw new Error('saveTextNote failed'); }
+
+          const bookmarkId = savedNoteId(saved);
+          if (!bookmarkId) throw new Error('save returned no bookmark id');
+
+          // Given its id in place rather than as a new object: a new one is a
+          // different bookmark to the modal, which would reload it over what
+          // is being typed.
+          opened.objectId = bookmarkId;
+          if (showWebsiteModal.value && webToShow.value === opened) {
+              const url = new URL(window.location.href);
+              url.searchParams.set('bookmarkId', bookmarkId);
+              window.history.replaceState(window.history.state, '', url);
+          }
+          // Whatever was written in the detail before the row existed.
+          if (opened.textNote !== noteHtml) await saveUpdatedSite(bookmarkId, 'textNote', opened.textNote);
+
+          fileSaved(picked.board, { objectIds: [bookmarkId] });
+          draftHeld = false;
+          // The composer's own state from here on: empty, or a new draft
+          // started while this one was saving.
+          writeDraft();
+      } catch (error) {
+          console.log('error saving the expanded note: ', error);
+          draftHeld = false;
+          if (!alerted) showAlert({ message: t('alerts.bookmark.save_error_note'), type: 'danger' });
+
+          // Nothing was saved, so the note goes back where it came from, with
+          // anything typed into the detail since. Unless a new note has been
+          // started there: the kept draft still holds this one, and the open
+          // detail still shows it.
+          if (!composerIsEmpty()) return;
+          if (webToShow.value === opened) showWebsiteModal.value = false;
+          const latest = opened.textNote || noteHtml;
+          newWebsiteData.value = latest;
+          typeOfNewBookmark.value = 'textNote';
+          forceType.value = picked.forceType;
+          await nextTick();
+          pickedTags.value = picked.tags;
+          selectedBoard.value = picked.board;
+          await notesUpdated(latest);
+          writeDraft();
+          // After the detail has shrunk back into the card's place.
+          setTimeout(() => { desktopModal.value = true; }, 320);
+      }
+  }
+
+  /**
+   * Put the caret at the end of the note in the detail view, so writing
+   * carries on where it left off. Waits for the modal's grow-in; a phone is
+   * left alone, as the composer leaves it alone, rather than throwing up the
+   * keyboard over a sheet that is still arriving.
+   */
+  function focusDetailEditor() {
+      if (isMobile.value) return;
+      let tries = 20;
+      const attempt = () => {
+          const editor = document.querySelector('.website-modal .textEditor-wrapper .ProseMirror');
+          if (!editor) {
+              if (--tries > 0) setTimeout(attempt, 50);
+              return;
+          }
+          editor.focus();
+          const range = document.createRange();
+          range.selectNodeContents(editor);
+          range.collapse(false);
+          const selection = window.getSelection();
+          selection?.removeAllRanges();
+          selection?.addRange(range);
+      };
+      setTimeout(attempt, 320);
   }
 
   const showFloatingMenu = computed(() => {
@@ -1740,8 +2099,20 @@
   transition: height 0.32s cubic-bezier(0.32, 0.72, 0, 1);
 }
 
+/* A column whose middle gives way: past the cap the body scrolls, and the
+   tags, the notes and the Save row under it stay where a thumb can reach
+   them. The cap is the room Reka measured between the "+" and the edge of the
+   window, less the type selector and the gap above it, so a long note never
+   pushes the composer off screen. */
 .nb-card-inner {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  max-height: min(620px, calc(var(--reka-popover-content-available-height, 100dvh) - 72px));
   padding: 14px 14px 14px;
+}
+.nb-card-inner > * {
+  flex-shrink: 0;
 }
 
 /* Room to write in, and only as much as the kind of thing being written needs:
@@ -1749,7 +2120,11 @@
    editor, so a card that has grown a preview or a list of search results does
    not also carry an empty field above it. */
 .nb-card-body {
+  flex: 0 1 auto;
   min-height: 52px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
 }
 
 .nb-card-body--textNote {
@@ -1761,6 +2136,54 @@
 .nb-card-body--image {
   min-height: 0;
 }
+
+/* What is written rather than typed into a field starts under the corner
+   buttons, so the first line never runs beneath them. A link is one line, and
+   the editor's own right padding already clears the single close button. */
+.nb-card-body--textNote,
+.nb-card-body--drawing,
+.nb-card-body--image,
+.nb-card-body--pdf,
+.nb-card-body--audio {
+  margin-top: 26px;
+}
+
+/* The body scrolls now, not the editor: the editor's own 250px cap let a long
+   note run out of it, over the Save row and off the bottom of the card. And
+   the composer is wide enough to write in, which the old 417px field was not. */
+.nb-card .new-bookmark-input {
+  max-width: none;
+}
+.nb-card .new-bookmark-tiptap .tiptap {
+  max-height: none;
+}
+
+/* The corner close button is the card's one "x"; the field's own clear button
+   sat on top of it. A link's preview keeps its own remove control. */
+.nb-card .clear-tiptap-url {
+  display: none;
+}
+
+/* ---- Corner: expand and close ---- */
+.nb-card-corner {
+  position: absolute;
+  top: 9px;
+  right: 9px;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+.nb-corner-btn {
+  border-radius: 9999px;
+  color: var(--ui-text-muted, #6b7280);
+  transition: background 0.2s ease, color 0.2s ease, transform 0.2s cubic-bezier(0.32, 0.72, 0, 1);
+}
+.nb-corner-btn:not(:disabled):hover {
+  color: var(--ui-text, inherit);
+  background: rgba(120, 120, 128, 0.14);
+}
+.nb-corner-btn:not(:disabled):active { transform: scale(0.92); }
 
 /* The list is part of the card here, not a menu over it. */
 .nb-results {

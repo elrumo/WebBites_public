@@ -139,6 +139,9 @@
                     />
                 </UFieldGroup>
                 
+                <!-- Back / forward through linked notes. -->
+                <NoteHistoryNav />
+
                 <Transition mode="out-in" name="slide-up" appear>
                   <!-- Text Note -->
                   <TextNoteView v-if="activeTab == 'textNoteView'" :widePage="widePage" :webToShow="webToShow"/>
@@ -199,6 +202,7 @@
 <script setup>
 import { ref, computed, watch, onMounted, onUnmounted } from 'vue'
 import { useStore } from '~/stores/myStore'
+import { useNoteLinks } from '~/composables/useNoteLinks'
 import { storeToRefs } from 'pinia'
 import { useI18n } from 'vue-i18n';
 
@@ -334,7 +338,7 @@ watch(containsTopScrollClass, () => {
   setTimeout(() => { containsTopScrollClass.value = false }, 700)
 })
 
-watch(() => webToShow.value, async (val, oldVal) => {
+const onWebToShowChange = async (val, oldVal) => {
   // The two files are not interchangeable. `siteBodyFile` is the extracted
   // article — the block markup the reader is built to render. `siteHtmlFile` is
   // the raw saved page, nav bars and hydration payloads included, and putting it
@@ -383,9 +387,10 @@ watch(() => webToShow.value, async (val, oldVal) => {
       }
     }
   }
-}, { deep: true })
+}
+watch(() => webToShow.value, onWebToShowChange, { deep: true })
 
-watch(showWebsiteModal, async (val) => {
+const onShowWebsiteModalChange = async (val) => {
   if (!val && globalAudioInstance.value != null) {
     // Stop audio if it exists
       try {
@@ -425,7 +430,8 @@ watch(showWebsiteModal, async (val) => {
   } else {
     onModalClose()
   }
-})
+}
+watch(showWebsiteModal, onShowWebsiteModalChange)
 
 //////// Methods
 
@@ -538,6 +544,9 @@ const onModalOpen = async () => {
 }
 
 const onModalClose = () => {
+  // Linked-note history belongs to this visit to the detail view.
+  resetNoteHistory()
+
   // Clear bookmarkId from URL if modal is closed
   const url = new URL(window.location.href);
   url.searchParams.delete('bookmarkId');
@@ -630,7 +639,16 @@ const handleDragEnd = () => {
   }
 }
 
+const { goBack: noteBack, goForward: noteForward, resetHistory: resetNoteHistory } = useNoteLinks()
+
 const handleKeyDown = (e) => {
+  // ⌘[ / ⌘] walk back and forward through linked notes, as in Craft.
+  if (showWebsiteModal.value && (e.metaKey || e.ctrlKey) && !e.altKey && (e.key === '[' || e.key === ']')) {
+    e.preventDefault()
+    e.key === '[' ? noteBack() : noteForward()
+    return
+  }
+
   // Check if any input or textarea is focused
   const activeElement = document.activeElement;
   const isInputFocused = activeElement.tagName === 'INPUT' ||
@@ -649,6 +667,14 @@ const handleKeyDown = (e) => {
 onMounted(() => {
   window.addEventListener('keydown', handleKeyDown)
   // transitionTime = isSafari() ? 300 : 200
+
+  // AppModals mounts this once the page has hydrated, so its code stays off
+  // /app's first load. A bookmark opened in the moment before that set both
+  // refs with nobody watching; do what the watchers would have done.
+  if (showWebsiteModal.value && webToShow.value) {
+    onWebToShowChange(webToShow.value, {})
+    onShowWebsiteModalChange(true)
+  }
 })
 
 onUnmounted(() => {
@@ -659,7 +685,9 @@ const handleEscape = (val) => {
   try {
     // Define the handler function once to avoid creating multiple function references
     const escapeHandler = (e) => {
-      if (e.key === 'Escape') {
+      // An Escape the editor already used (closing its link field or block
+      // list) is not a request to close the whole bookmark.
+      if (e.key === 'Escape' && !e.defaultPrevented) {
         showWebsiteModal.value = false
       }
     }

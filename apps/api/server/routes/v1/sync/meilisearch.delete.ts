@@ -1,5 +1,6 @@
-import { createError, defineEventHandler } from 'h3'
+import { HTTPError, defineHandler } from 'nitro/h3'
 import { cancelMeilisearchSync, describeRun, SyncRequestError } from '#root/server/services/meilisearchSync'
+import { defineRouteMeta } from 'nitro'
 
 // Internal-only (/v1/sync), like the rest of the sync routes.
 defineRouteMeta({
@@ -13,11 +14,11 @@ defineRouteMeta({
   },
 })
 
-export default defineEventHandler(async () => {
+export default defineHandler(async () => {
   try {
     return { run: describeRun(await cancelMeilisearchSync()) }
   } catch (error: any) {
-    if (error instanceof SyncRequestError) throw createError({ statusCode: error.statusCode, statusMessage: error.message })
+    if (error instanceof SyncRequestError) throw new HTTPError({ statusCode: error.statusCode, statusMessage: error.message })
     throw error
   }
 })

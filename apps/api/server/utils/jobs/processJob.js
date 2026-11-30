@@ -6,7 +6,7 @@
  * delivery, and the Redis driver's workers call it for each BullMQ job.
  */
 import { captureException } from '#root/server/utils/sentry.js';
-import { createError } from 'h3';
+import { HTTPError } from 'nitro/h3';
 import Parse from 'parse/node.js'
 import { log } from '../bookmarkLogger';
 import { withFailedImport, sendToQstash, callBackendEndpoint, updateUsage, incrementBookmarkUsage, saveWebsiteToSearchIndices, getPartitionedQueue, createFileName, isUrlAnImage } from '../serverUtils.js';
@@ -120,7 +120,7 @@ export async function processJob(body, { awaitBackground = false } = {}) {
           typeOfUsage: body.data?.typeOfUsage,
           userId: body.data?.userId
         });
-        throw createError({
+        throw new HTTPError({
           statusCode: 400,
           message: 'Missing required fields: typeOfUsage and userId are required'
         });
@@ -158,7 +158,7 @@ export async function processJob(body, { awaitBackground = false } = {}) {
           subOrAdd: dataToUpdate.subOrAdd
         });
 
-        throw createError({
+        throw new HTTPError({
           statusCode: 500,
           message: `Error updating usage: ${error.message}`
         })
@@ -250,7 +250,7 @@ const batchDelete = async (ids, userId, customId) => {
     log(`[batchDelete] result: ${JSON.stringify(result)}`);
   } catch (error) {
     console.error('Error in batchDelete:', error);
-    throw createError({
+    throw new HTTPError({
       statusCode: 500,
       message: `Error processing message - batchDelete: ${error}`
     })
@@ -309,7 +309,7 @@ const saveBookmark = async (body) => {
         }
       }
 
-      throw createError({
+      throw new HTTPError({
         statusCode: 500,
         message: 'Error processing message - saveBookmark save failed'
       });
@@ -322,7 +322,7 @@ const saveBookmark = async (body) => {
     } else {
       console.error('Error: Unexpected response structure from saveBookmark handler');
       console.error('Expected { status: "ok", savedSite: ... }, but got:', JSON.stringify(savedSite, null, 2));
-      throw createError({
+      throw new HTTPError({
         statusCode: 500,
         message: 'Error processing message - saveBookmark: Unexpected response structure'
       });
@@ -332,7 +332,7 @@ const saveBookmark = async (body) => {
     if (!savedSite) {
       console.error('Error: savedSite is undefined even though status was "ok"');
       console.error('Full response was:', JSON.stringify(savedSite, null, 2));
-      throw createError({
+      throw new HTTPError({
         statusCode: 500,
         message: 'Error processing message - saveBookmark: savedSite is undefined'
       });
@@ -401,7 +401,7 @@ const saveBookmark = async (body) => {
       }
     }
     
-    throw createError({
+    throw new HTTPError({
       statusCode: 500,
       message: `Error processing message 1 - saveBookmark: ${error}`
     });
@@ -515,7 +515,7 @@ const processPageContent = async (data) => {
         console.error('[qstash - getScreenshots] Body was:', JSON.stringify(body));
         // Return error in expected format
         result = { success: false, error: error.message };
-        // throw createError({
+        // throw new HTTPError({
         //   statusCode: 500,
         //   message: "Error processing getScreenshots request"
         // });
@@ -778,7 +778,7 @@ export const saveToSearchIndex = async (data) => {
     return result;
   } catch (error) {
     console.error('Error in saveToSearchIndex handler:', error);
-    throw createError({
+    throw new HTTPError({
       statusCode: 500,
       message: `Error saving to search index: ${error.message}`
     });

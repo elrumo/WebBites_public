@@ -1,6 +1,6 @@
 import { getRedisClient, ensureRedisConnected } from './redis'
 import { createHash, randomBytes, timingSafeEqual } from 'crypto'
-import { H3Event, getHeader } from 'h3'
+import { H3Event, getHeader } from 'nitro/h3'
 
 /**
  * API keys (`wb_live_…`), stored as SHA-256 hashes.

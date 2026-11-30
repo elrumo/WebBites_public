@@ -7,6 +7,8 @@ import { imageUrlsFor, prepareImages } from '#root/server/utils/jevImages'
 import { userTagCounts } from '#root/server/utils/userTags'
 import { automationMessage } from '#root/server/utils/enrichmentMessages'
 import { sendToQstash, getPartitionedQueue } from '#root/server/utils/serverUtils.js'
+import { log } from '../../../../utils/bookmarkLogger'
+import { HTTPError, defineHandler, readBody } from 'nitro/h3'
 
 Parse.initialize(process.env.VITE_PARSE_ID, process.env.VITE_PARSE_JS_KEY, process.env.VITE_PARSE_MASTER_KEY)
 Parse.serverURL = process.env.VITE_PARSE_URL
@@ -71,7 +73,7 @@ async function getTagsForImage(imageUrl: string): Promise<{ imageTags: string[];
   }
 }
 
-export default defineEventHandler(async (event) => {
+export default defineHandler(async (event) => {
   let imageUrl: string | null = null
 
   try {
@@ -82,7 +84,7 @@ export default defineEventHandler(async (event) => {
 
     if (!websiteId) {
       console.error('[getImageTags] websiteId is required')
-      throw createError({ statusCode: 400, message: 'websiteId is required' })
+      throw new HTTPError({ statusCode: 400, message: 'websiteId is required' })
     }
 
     const websiteQuery = new Parse.Query('websites')
@@ -90,7 +92,7 @@ export default defineEventHandler(async (event) => {
     
     if (!website) {
       console.error('[getImageTags] Website not found')
-      throw createError({ statusCode: 404, message: 'Website not found' })
+      throw new HTTPError({ statusCode: 404, message: 'Website not found' })
     }
     
     if (website.get('type') !== 'image') {
@@ -162,6 +164,6 @@ export default defineEventHandler(async (event) => {
   } catch (error) {
     const e = error as any
     log(`[getImageTags] Error processing image tags 2: ${e?.message || e}, 'url: ', ${imageUrl}` )
-    throw createError({ statusCode: 500, message: `Error processing image tags 3: ${e?.message || e}` })
+    throw new HTTPError({ statusCode: 500, message: `Error processing image tags 3: ${e?.message || e}` })
   }
 })

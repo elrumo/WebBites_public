@@ -1,6 +1,7 @@
 import { captureException } from '#root/server/utils/sentry.js';
-import { defineEventHandler, readBody, createError, H3Event } from 'h3';
+import { defineHandler, readBody, HTTPError, H3Event } from 'nitro/h3';
 import { saveWebsiteToSearchIndices } from '../../../utils/serverUtils.js';
+import { defineRouteMeta } from 'nitro'
 
 // Define OpenAPI documentation for this route
 defineRouteMeta({
@@ -54,13 +55,13 @@ defineRouteMeta({
     }
 });
 
-export default defineEventHandler(async (event: H3Event) => {
+export default defineHandler(async (event: H3Event) => {
     try {
         const body: { websiteId?: string } = await readBody(event);
         const { websiteId } = body;
 
         if (!websiteId) {
-            throw createError({
+            throw new HTTPError({
                 statusCode: 400,
                 statusMessage: 'websiteId is required'
             });
@@ -76,13 +77,13 @@ export default defineEventHandler(async (event: H3Event) => {
 
         // Handle website not found error
         if ((error as Error).message?.includes('Website not found')) {
-            throw createError({
+            throw new HTTPError({
                 statusCode: 404,
                 statusMessage: 'Website not found'
             });
         }
 
-        throw createError({
+        throw new HTTPError({
             statusCode: (error as any).statusCode || 500,
             statusMessage: (error as any).statusMessage || 'Internal server error'
         });

@@ -39,7 +39,7 @@
       "complete": "完了！",
       "complete_description": "すべてのブックマークがWebBitesにインポートされました。",
       "error": "エラーが発生しました。もう一度お試しください",
-      "final_success": "ブックマークのインポートが完了しました。😊",
+      "final_success": "ブックマークのインポートが完了しました。",
       "progress": "しばらくお待ちください...",
       "progress_description": "ブックマークが多い場合、数秒かかる場合があります",
       "remaining": "インポート残り：",
@@ -646,7 +646,7 @@
   },
   "settings": {
     "ai_language": "AIの言語",
-    "ai_language_description": "要約とタグが書かれる言語です。",
+    "ai_language_description": "タグが書かれる言語です。要約は常に記事の言語で書かれます。",
     "ai_language_same": "コンテンツと同じ",
     "auth": {
       "create_account_description": "サインインまたはアカウントを作成するために、あなたのメールアドレスを入力してください",
@@ -872,7 +872,8 @@
     "plan_details": "プラン 詳細",
     "update_plan": "プラン を 更新",
     "updating_plan": "プラン を 更新中",
-    "upgrade_to_add_more": "アップグレードして追加"
+    "upgrade_to_add_more": "アップグレードして追加",
+    "ai_upgrade": "今月のAIリクエストを使い切りました。Plusにアップグレードするともっと使えます。"
   },
   "usage": {
     "usage_limit_reached": "使用 制限 に 達しました、プラン を アップグレード してください"
@@ -1074,6 +1075,13 @@
     "page_title": "メールアドレスを確認 · WebBites"
   },
   "cli_login": {
+    "kobo_title": "Kobo でサインイン",
+    "kobo_body": "このコードが Kobo に表示されているものと一致する場合のみ承認してください。",
+    "kobo_approved_body": "Kobo に戻ってください。まもなくサインインします。このタブは閉じてかまいません。",
+    "kobo_declined_body": "Kobo にはアクセスが許可されませんでした。このタブは閉じてかまいません。",
+    "kobo_expired_body": "コードの有効期間は 10 分で、一度しか使えません。Kobo で WebBites を開いて新しいコードを取得してください。",
+    "kobo_invalid_body": "Kobo に表示された QR コードをもう一度スキャンしてください。",
+    "kobo_page_title": "Kobo でサインイン · WebBites",
     "title": "WebBites CLI にサインイン",
     "body": "このコードがターミナルに表示されたコードと一致する場合のみ承認してください。",
     "signed_in_as": "{email} としてサインイン中",
@@ -1466,11 +1474,20 @@
         "image": {
           "title": "画像",
           "subtitle": "画像をアップロード"
+        },
+        "ai": {
+          "title": "AIに頼む",
+          "subtitle": "書く・続ける・アイデア出し"
+        },
+        "noteLink": {
+          "title": "メモにリンク",
+          "subtitle": "別のメモへのリンク・メンション・カード"
         }
       },
       "groups": {
         "basic": "基本ブロック",
-        "media": "メディア"
+        "media": "メディア",
+        "ai": "AI"
       },
       "no_match": "「{query}」というブロックはありません"
     },
@@ -1478,6 +1495,83 @@
       "duplicate": "複製",
       "copy_text": "テキストをコピー",
       "turn_into": "変換"
+    },
+    "ai": {
+      "label": "AIアシスタント",
+      "ask_ai": "AIに頼む",
+      "placeholder_edit": "選択部分の編集をAIに頼む…",
+      "placeholder_write": "AIに何でも書いてもらう…",
+      "placeholder_refine": "変更してほしい点をAIに伝える…",
+      "send": "送信",
+      "stop": "停止",
+      "writing": "作成中…",
+      "actions": {
+        "improve": "文章を改善",
+        "fix": "スペルと文法を修正",
+        "shorter": "短くする",
+        "longer": "長くする",
+        "simplify": "やさしい表現にする",
+        "summarize": "要約",
+        "bullets": "箇条書きにする",
+        "tone": "トーンを変更",
+        "translate": "翻訳",
+        "continue": "続きを書く",
+        "summarize_note": "このメモを要約",
+        "explain": "説明する",
+        "action_items": "ToDoを抽出",
+        "action_items_note": "ToDoを抽出",
+        "explain_note": "このメモを説明",
+        "translate_note": "メモを翻訳"
+      },
+      "tones": {
+        "professional": "ビジネス",
+        "casual": "カジュアル",
+        "friendly": "親しみやすい",
+        "confident": "自信のある",
+        "direct": "率直"
+      },
+      "result": {
+        "replace": "選択部分を置き換える",
+        "insert": "挿入",
+        "insert_below": "下に挿入",
+        "retry": "もう一度",
+        "discard": "破棄"
+      },
+      "usage": {
+        "left": "今月の残り {remaining}/{limit}",
+        "none_left": "今月の残りはありません",
+        "upgrade": "Plusでもっと使う"
+      },
+      "errors": {
+        "generic": "AIが応答できませんでした。もう一度お試しください。",
+        "quota_title": "今月のAIリクエストを使い切りました"
+      },
+      "disclaimer": "AIは間違えることがあります。内容を確認してください。",
+      "groups": {
+        "edit": "編集・見直し",
+        "generate": "選択部分から生成",
+        "write": "書く",
+        "note": "メモから生成",
+        "draft": "AIで下書き"
+      },
+      "drafts": {
+        "brainstorm": "アイデア出し",
+        "outline": "アウトライン",
+        "blog": "ブログ記事",
+        "email": "メール",
+        "social": "SNS投稿",
+        "agenda": "会議のアジェンダ",
+        "pros_cons": "メリット・デメリット",
+        "todo": "ToDoリスト",
+        "essay": "エッセイ",
+        "story": "物語",
+        "poem": "詩"
+      },
+      "placeholder_topic": "テーマは何にしますか？",
+      "draft_hint": "テーマを入力してEnterを押してください。",
+      "ask_hint": "Enterを押してAIに聞く。",
+      "discard_confirm": "このAIの回答を破棄しますか？",
+      "keep": "残す"
     }
   },
   "cards": {
@@ -1866,7 +1960,9 @@
     "audio_limit": "{limit} 本のプレミアム音声トラックにアクセス",
     "import_bookmarks": "ブックマークをインポート",
     "start": "使ってみる",
-    "unlimited": "無制限"
+    "unlimited": "無制限",
+    "ai": "メモでAIを活用",
+    "ai_limit": "毎月{limit}回のAIリクエスト"
   },
   "rss": {
     "mark_all_read": "すべて既読にする",
@@ -1886,6 +1982,17 @@
       "import_failed_rows": "{count} 件を読み取れませんでした",
       "import_failed": "その OPML ファイルをインポートできませんでした。",
       "export_failed": "フィードをエクスポートできませんでした。"
+    },
+    "public_feed": {
+      "menu": "公開フィード…",
+      "title": "公開フィード",
+      "description": "すべてのフィードを 1 つの RSS フィードにまとめます。どのリーダーでも開け、AI 要約と全文（利用できる場合）も含まれます。",
+      "enable": "公開フィードを有効にする",
+      "copy": "アドレスをコピー",
+      "private_note": "このアドレスを知っている人は誰でもフィードを読めるため、公開しないでください。",
+      "rotate": "新しいアドレスを発行",
+      "rotated": "新しいアドレスを発行しました。以前のアドレスは使えなくなりました。",
+      "failed": "公開フィードを更新できませんでした。"
     },
     "add_feed": {
       "title": "フィードを追加",
@@ -2207,7 +2314,27 @@
       "no_file": "ファイルが選択されていません",
       "too_large": "ファイルサイズが 10MB の上限を超えています",
       "not_image": "選択したファイルは画像ではありません"
-    }
+    },
+    "slash_hint": "「/」でコマンドを表示",
+    "toolbar": {
+      "label": "書式",
+      "link_placeholder": "リンクを貼り付けまたは入力…",
+      "apply_link": "リンクを適用",
+      "remove_link": "リンクを削除",
+      "edit_link": "リンクを編集",
+      "copy_link": "リンクをコピー",
+      "image_size": "画像サイズ",
+      "turn_into": "変換（現在: {block}）",
+      "bold": "太字",
+      "italic": "斜体",
+      "underline": "下線",
+      "strike": "取り消し線",
+      "code": "インラインコード",
+      "highlight": "ハイライト",
+      "link": "リンク",
+      "clear": "書式をクリア"
+    },
+    "ai_slash_hint": "スペースでAI、‘/’でコマンド"
   },
   "website_modal_media_view": {
     "backdrop_alt": "{title} の背景ポスター",
@@ -2470,5 +2597,216 @@
     "other": "ほかにあれば（任意）",
     "skip_question": "この質問をスキップ",
     "thanks": "ありがとうございます、とても参考になります！"
+  },
+  "note_links": {
+    "not_found": "メモが見つかりません",
+    "untitled": "無題",
+    "show_as": "表示方法",
+    "insert_as": "挿入方法",
+    "open": "メモを開く",
+    "history": "リンクしたメモ",
+    "back": "戻る",
+    "back_to": "{title}に戻る",
+    "forward": "進む",
+    "styles": {
+      "link": "リンク",
+      "mention": "メンション",
+      "card": "カード",
+      "preview": "プレビュー"
+    },
+    "picker": {
+      "label": "メモにリンク",
+      "recent": "最近のメモ",
+      "results": "メモとブックマーク",
+      "empty": "見つかりませんでした",
+      "create": "メモ「{title}」を作成"
+    }
+  },
+  "usage_cards": {
+    "ai_requests": "AIリクエスト",
+    "ai_none_left": "今月の残りはありません",
+    "ai_resets": "今月のAIリクエストを使い切りました。毎月1日にリセットされます。"
+  },
+  "digest": {
+    "title": "ダイジェスト",
+    "nav": "ダイジェスト",
+    "past": "過去のダイジェスト",
+    "empty_title": "ダイジェストはまだありません",
+    "empty_text": "設定でダイジェストをオンにすると、最初の1通が届きます。いま購読しているフィードからすぐに作成することもできます。",
+    "generate_now": "いま作成",
+    "nothing_new": "前回のダイジェスト以降、新しい記事はありません。",
+    "cooldown": "ダイジェストを作成したばかりです。数分後にもう一度お試しください。",
+    "generate_failed": "いまはダイジェストを作成できませんでした。",
+    "load_failed": "ダイジェストを読み込めませんでした。",
+    "load_more": "以前のダイジェストを表示",
+    "back": "ダイジェスト",
+    "back_to_app": "WebBitesに戻る",
+    "design": "デザイン",
+    "styles": {
+      "classic": "クラシック",
+      "magazine": "マガジン",
+      "stories": "ストーリー",
+      "bento": "ベント"
+    },
+    "articles": "記事 {count} 件 | 記事 {count} 件",
+    "feeds": "フィード {count} 件 | フィード {count} 件",
+    "minutes": "見出し約 {count} 分",
+    "articles_label": "記事",
+    "minutes_label": "見出しを読む分数",
+    "ai_server": "WebBites AI が作成",
+    "ai_device": "お使いのデバイスで作成",
+    "ai_fallback": "AI なしでまとめました",
+    "badge_device": "デバイス上",
+    "issue": "今号の内容",
+    "open_article": "記事を開く",
+    "end_title": "ダイジェストは以上です",
+    "end_text": "すべて読み終えました。次のダイジェストは準備ができ次第お届けします。",
+    "replay": "もう一度見る",
+    "previous": "前へ",
+    "next": "次へ",
+    "close": "閉じる",
+    "not_found": "このダイジェストは見つかりません。",
+    "email_me": "このダイジェストをメールで送る",
+    "emailed": "メールを送信しました。",
+    "email_failed": "メールを送信できませんでした。",
+    "delete": "このダイジェストを削除",
+    "delete_failed": "ダイジェストを削除できませんでした。",
+    "settings": {
+      "title": "ダイジェスト",
+      "description": "購読しているニュースやフィードをまとめた、あなた専用のダイジェスト。いつでも読み返せるように保存されます。",
+      "enabled": "ダイジェストを受け取る",
+      "enabled_hint": "フィードの新着記事から選ばれます。",
+      "frequency": "頻度",
+      "morning": "毎朝",
+      "daily": "毎日",
+      "weekly": "毎週",
+      "weekday": "曜日",
+      "time": "時刻",
+      "next": "次のダイジェスト: {time}",
+      "last": "前回のダイジェスト: {time}",
+      "never": "ダイジェストはまだ作成されていません",
+      "notify": "通知する",
+      "notify_hint": "iPhone、iPad、Mac では、アプリを閉じていても準備ができたときに通知します。",
+      "email": "メールで受け取る",
+      "email_hint": "アカウントのメールアドレスに送信されます。",
+      "style": "標準のデザイン",
+      "ai_note": "WebBites AI が作成します。iPhone、iPad、Mac のアプリでは、デバイス上の Apple Intelligence を選べます。",
+      "ai_device_active": "ダイジェストはお使いのアプリがデバイス上で作成します。クラウドで作成する設定に戻せます。",
+      "ai_use_cloud": "クラウド AI を使う",
+      "ai_free_note": "現在のプランでは、ダイジェストは AI を使わず、新着記事をフィードごとにまとめます。アップグレードすると、WebBites AI が見出しと各記事の一言を書きます。",
+      "feed_title": "ダイジェストのフィード",
+      "feed_hint": "すべてのダイジェストは、フィードリーダーに追加できる非公開フィードにも保存されます。アドレスは他の人に教えないでください。",
+      "copy": "アドレスをコピー",
+      "rotate": "新しいアドレスを発行",
+      "rotated": "完了しました。以前のアドレスは使えなくなりました。",
+      "stats_title": "ブックマークのまとめ",
+      "stats_hint": "保存したものについての短いメール。種類、タグ、ヒートマップ、そしてあなたがどんなタイプの保存家か。",
+      "stats_weekly": "毎週",
+      "stats_monthly": "毎月",
+      "stats_off": "オフ",
+      "stats_open": "インサイトを見る",
+      "stats_send": "いま送信",
+      "stats_sent": "送信しました。受信トレイをご確認ください。",
+      "stats_failed": "メールを送信できませんでした。",
+      "view_all": "すべてのダイジェストを見る",
+      "save_failed": "ダイジェストの設定を保存できませんでした。",
+      "load_failed": "ダイジェストの設定を読み込めませんでした。"
+    }
+  },
+  "insights": {
+    "nav": "インサイト",
+    "title": "ブックマークのインサイト",
+    "period": "期間",
+    "period_weekly": "週",
+    "period_monthly": "月",
+    "period_year": "年",
+    "load_failed": "インサイトを読み込めませんでした。",
+    "bookmarks": "件のブックマークを保存 | 件のブックマークを保存",
+    "vs_before": "前の期間との比較",
+    "in_library": "ライブラリに {count} 件",
+    "play_wrapped": "振り返りを見る",
+    "you_are": "あなたは",
+    "types_title": "保存しているもの",
+    "nothing": "まだありません。",
+    "heatmap": "直近26週間",
+    "less": "少ない",
+    "more": "多い",
+    "streak_line": "{current} 日連続 · 最長 {longest} 日",
+    "rhythm": "あなたのリズム",
+    "rhythm_tip": "{day}の{hour}ごろに最も多く保存しています。読む時間を決めるのにぴったりです。",
+    "tags_title": "よく使うタグ",
+    "top_sites": "よく保存するサイト",
+    "highlights": "もう一度見てほしいもの",
+    "wrapped": "振り返り",
+    "wrapped_title_weekly": "今週のブックマーク",
+    "wrapped_title_monthly": "今月のブックマーク",
+    "wrapped_title_year": "今年のブックマーク",
+    "wrapped_intro": "タップして保存したものを見る。",
+    "you_saved": "保存した数",
+    "mostly": "いちばん多いのは",
+    "your_tags": "あなたのタグ",
+    "you_save_most": "いちばん保存する曜日",
+    "around": "{hour}ごろ",
+    "your_streak": "連続記録",
+    "longest_streak": "日連続 | 日連続",
+    "see_dashboard": "ダッシュボードを見る",
+    "types": {
+      "website": "ウェブページ",
+      "article": "記事",
+      "video": "動画",
+      "image": "画像",
+      "pdf": "PDF",
+      "text": "ノート",
+      "recipe": "レシピ",
+      "movie": "映画",
+      "game": "ゲーム",
+      "audio": "音声"
+    },
+    "persona": {
+      "night_owl": {
+        "title": "夜型のフクロウ",
+        "blurb": "保存の多くは日が暮れてから。いちばん深いウサギの穴は夜11時に始まります。"
+      },
+      "early_bird": {
+        "title": "朝型の早起きさん",
+        "blurb": "一日が始まる前、最初のコーヒーと一緒に集めています。"
+      },
+      "video_binger": {
+        "title": "動画ビンジ派",
+        "blurb": "保存したものの多くは観るもの。あとで観るリストにも、あとで観るリストがあります。"
+      },
+      "visual_collector": {
+        "title": "ビジュアルコレクター",
+        "blurb": "目で保存する人。画像、参考資料、見栄えのするもの。"
+      },
+      "note_taker": {
+        "title": "ノートテイカー",
+        "blurb": "保存するだけでなく、書き留めています。ライブラリの大部分があなた自身の言葉です。"
+      },
+      "researcher": {
+        "title": "リサーチャー",
+        "blurb": "論文、長文記事、リファレンス資料。覚えるためだけでなく、理解するために保存しています。"
+      },
+      "librarian": {
+        "title": "ライブラリアン",
+        "blurb": "保存したほぼすべてにタグ付け。未来のあなたもちゃんと見つけられます。"
+      },
+      "weekend_saver": {
+        "title": "週末の保存家",
+        "blurb": "ブラウジングは自分の時間に。ライブラリが育つのは土曜と日曜です。"
+      },
+      "streaker": {
+        "title": "継続の達人",
+        "blurb": "1週間以上、1日も欠かさず。続けることがすべてです。"
+      },
+      "explorer": {
+        "title": "エクスプローラー",
+        "blurb": "いろいろなものに好奇心いっぱい。気になったものを保存して、どんどん進みます。"
+      },
+      "newcomer": {
+        "title": "ニューカマー",
+        "blurb": "始めたばかり。もう少し保存すると、ここにあなたのパターンが表れます。"
+      }
+    }
   }
 }

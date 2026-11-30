@@ -9,8 +9,9 @@
  * becomes the new address and the old address is told about it.
  */
 
-import { defineEventHandler, readBody } from 'h3';
+import { defineHandler, readBody } from 'nitro/h3';
 import { confirmEmailChange } from '#root/server/utils/emailChange';
+import { defineRouteMeta } from 'nitro'
 
 defineRouteMeta({
     openAPI: {
@@ -38,7 +39,7 @@ defineRouteMeta({
     },
 });
 
-export default defineEventHandler(async (event) => {
+export default defineHandler(async (event) => {
     const body = (await readBody(event).catch(() => ({}))) || {};
     return { success: true, ...(await confirmEmailChange(body.token)) };
 });

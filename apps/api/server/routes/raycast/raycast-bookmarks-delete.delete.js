@@ -1,7 +1,8 @@
-import { defineEventHandler, getRouterParam, createError } from 'h3'
+import { defineHandler, getRouterParam, HTTPError } from 'nitro/h3'
 import Parse from 'parse/node.js'
 import { batchDeleteFromParse } from '#root/server/routes/batchDelete.post.js'
 import { requireRaycastAuth } from '../../utils/raycast-auth.js'
+import { defineRouteMeta } from 'nitro'
 
 Parse.initialize(import.meta.env.VITE_PARSE_ID, import.meta.env.VITE_PARSE_JS_KEY, import.meta.env.VITE_PARSE_MASTER_KEY)
 Parse.serverURL = import.meta.env.VITE_PARSE_URL
@@ -117,13 +118,13 @@ defineRouteMeta({
   }
 });
 
-export default defineEventHandler(async (event) => {
+export default defineHandler(async (event) => {
   try {
     const raycastUser = await requireRaycastAuth(event)
     const bookmarkId = getRouterParam(event, 'id')
 
     if (!bookmarkId) {
-      throw createError({
+      throw new HTTPError({
         statusCode: 400,
         statusMessage: 'Bookmark ID is required'
       })
@@ -139,7 +140,7 @@ export default defineEventHandler(async (event) => {
     const bookmark = await bookmarkQuery.first({ useMasterKey: true })
 
     if (!bookmark) {
-      throw createError({
+      throw new HTTPError({
         statusCode: 404,
         statusMessage: 'Bookmark not found'
       })
@@ -163,7 +164,7 @@ export default defineEventHandler(async (event) => {
       throw error
     }
     
-    throw createError({
+    throw new HTTPError({
       statusCode: 500,
       statusMessage: 'Failed to delete bookmark'
     })

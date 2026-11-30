@@ -1,4 +1,4 @@
-import { defineEventHandler, getQuery, sendStream, setResponseHeaders } from 'h3'
+import { defineHandler, getQuery, setResponseHeaders } from 'nitro/h3'
 import { Readable } from 'stream'
 import { getOpenAIAudio } from '#root/server/utils/aiClients'
 import LZString from 'lz-string'
@@ -10,6 +10,7 @@ import { getUserWithPlan, getAudioQuota } from '../../../utils/plans'
 import { normaliseVoice, speechInstructions, splitForSpeech, stripHtmlForSpeech, SPEECH_TEXT_LIMIT } from '../../../utils/audio-auth'
 import { contentLanguageName } from '../../../utils/aiLanguage'
 import { audioTokenSecret } from '#root/server/utils/audio-auth'
+import { defineRouteMeta } from 'nitro'
 
 Parse.initialize(
   process.env.VITE_PARSE_ID as string,
@@ -85,21 +86,20 @@ class UsageError extends Error {
   }
 }
 
-export default defineEventHandler(async (event) => {
+export default defineHandler(async (event) => {
   try {
-    const origin = event.node.req.headers.origin || '*'
-    const res = event.node.res
+    const origin = (event.req.headers.get('origin') ?? undefined) || '*'
+    setResponseHeaders(event, {
+      'Access-Control-Allow-Origin': origin,
+      'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+      'Access-Control-Allow-Headers': 'Content-Type, Authorization, Accept',
+      'Access-Control-Allow-Credentials': 'true',
+      'Access-Control-Max-Age': '86400',
+    })
 
-    res.setHeader('Access-Control-Allow-Origin', origin)
-    res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS')
-    res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization, Accept')
-    res.setHeader('Access-Control-Allow-Credentials', 'true')
-    res.setHeader('Access-Control-Max-Age', '86400')
-
-    if (event.method === 'OPTIONS') {
-      res.statusCode = 204
-      res.end()
-      return
+    if (event.req.method === 'OPTIONS') {
+      event.res.status = 204
+      return ''
     }
 
     const query = getQuery(event) as { token?: string; text?: string }
@@ -255,8 +255,8 @@ export default defineEventHandler(async (event) => {
       }
     }
 
-    // Hand h3 a web stream instead of res.write()-ing chunks. Under the Bun
-    // preset event.node.res is a shim that buffers every write and only emits
+    // Hand h3 a web stream instead of res.write()-ing chunks. Under Nitro 2's
+    // Bun preset event.node.res was a shim that buffered every write and only emitted
     // the response (with a Content-Length) at res.end(), so nothing reached the
     // wire until the whole ~50s generation finished — long past BunnyCDN's 30s
     // origin timeout, which answered the client with a 502 while usage had
@@ -281,20 +281,16 @@ export default defineEventHandler(async (event) => {
       Expires: '0',
     })
 
-    return sendStream(event, responseBody.pipeThrough(collector))
+    return responseBody.pipeThrough(collector)
   } catch (error: any) {
-    const res = event.node.res
-    if (!res.headersSent) {
-      res.statusCode = error.statusCode || 500
-      return {
-        success: false,
-        message: error.message,
-        error: error.message,
-        errorType: error.name || 'ServerError',
-      }
-    } else {
-      res.end()
-      return error
+    // Nothing has been sent yet: once the stream is returned, its errors no
+    // longer land here.
+    event.res.status = error.statusCode || 500
+    return {
+      success: false,
+      message: error.message,
+      error: error.message,
+      errorType: error.name || 'ServerError',
     }
   }
 })

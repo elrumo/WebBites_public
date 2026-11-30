@@ -1,8 +1,9 @@
-import { defineEventHandler, readBody, getRouterParam, createError } from 'h3';
+import { defineHandler, readBody, getRouterParam, HTTPError } from 'nitro/h3';
 import { initParseForBoards, requireAuth, getOwnedBoardOrThrow } from '#root/server/utils/boardUtils';
 import { isMemberRole } from '#root/server/utils/boardAccessRules';
 import { displayNames, getMemberOrThrow, serializeMember } from '#root/server/utils/boardSharing';
 import { notifyBoardAudience } from '#root/server/utils/boardNotifications';
+import { defineRouteMeta } from 'nitro'
 
 defineRouteMeta({
   openAPI: {
@@ -21,13 +22,13 @@ defineRouteMeta({
   },
 });
 
-export default defineEventHandler(async (event) => {
+export default defineHandler(async (event) => {
   initParseForBoards();
   const auth = await requireAuth(event);
   const boardId = getRouterParam(event, 'boardId')!;
   const memberId = getRouterParam(event, 'memberId')!;
   const { role } = (await readBody(event)) ?? {};
-  if (!isMemberRole(role)) throw createError({ statusCode: 400, statusMessage: 'role must be viewer or editor' });
+  if (!isMemberRole(role)) throw new HTTPError({ statusCode: 400, statusMessage: 'role must be viewer or editor' });
 
   const board = await getOwnedBoardOrThrow(auth.user, boardId);
   const row = await getMemberOrThrow(board, memberId);

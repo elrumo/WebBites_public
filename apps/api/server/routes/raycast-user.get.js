@@ -1,6 +1,7 @@
-import { defineEventHandler, createError } from 'h3'
+import { defineHandler, HTTPError } from 'nitro/h3'
 import Parse from 'parse/node.js'
 import { requireRaycastAuth } from '../utils/raycast-auth.js'
+import { defineRouteMeta } from 'nitro'
 
 Parse.initialize(import.meta.env.VITE_PARSE_ID, import.meta.env.VITE_PARSE_JS_KEY, import.meta.env.VITE_PARSE_MASTER_KEY)
 Parse.serverURL = import.meta.env.VITE_PARSE_URL
@@ -129,7 +130,7 @@ defineRouteMeta({
   }
 });
 
-export default defineEventHandler(async (event) => {
+export default defineHandler(async (event) => {
   try {
     const raycastUser = await requireRaycastAuth(event)
 
@@ -161,7 +162,7 @@ export default defineEventHandler(async (event) => {
       throw error
     }
     
-    throw createError({
+    throw new HTTPError({
       statusCode: 500,
       statusMessage: 'Failed to retrieve user information'
     })

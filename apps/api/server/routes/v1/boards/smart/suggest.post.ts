@@ -1,5 +1,5 @@
 import Parse from 'parse/node.js';
-import { defineEventHandler, readBody } from 'h3';
+import { defineHandler, readBody } from 'nitro/h3';
 import {
   initParseForBoards, requireAuth, getUserBoards, Websites, sanitizeBoard,
 } from '#root/server/utils/boardUtils';
@@ -7,6 +7,7 @@ import { askClaude, mapWithConcurrency } from '#root/server/utils/serverUtils.js
 import { useJev, toBookmark, jevTopicScores } from '#root/server/utils/automations';
 import { bestTopic } from '#root/server/utils/jevTopics';
 import type { BoardSuggestion, SuggestBoardsResponse } from '#root/server/types/board.types';
+import { defineRouteMeta } from 'nitro'
 
 defineRouteMeta({
   openAPI: {
@@ -33,7 +34,7 @@ defineRouteMeta({
   },
 });
 
-export default defineEventHandler(async (event) => {
+export default defineHandler(async (event) => {
   initParseForBoards();
   const auth = await requireAuth(event);
   const body = await readBody(event) || {};

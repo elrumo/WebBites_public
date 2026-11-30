@@ -1,4 +1,4 @@
-import { defineEventHandler, readBody, getRouterParam, createError } from 'h3';
+import { defineHandler, readBody, getRouterParam, HTTPError } from 'nitro/h3';
 import { initParseForBoards, requireAuth, getOwnedBoardOrThrow, getSharingState } from '#root/server/utils/boardUtils';
 import { INVITE_TTL_MS, MAX_MEMBERS_PER_BOARD, parseInvites } from '#root/server/utils/boardAccessRules';
 import { displayName, inviteMember, listMembers, recentInviteEmails } from '#root/server/utils/boardSharing';
@@ -6,6 +6,7 @@ import { notifyBoardAudience } from '#root/server/utils/boardNotifications';
 import { sendEmail } from '#root/server/utils/serverUtils.js';
 import { boardInviteEmail } from '#root/emailTemplates/boardInviteTemplate';
 import { siteUrl } from '#root/server/utils/site';
+import { defineRouteMeta } from 'nitro'
 
 /** Invitation emails one person may send in a day: each goes to an address they typed. */
 const MAX_INVITE_EMAILS_PER_DAY = 30;
@@ -47,7 +48,7 @@ defineRouteMeta({
   },
 });
 
-export default defineEventHandler(async (event) => {
+export default defineHandler(async (event) => {
   initParseForBoards();
   const auth = await requireAuth(event);
   const boardId = getRouterParam(event, 'boardId')!;
@@ -57,7 +58,7 @@ export default defineEventHandler(async (event) => {
   try {
     invites = parseInvites(body?.invites, auth.email);
   } catch (error: any) {
-    throw createError({ statusCode: 400, statusMessage: error.message });
+    throw new HTTPError({ statusCode: 400, statusMessage: error.message });
   }
 
   const board = await getOwnedBoardOrThrow(auth.user, boardId);
@@ -66,10 +67,10 @@ export default defineEventHandler(async (event) => {
   const known = new Set(current.map((row) => row.get('email')));
   const added = invites.filter((invite) => !known.has(invite.email)).length;
   if (current.length + added > MAX_MEMBERS_PER_BOARD) {
-    throw createError({ statusCode: 400, statusMessage: `A board can be shared with at most ${MAX_MEMBERS_PER_BOARD} people` });
+    throw new HTTPError({ statusCode: 400, statusMessage: `A board can be shared with at most ${MAX_MEMBERS_PER_BOARD} people` });
   }
   if ((await recentInviteEmails(auth.userId)) + invites.length > MAX_INVITE_EMAILS_PER_DAY) {
-    throw createError({ statusCode: 429, statusMessage: 'You have sent a lot of invitations today. Try again tomorrow.' });
+    throw new HTTPError({ statusCode: 429, statusMessage: 'You have sent a lot of invitations today. Try again tomorrow.' });
   }
 
   const inviterName = displayName(auth.user);

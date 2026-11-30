@@ -1,4 +1,6 @@
 import Parse from 'parse/node.js';
+import { defineRouteMeta } from 'nitro'
+import { defineHandler } from 'nitro/h3'
 
 defineRouteMeta({
   openAPI: {
@@ -24,7 +26,7 @@ defineRouteMeta({
   }
 });
 
-export default defineEventHandler(async (event) => {
+export default defineHandler(async (event) => {
   try {
     // Initialize Parse
     if (!Parse.applicationId) {

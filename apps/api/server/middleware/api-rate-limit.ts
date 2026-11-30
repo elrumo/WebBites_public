@@ -1,4 +1,4 @@
-import { defineEventHandler, setHeaders, createError, getRequestIP, getRequestURL } from 'h3'
+import { defineHandler, setHeaders, HTTPError, getRequestIP, getRequestURL } from 'nitro/h3'
 import { getRedisClient, ensureRedisConnected } from '../utils/redis'
 import { isRateLimitExempt, resolveClientIp, rateLimitCredential, rateLimitIdentifier, bearerToken } from '../utils/rateLimitTarget'
 import { validateInternalApiKey } from '../utils/api-keys'
@@ -31,12 +31,12 @@ const RATE_LIMIT_LUA = `
   return { current, ttl }
 `
 
-export default defineEventHandler(async (event) => {
+export default defineHandler(async (event) => {
   try {
     // The docs UI, the OpenAPI document and the health check are never worth
     // throttling, and a 429 on them looks like the whole API is down.
     const pathname = getRequestURL(event).pathname
-    if (isRateLimitExempt(pathname, event.method)) return
+    if (isRateLimitExempt(pathname, event.req.method)) return
 
     // Our own services are not rate limited. Every one of them presents the
     // same internal key, so they all landed in a single bucket: the website's
@@ -64,10 +64,10 @@ export default defineEventHandler(async (event) => {
     // this process through the load balancer.
     const credential = rateLimitCredential({
       verified: event.context.verifiedCredential,
-      presented: bearerToken(event.node.req.headers.authorization),
+      presented: bearerToken((event.req.headers.get('authorization') ?? undefined)),
       path: pathname,
     })
-    const clientIp = resolveClientIp(event.node.req.headers, getRequestIP(event))
+    const clientIp = resolveClientIp(Object.fromEntries(event.req.headers), getRequestIP(event))
     const identifier = rateLimitIdentifier(credential, clientIp)
 
     const rateLimitKey = `rate_limit:${identifier}`
@@ -96,7 +96,7 @@ export default defineEventHandler(async (event) => {
         'Retry-After': String(ttlSeconds || WINDOW_SECONDS)
       })
 
-      throw createError({
+      throw new HTTPError({
         statusCode: 429,
         message: 'Rate limit exceeded. Please try again later.'
       })

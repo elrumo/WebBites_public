@@ -1,11 +1,12 @@
 import Parse from 'parse/node.js';
-import { defineEventHandler, readBody, getRouterParam, createError } from 'h3';
+import { defineHandler, readBody, getRouterParam, HTTPError } from 'nitro/h3';
 import {
   initParseForBoards, requireAuth, getOwnedBoardOrThrow,
   Websites, addBookmarkToBoard, updateBoardBookmarkCount,
 } from '#root/server/utils/boardUtils';
 import { matchBookmarksToBoard } from '#root/server/utils/automations';
 import { notifyBoardAudience } from '#root/server/utils/boardNotifications';
+import { defineRouteMeta } from 'nitro'
 
 defineRouteMeta({
   openAPI: {
@@ -34,7 +35,7 @@ defineRouteMeta({
   },
 });
 
-export default defineEventHandler(async (event) => {
+export default defineHandler(async (event) => {
   initParseForBoards();
   const auth = await requireAuth(event);
   const boardId = getRouterParam(event, 'boardId')!;
@@ -44,7 +45,7 @@ export default defineEventHandler(async (event) => {
   const board = await getOwnedBoardOrThrow(auth.user, boardId);
   const mode = board.get('mode');
   if (mode !== 'smart' && mode !== 'mixed') {
-    throw createError({ statusCode: 400, statusMessage: 'Board must be smart or mixed mode' });
+    throw new HTTPError({ statusCode: 400, statusMessage: 'Board must be smart or mixed mode' });
   }
 
   // Fetch bookmarks to analyze
