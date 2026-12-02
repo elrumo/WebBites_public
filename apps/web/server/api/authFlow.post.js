@@ -1,6 +1,13 @@
 import Parse from 'parse/node';
 import { ensureParseInitialized } from '../utils/parseRuntime'
 
+// Waitlist entry limits. The questionnaire is three short free-text answers.
+const MAX_EMAIL_LENGTH = 254
+const MAX_NAME_LENGTH = 100
+const MAX_QUESTIONNAIRE_JSON_LENGTH = 4000
+// Something@something.tld, no spaces. Deliverability is the email's problem.
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+
 export default defineEventHandler(async (event) => {
   ensureParseInitialized()
 
@@ -51,6 +58,7 @@ export default defineEventHandler(async (event) => {
       let funcName = body?.funcName || 'authFlow';
       let email = body.email ? body.email : null;
       let name = body.name ? body.name : null;
+      let waitlistQuestionnaire = body.waitlistQuestionnaire ? body.waitlistQuestionnaire : null;
       let password = body.password ? body.password : null;
       let isNewUser = true;
 
@@ -61,6 +69,62 @@ export default defineEventHandler(async (event) => {
           if (value !== null && typeof value !== 'string') {
               throw createError({ statusCode: 400, statusMessage: 'Invalid request' })
           }
+      }
+
+      const Waitlist = Parse.Object.extend('waitlist');
+
+      if (funcName == 'isEmailOnWaitlist'){
+          const waitlistQuery = new Parse.Query(Waitlist);
+          waitlistQuery.equalTo("email", email);
+          const rows = await waitlistQuery.find({ useMasterKey: true });
+          // Only what the sign-up form needs: this route is anonymous, and the rows
+          // also hold the person's questionnaire answers.
+          const waitlistEntries = rows.map((row) => ({
+              objectId: row.id,
+              email: row.get('email'),
+              name: row.get('name'),
+              canCreateAccount: row.get('canCreateAccount') === true,
+          }));
+          return { waitlistEntries, canCreateAccount: waitlistEntries[0]?.canCreateAccount ?? false };
+      }
+
+      if (funcName == 'saveToWaitlist'){
+          // An anonymous master-key write, so it takes only what the waitlist form sends
+          // (AuthModal.vue: email, name, three questionnaire answers), at sizes a person
+          // types, and one row per email.
+          const cleanEmail = typeof email === 'string' ? email.trim() : ''
+          if (!cleanEmail || cleanEmail.length > MAX_EMAIL_LENGTH || !EMAIL_PATTERN.test(cleanEmail)) {
+              throw createError({ statusCode: 400, statusMessage: 'A valid email is required' })
+          }
+          const cleanName = typeof name === 'string' ? name.trim() : ''
+          if (cleanName.length > MAX_NAME_LENGTH) {
+              throw createError({ statusCode: 400, statusMessage: 'Name is too long' })
+          }
+          if (waitlistQuestionnaire !== null) {
+              const isPlainObject = typeof waitlistQuestionnaire === 'object' && !Array.isArray(waitlistQuestionnaire)
+              const json = isPlainObject ? JSON.stringify(waitlistQuestionnaire) : ''
+              if (!isPlainObject || json.length > MAX_QUESTIONNAIRE_JSON_LENGTH) {
+                  throw createError({ statusCode: 400, statusMessage: 'Invalid questionnaire' })
+              }
+          }
+
+          // Stored lower-cased; older rows may not be, so both spellings count as already on the list.
+          const normalisedEmail = cleanEmail.toLowerCase()
+          const existingQuery = new Parse.Query(Waitlist);
+          existingQuery.containedIn("email", [...new Set([cleanEmail, normalisedEmail, email])]);
+          if (await existingQuery.first({ useMasterKey: true })) {
+              // Not an error for someone filling the form in twice: they are on the list.
+              return { result: null, alreadyOnWaitlist: true }
+          }
+
+          const waitlist = new Waitlist();
+          waitlist.set("email", normalisedEmail);
+          waitlist.set("name", cleanName || null);
+          waitlist.set("questionnaire", waitlistQuestionnaire);
+          const result = await waitlist.save(null, { useMasterKey: true });
+
+          // Only the new row's id, not every field.
+          return { result: { objectId: result.id } }
       }
 
       const query = new Parse.Query(Parse.User);

@@ -2,6 +2,7 @@ declare var require: any;
 
 require('./userFuncs.js')
 require('./newMain.js')
+require('./notifications.js')
 
 // A text note: a bookmark row with no URL, only text and tags.
 Parse.Cloud.define("saveNote", async (request: any) => {
