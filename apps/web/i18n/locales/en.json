@@ -541,7 +541,8 @@
     "faq": "FAQ",
     "features": "Features",
     "pricing": "Pricing",
-    "self_host": "Self-host"
+    "self_host": "Self-host",
+    "blog": "Blog"
   },
   "plans": {
     "features": {
@@ -842,6 +843,17 @@
         "cooldown": "Wait a minute before sending another email.",
         "send_failed": "We couldn't send the email. Please try again in a moment."
       }
+    },
+    "self_host": {
+      "title": "Self host",
+      "description": "WebBites is open source. Run your own copy on a computer or server you control, with every feature and no limits.",
+      "button_guide": "Self-hosting guide",
+      "button_repo": "View on GitHub"
+    },
+    "blog": {
+      "title": "Blog",
+      "description": "News, stories and the thinking behind WebBites.",
+      "button": "Open the blog"
     }
   },
   "testimonials": {
@@ -2824,5 +2836,18 @@
         "blurb": "Just getting started. Save a few more things and your pattern will show up here."
       }
     }
+  },
+  "open_source_banner": {
+    "title": "WebBites is now fully open source",
+    "body": "Every feature, free to self host on your own server.",
+    "read_more": "Read the story",
+    "hide": "Hide"
+  },
+  "blog": {
+    "title": "Blog",
+    "subtitle": "News, stories and the thinking behind WebBites.",
+    "empty": "No posts yet.",
+    "back": "All posts",
+    "min_read": "{minutes} min read"
   }
 }

@@ -541,7 +541,8 @@
     "faq": "Preguntes freqüents",
     "features": "Funcions",
     "pricing": "Preus",
-    "self_host": "Allotja-ho tu"
+    "self_host": "Allotja-ho tu",
+    "blog": "Blog"
   },
   "plans": {
     "features": {
@@ -842,6 +843,17 @@
         "cooldown": "Espera un minut abans d'enviar un altre correu.",
         "send_failed": "No hem pogut enviar el correu. Torna-ho a provar d'aquí a un moment."
       }
+    },
+    "self_host": {
+      "title": "Autoallotjar",
+      "description": "WebBites és de codi obert. Executa la teva pròpia còpia en un ordinador o servidor que controlis, amb totes les funcions i sense límits.",
+      "button_guide": "Guia d'autoallotjament",
+      "button_repo": "Veure a GitHub"
+    },
+    "blog": {
+      "title": "Blog",
+      "description": "Novetats, històries i les idees darrere de WebBites.",
+      "button": "Obrir el blog"
     }
   },
   "testimonials": {
@@ -2824,5 +2836,18 @@
         "blurb": "Acabes de començar. Desa algunes coses més i el teu patró apareixerà aquí."
       }
     }
+  },
+  "open_source_banner": {
+    "title": "WebBites ja és totalment de codi obert",
+    "body": "Totes les funcions, lliures per allotjar al teu propi servidor.",
+    "read_more": "Llegir la història",
+    "hide": "Amagar"
+  },
+  "blog": {
+    "title": "Blog",
+    "subtitle": "Novetats, històries i les idees darrere de WebBites.",
+    "empty": "Encara no hi ha articles.",
+    "back": "Tots els articles",
+    "min_read": "{minutes} min de lectura"
   }
 }

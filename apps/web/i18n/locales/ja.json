@@ -541,7 +541,8 @@
     "faq": "よくある質問",
     "features": "機能",
     "pricing": "料金",
-    "self_host": "セルフホスト"
+    "self_host": "セルフホスト",
+    "blog": "ブログ"
   },
   "plans": {
     "features": {
@@ -842,6 +843,17 @@
         "cooldown": "1 分ほど待ってから再送信してください。",
         "send_failed": "メールを送信できませんでした。しばらくしてからもう一度お試しください。"
       }
+    },
+    "self_host": {
+      "title": "セルフホスト",
+      "description": "WebBites はオープンソースです。自分で管理するコンピューターやサーバーで、すべての機能を制限なしで動かせます。",
+      "button_guide": "セルフホストガイド",
+      "button_repo": "GitHub で見る"
+    },
+    "blog": {
+      "title": "ブログ",
+      "description": "WebBites のお知らせ、ストーリー、その背景にある考え。",
+      "button": "ブログを開く"
     }
   },
   "testimonials": {
@@ -2824,5 +2836,18 @@
         "blurb": "始めたばかり。もう少し保存すると、ここにあなたのパターンが表れます。"
       }
     }
+  },
+  "open_source_banner": {
+    "title": "WebBites は完全にオープンソースになりました",
+    "body": "すべての機能を、自分のサーバーで自由にホストできます。",
+    "read_more": "記事を読む",
+    "hide": "非表示"
+  },
+  "blog": {
+    "title": "ブログ",
+    "subtitle": "WebBites のお知らせ、ストーリー、その背景にある考え。",
+    "empty": "まだ記事はありません。",
+    "back": "すべての記事",
+    "min_read": "{minutes} 分で読めます"
   }
 }

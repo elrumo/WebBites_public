@@ -48,7 +48,7 @@
           variant="outline"
           size="sm"
           icon="i-tabler-server-2"
-          class="hidden lg:inline-flex font-bold rounded-full"
+          class="hidden xl:inline-flex font-bold rounded-full"
         >
           {{ $t('navigation.self_host') }}
         </UButton>
@@ -129,6 +129,7 @@ const links = computed(() => selfHosted
     { label: t('navigation.features'), to: '/#features' },
     { label: t('navigation.pricing'), to: '/#pricing' },
     { label: t('navigation.developers'), to: '/developers' },
+    { label: t('navigation.blog'), to: '/blog' },
     { label: t('navigation.faq'), to: '/faq' },
   ])
 const { log } = useDevLog()

@@ -1,6 +1,7 @@
 <template>
   <div>
       <AppModals/>
+      <OpenSourceBanner/>
 
       <div
           class="app-content-shell"
