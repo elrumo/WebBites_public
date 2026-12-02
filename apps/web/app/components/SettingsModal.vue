@@ -442,6 +442,52 @@
                         {{ $t('settings.developer.button') }}
                     </UButton>
                 </template>
+
+                <!-- Self host -->
+                <template v-else-if="activeSection === 'self_host'">
+                    <header class="settings-pane-header">
+                        <h2 class="settings-pane-title">{{ $t('settings.self_host.title') }}</h2>
+                        <p class="settings-pane-subtitle">{{ $t('settings.self_host.description') }}</p>
+                    </header>
+
+                    <div class="flex flex-wrap gap-2">
+                        <UButton
+                            color="neutral"
+                            icon="i-tabler-server-2"
+                            class="w-fit"
+                            @click="goTo('/developers/docs/self-hosting')"
+                        >
+                            {{ $t('settings.self_host.button_guide') }}
+                        </UButton>
+                        <UButton
+                            color="neutral"
+                            variant="outline"
+                            icon="i-tabler-brand-github"
+                            class="w-fit"
+                            :to="SELF_HOST_REPO_URL"
+                            target="_blank"
+                        >
+                            {{ $t('settings.self_host.button_repo') }}
+                        </UButton>
+                    </div>
+                </template>
+
+                <!-- Blog -->
+                <template v-else-if="activeSection === 'blog'">
+                    <header class="settings-pane-header">
+                        <h2 class="settings-pane-title">{{ $t('settings.blog.title') }}</h2>
+                        <p class="settings-pane-subtitle">{{ $t('settings.blog.description') }}</p>
+                    </header>
+
+                    <UButton
+                        color="neutral"
+                        icon="i-heroicons-book-open"
+                        class="w-fit"
+                        @click="goTo('/blog')"
+                    >
+                        {{ $t('settings.blog.button') }}
+                    </UButton>
+                </template>
                 </div>
                 </Transition>
                 </div>
@@ -457,6 +503,7 @@ import { ref, computed } from 'vue';
 import { useMediaQuery } from '@vueuse/core';
 import { storeToRefs } from 'pinia';
 import { useStore } from '~/stores/myStore';
+import { SELF_HOST_REPO_URL } from '~/utils/devApi';
 
 const { locale, locales, setLocale, finalizePendingLocaleChange, switchLocalePath } = useI18n()
 import { useI18n } from 'vue-i18n';
@@ -505,6 +552,7 @@ watch(deleteAccountModal, (open) => {
 });
 
 const activeSection = ref('account');
+const selfHosted = useRuntimeConfig().public.selfHosted;
 
 // Below Tailwind's `sm` breakpoint the sidebar and the content pane cannot
 // share the width, so the modal turns into a single column: a list of sections
@@ -528,6 +576,9 @@ const sections = computed(() => [
   { id: 'about', label: t('settings_modal.extensions_label'), icon: 'i-heroicons-puzzle-piece' },
   { id: 'assistants', label: t('settings.assistants.title'), icon: 'i-heroicons-sparkles' },
   { id: 'developer', label: t('settings.developer.title'), icon: 'i-heroicons-code-bracket' },
+  { id: 'self_host', label: t('settings.self_host.title'), icon: 'i-tabler-server-2' },
+  // The blog is webbites.io's; a self-hosted install has none.
+  ...(selfHosted ? [] : [{ id: 'blog', label: t('settings.blog.title'), icon: 'i-heroicons-book-open' }]),
 ]);
 
 // Direction of the tab change: 'down' when moving to a lower tab, 'up' when moving higher.
@@ -566,10 +617,11 @@ onMounted(async () => {
   if (urlParams.get('backupConnect')) openSection('backups');
 })
 
-const goToDevelopers = () => {
+const goTo = (path) => {
   showSettingsModal.value = false;
-  navigateTo('/developers');
+  navigateTo(path);
 };
+const goToDevelopers = () => goTo('/developers');
 
 const handleLogout = () => {
     store.logout();

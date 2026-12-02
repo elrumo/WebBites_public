@@ -541,7 +541,8 @@
     "faq": "常见问题",
     "features": "功能",
     "pricing": "价格",
-    "self_host": "自行托管"
+    "self_host": "自行托管",
+    "blog": "博客"
   },
   "plans": {
     "features": {
@@ -842,6 +843,17 @@
         "cooldown": "请等待一分钟后再发送邮件。",
         "send_failed": "无法发送邮件，请稍后重试。"
       }
+    },
+    "self_host": {
+      "title": "自托管",
+      "description": "WebBites 是开源的。在你掌控的电脑或服务器上运行属于你自己的副本，功能齐全，没有限制。",
+      "button_guide": "自托管指南",
+      "button_repo": "在 GitHub 上查看"
+    },
+    "blog": {
+      "title": "博客",
+      "description": "WebBites 的新闻、故事以及背后的思考。",
+      "button": "打开博客"
     }
   },
   "testimonials": {
@@ -2808,5 +2820,18 @@
         "blurb": "刚刚开始。再保存几样，你的专属模式就会在这里出现。"
       }
     }
+  },
+  "open_source_banner": {
+    "title": "WebBites 现已完全开源",
+    "body": "所有功能，都可以免费托管在你自己的服务器上。",
+    "read_more": "阅读全文",
+    "hide": "隐藏"
+  },
+  "blog": {
+    "title": "博客",
+    "subtitle": "WebBites 的新闻、故事以及背后的思考。",
+    "empty": "还没有文章。",
+    "back": "所有文章",
+    "min_read": "阅读约 {minutes} 分钟"
   }
 }

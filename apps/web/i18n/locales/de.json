@@ -541,7 +541,8 @@
     "faq": "FAQ",
     "features": "Funktionen",
     "pricing": "Preise",
-    "self_host": "Selbst hosten"
+    "self_host": "Selbst hosten",
+    "blog": "Blog"
   },
   "plans": {
     "features": {
@@ -842,6 +843,17 @@
         "cooldown": "Warte eine Minute, bevor du eine weitere E-Mail sendest.",
         "send_failed": "Wir konnten die E-Mail nicht senden. Bitte versuche es gleich noch einmal."
       }
+    },
+    "self_host": {
+      "title": "Selbst hosten",
+      "description": "WebBites ist Open Source. Betreibe deine eigene Kopie auf einem Computer oder Server, den du kontrollierst – mit allen Funktionen und ohne Limits.",
+      "button_guide": "Anleitung zum Selbsthosten",
+      "button_repo": "Auf GitHub ansehen"
+    },
+    "blog": {
+      "title": "Blog",
+      "description": "Neuigkeiten, Geschichten und die Gedanken hinter WebBites.",
+      "button": "Blog öffnen"
     }
   },
   "testimonials": {
@@ -2808,5 +2820,18 @@
         "blurb": "Du fängst gerade an. Speichere noch ein paar Dinge und dein Muster erscheint hier."
       }
     }
+  },
+  "open_source_banner": {
+    "title": "WebBites ist jetzt vollständig Open Source",
+    "body": "Alle Funktionen, frei auf deinem eigenen Server zu hosten.",
+    "read_more": "Die Geschichte lesen",
+    "hide": "Ausblenden"
+  },
+  "blog": {
+    "title": "Blog",
+    "subtitle": "Neuigkeiten, Geschichten und die Gedanken hinter WebBites.",
+    "empty": "Noch keine Beiträge.",
+    "back": "Alle Beiträge",
+    "min_read": "{minutes} Min. Lesezeit"
   }
 }
