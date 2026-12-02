@@ -2543,6 +2543,22 @@
       "description": "Un lector integrado para blogs, noticias y newsletters, sin algoritmos. Lee, escucha o resume cada artículo, y guarda los mejores en tu biblioteca.",
       "image_alt": "El lector de feeds de WebBites en un Mac, con los feeds en la barra lateral y un artículo abierto al lado"
     },
+    "kobo": {
+      "title": "Lee donde quieras, incluso en un Kobo",
+      "description": "Tus feeds y artículos guardados te acompañan en cada pantalla. Con la app de WebBites para Cobalt, también están en tu lector Kobo: sin distracciones, en tinta electrónica y disponibles sin conexión.",
+      "point_feeds": "Sigue cualquier feed RSS o Atom, blog o newsletter, e importa tus suscripciones desde otro lector con OPML.",
+      "point_kobo": "En un Kobo: tus feeds, No leídos, Leer más tarde y marcadores guardados, cada artículo con su resumen de IA y el texto completo.",
+      "point_signin": "Inicia sesión escaneando un código QR con el móvil. No hay nada que escribir en el lector.",
+      "point_offline": "La última sincronización se queda en el lector, y lo que leas sin conexión se sincroniza al volver a tener wifi.",
+      "install": "Consigue Cobalt para Kobo",
+      "install_note": "Instala Cobalt una vez y añade WebBites desde su App Store.",
+      "mock_alt": "La app de WebBites en un lector Kobo, con la lista de feeds y sus artículos sin leer",
+      "mock_feeds": "Feeds",
+      "mock_unread": "No leídos",
+      "mock_later": "Después",
+      "mock_saved": "Guardados",
+      "mock_unread_total": "{count} sin leer"
+    },
     "where": {
       "title": "Dónde vive tu biblioteca",
       "separate": "Una cuenta de WebBites se sincroniza en todas partes. Una biblioteca en el dispositivo se queda en tu iPhone, iPad o Mac, sin cuenta. Son independientes: una biblioteca en el dispositivo nunca aparece en la web ni en una cuenta, y las compras no se trasladan de una a otra.",

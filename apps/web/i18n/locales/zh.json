@@ -2543,6 +2543,22 @@
       "description": "内置阅读器，适用于博客、新闻和电子报，没有算法推荐。每篇文章都可以阅读、收听或生成摘要，并把好文章保存到资料库。",
       "image_alt": "Mac 上的 WebBites 订阅源阅读器，侧边栏是订阅源，旁边打开着一篇文章"
     },
+    "kobo": {
+      "title": "随处阅读，Kobo 上也可以",
+      "description": "你的订阅源和保存的文章会跟随你到每一块屏幕。借助 Cobalt 版 WebBites 应用，它们也能出现在你的 Kobo 电子阅读器上：安静的墨水屏，离线也能读。",
+      "point_feeds": "订阅任何 RSS 或 Atom 源、博客或新闻通讯，并可通过 OPML 从其他阅读器导入订阅。",
+      "point_kobo": "在 Kobo 上：你的订阅源、未读、稍后阅读和已保存的书签，每篇文章都附有 AI 摘要和全文。",
+      "point_signin": "用手机扫描二维码即可登录，无需在阅读器上输入任何内容。",
+      "point_offline": "上次同步的内容会保留在阅读器上，离线阅读的记录会在重新连上 Wi-Fi 后同步。",
+      "install": "获取 Kobo 版 Cobalt",
+      "install_note": "先安装一次 Cobalt，然后从它的 App Store 添加 WebBites。",
+      "mock_alt": "Kobo 电子阅读器上的 WebBites 应用，列出订阅源及其未读数",
+      "mock_feeds": "订阅源",
+      "mock_unread": "未读",
+      "mock_later": "稍后",
+      "mock_saved": "已保存",
+      "mock_unread_total": "{count} 篇未读"
+    },
     "where": {
       "title": "您的资料库存放在哪里",
       "separate": "WebBites 账户会在所有设备间同步。设备资料库无需账户，只保存在您的 iPhone、iPad 或 Mac 上。两者相互独立：设备资料库永远不会出现在网页或账户中，购买项目也不能互相转移。",

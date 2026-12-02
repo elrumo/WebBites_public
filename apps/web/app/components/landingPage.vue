@@ -313,6 +313,57 @@
           </div>
         </section>
 
+        <!-- Read anywhere: the feeds above, taken off the desk and onto an
+             e-reader through the Cobalt app for Kobo. The device is drawn in
+             CSS rather than photographed, so it stays crisp and matches the
+             e-ink greys at every width. -->
+        <section id="kobo" class="kobo-section">
+          <div class="flex flex-col gap-4 md:max-w-[48%]">
+            <h2 class="text-3xl md:text-4xl landing-page-title">{{ $t('landing_page.kobo.title') }}</h2>
+            <p class="text-neutral-400 text-lg">{{ $t('landing_page.kobo.description') }}</p>
+            <ul class="kobo-points">
+              <li>{{ $t('landing_page.kobo.point_feeds') }}</li>
+              <li>{{ $t('landing_page.kobo.point_kobo') }}</li>
+              <li>{{ $t('landing_page.kobo.point_signin') }}</li>
+              <li>{{ $t('landing_page.kobo.point_offline') }}</li>
+            </ul>
+            <div class="flex flex-col gap-2 pt-1">
+              <UButton
+                to="https://bandarlabs.github.io/Cobalt/install/"
+                target="_blank"
+                color="neutral"
+                size="lg"
+                trailing-icon="i-heroicons-arrow-up-right"
+                class="font-bold rounded-xl w-fit"
+              >
+                {{ $t('landing_page.kobo.install') }}
+              </UButton>
+              <p class="text-sm text-neutral-500">{{ $t('landing_page.kobo.install_note') }}</p>
+            </div>
+          </div>
+
+          <div class="kobo-device" role="img" :aria-label="$t('landing_page.kobo.mock_alt')">
+            <div class="kobo-screen" aria-hidden="true">
+              <div class="kobo-topbar">
+                <span class="font-bold">WebBites</span>
+                <span>{{ $t('landing_page.kobo.mock_unread_total', { count: 37 }) }}</span>
+              </div>
+              <div class="kobo-tabs">
+                <span class="kobo-tab-active">{{ $t('landing_page.kobo.mock_feeds') }}</span>
+                <span>{{ $t('landing_page.kobo.mock_unread') }}</span>
+                <span>{{ $t('landing_page.kobo.mock_later') }}</span>
+                <span>{{ $t('landing_page.kobo.mock_saved') }}</span>
+              </div>
+              <ul class="kobo-rows">
+                <li v-for="feed in koboMockFeeds" :key="feed.name">
+                  <span class="truncate">{{ feed.name }}</span>
+                  <span class="kobo-count">{{ feed.count }}</span>
+                </li>
+              </ul>
+            </div>
+          </div>
+        </section>
+
         <!-- Platforms — the same wall the browser shows, one section below it,
              so the captures read as the same library rather than a second
              product. Only the two native apps are pictured: the browser is the
@@ -758,6 +809,15 @@ const mainFeatures = computed(() => landingPageData.features.map(withText))
 const moreFeatures = computed(() => landingPageData.moreFeatures.map(withText))
 const whatsNext = landingPageData.whatsNext
 const timelineData = landingPageData.timelineData;
+// Made-up feed names for the Kobo mock-up: proper names, so not translated.
+const koboMockFeeds = [
+  { name: 'Morning Brief', count: 12 },
+  { name: 'Field Notes', count: 8 },
+  { name: 'The Weekly Byte', count: 6 },
+  { name: 'Slow Web Journal', count: 4 },
+  { name: 'Design Digest', count: 4 },
+  { name: 'Small Kitchen', count: 3 },
+];
 const faqs = ref(landingPageData.faqs);
 const scrollHandler = ref(null);
 const linkPreviewIndexHover = ref(null);
@@ -1102,6 +1162,56 @@ onBeforeUnmount(() => {
 
 .where-rules {
   @apply flex flex-col gap-2 text-neutral-400;
+}
+
+.kobo-section {
+  @apply w-[90%] max-w-5xl mx-auto pt-16 md:pt-24 flex flex-col md:flex-row md:items-center md:justify-between gap-10 md:gap-12 text-left;
+}
+.kobo-points {
+  @apply flex list-disc flex-col gap-1.5 pl-5 text-neutral-400;
+}
+
+/* A Kobo Clara-sized reader: a matte bezel thicker at the bottom, and an
+   off-white e-ink screen in flat greys with no colour and no shadows inside. */
+.kobo-device {
+  @apply self-center shrink-0 w-[78%] max-w-[300px] rounded-[1.75rem] bg-neutral-800 p-3 pb-10;
+  box-shadow: 0 0 0 1px rgb(255 255 255 / 0.06), 0 28px 56px rgb(0 0 0 / 0.6);
+  transform: rotate(2deg);
+}
+.kobo-screen {
+  @apply flex flex-col rounded-md overflow-hidden text-[13px] leading-snug;
+  aspect-ratio: 3 / 4;
+  background: #e9e7e1;
+  color: #1c1c1c;
+  font-family: Georgia, 'Times New Roman', serif;
+}
+.kobo-topbar {
+  @apply flex items-center justify-between px-3 py-2;
+  border-bottom: 2px solid #1c1c1c;
+}
+.kobo-tabs {
+  @apply flex justify-between px-3 py-1.5 text-[11px];
+  border-bottom: 1px solid #9a9893;
+}
+.kobo-tab-active {
+  @apply font-bold underline underline-offset-4;
+}
+.kobo-rows {
+  @apply flex flex-col;
+}
+.kobo-rows li {
+  @apply flex items-center justify-between gap-3 px-3 py-2.5;
+  border-bottom: 1px solid #c9c7c1;
+}
+/* The phone-width reader has room for five rows; the sixth would be cut in half. */
+@media (max-width: 767px) {
+  .kobo-rows li:nth-child(n + 6) {
+    display: none;
+  }
+}
+.kobo-count {
+  @apply shrink-0 rounded-full px-2 text-[11px] font-bold;
+  border: 1px solid #1c1c1c;
 }
 
 .native-section {

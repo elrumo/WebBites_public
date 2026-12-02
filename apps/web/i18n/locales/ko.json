@@ -2543,6 +2543,22 @@
       "description": "블로그, 뉴스, 뉴스레터를 위한 내장 리더. 알고리즘은 없습니다. 글마다 읽고, 듣고, 요약하고, 좋은 글은 라이브러리에 저장하세요.",
       "image_alt": "Mac의 WebBites 피드 리더. 사이드바에 피드가 있고 옆에 글이 열려 있습니다"
     },
+    "kobo": {
+      "title": "어디서나 읽으세요. Kobo에서도요",
+      "description": "피드와 저장한 글이 모든 화면에서 함께합니다. Cobalt용 WebBites 앱으로 Kobo 전자책 리더에서도 읽을 수 있어요. 차분한 전자잉크 화면에서, 오프라인으로도요.",
+      "point_feeds": "RSS나 Atom 피드, 블로그, 뉴스레터를 구독하고, 다른 리더의 구독 목록은 OPML로 가져올 수 있어요.",
+      "point_kobo": "Kobo에서는 피드, 읽지 않음, 나중에 읽기, 저장한 북마크를 볼 수 있고, 각 글에는 AI 요약과 전문이 함께 있어요.",
+      "point_signin": "휴대폰으로 QR 코드를 스캔해 로그인하세요. 리더에서 아무것도 입력할 필요가 없어요.",
+      "point_offline": "마지막 동기화 내용은 리더에 남고, 오프라인에서 읽은 기록은 Wi-Fi에 다시 연결되면 동기화돼요.",
+      "install": "Kobo용 Cobalt 받기",
+      "install_note": "Cobalt를 한 번 설치한 뒤 App Store에서 WebBites를 추가하세요.",
+      "mock_alt": "Kobo 전자책 리더에서 피드와 읽지 않은 글 수를 보여 주는 WebBites 앱",
+      "mock_feeds": "피드",
+      "mock_unread": "읽지 않음",
+      "mock_later": "나중에",
+      "mock_saved": "저장됨",
+      "mock_unread_total": "읽지 않음 {count}개"
+    },
     "where": {
       "title": "라이브러리가 저장되는 곳",
       "separate": "WebBites 계정은 어디서나 동기화됩니다. 기기 라이브러리는 계정 없이 iPhone, iPad 또는 Mac에만 저장됩니다. 둘은 별개입니다. 기기 라이브러리는 웹이나 계정에 나타나지 않으며, 구매 내역도 서로 옮겨지지 않습니다.",

@@ -2543,6 +2543,22 @@
       "description": "Un lector integrat per a blogs, notícies i butlletins, sense algoritmes. Llegeix, escolta o resumeix cada article, i desa els millors a la teva biblioteca.",
       "image_alt": "El lector de canals de WebBites en un Mac, amb els canals a la barra lateral i un article obert al costat"
     },
+    "kobo": {
+      "title": "Llegeix on vulguis, fins i tot en un Kobo",
+      "description": "Els teus feeds i articles desats t'acompanyen a totes les pantalles. Amb l'app de WebBites per a Cobalt, també són al teu lector Kobo: sense distraccions, en tinta electrònica i disponibles sense connexió.",
+      "point_feeds": "Segueix qualsevol feed RSS o Atom, blog o butlletí, i importa les teves subscripcions des d'un altre lector amb OPML.",
+      "point_kobo": "En un Kobo: els teus feeds, No llegits, Llegir més tard i adreces d'interès desades, cada article amb el seu resum d'IA i el text complet.",
+      "point_signin": "Inicia la sessió escanejant un codi QR amb el mòbil. No cal escriure res al lector.",
+      "point_offline": "L'última sincronització es queda al lector, i el que llegeixis sense connexió se sincronitza quan tornis a tenir wifi.",
+      "install": "Aconsegueix Cobalt per a Kobo",
+      "install_note": "Instal·la Cobalt una vegada i afegeix WebBites des de la seva App Store.",
+      "mock_alt": "L'app de WebBites en un lector Kobo, amb la llista de feeds i els articles sense llegir",
+      "mock_feeds": "Feeds",
+      "mock_unread": "No llegits",
+      "mock_later": "Després",
+      "mock_saved": "Desats",
+      "mock_unread_total": "{count} sense llegir"
+    },
     "where": {
       "title": "On viu la teva biblioteca",
       "separate": "Un compte de WebBites se sincronitza a tot arreu. Una biblioteca al dispositiu es queda al teu iPhone, iPad o Mac, sense cap compte. Són independents: una biblioteca al dispositiu no apareix mai al web ni en un compte, i les compres no passen d'una a l'altra.",

@@ -2543,6 +2543,22 @@
       "description": "A built-in reader for blogs, news and newsletters, with no algorithm. Read, listen to or summarise each article, and save the best to your library.",
       "image_alt": "The WebBites feed reader on a Mac, with feeds in the sidebar and an article open beside them"
     },
+    "kobo": {
+      "title": "Read anywhere, even on a Kobo",
+      "description": "Your feeds and saved articles follow you to every screen. With the WebBites app for Cobalt, they're on your Kobo e-reader too: calm, on e-ink, and readable offline.",
+      "point_feeds": "Follow any RSS or Atom feed, blog or newsletter, and import your subscriptions from another reader with OPML.",
+      "point_kobo": "On a Kobo: your feeds, Unread, Read later and saved bookmarks, each article with its AI summary and full text.",
+      "point_signin": "Sign in by scanning a QR code with your phone. There's nothing to type on the reader.",
+      "point_offline": "Your last sync stays on the reader, and what you read offline syncs when you're back on Wi-Fi.",
+      "install": "Get Cobalt for Kobo",
+      "install_note": "Install Cobalt once, then add WebBites from its App Store.",
+      "mock_alt": "The WebBites app on a Kobo e-reader, listing feeds with their unread counts",
+      "mock_feeds": "Feeds",
+      "mock_unread": "Unread",
+      "mock_later": "Later",
+      "mock_saved": "Saved",
+      "mock_unread_total": "{count} unread"
+    },
     "where": {
       "title": "Where your library lives",
       "separate": "A WebBites account syncs everywhere. A device library stays on your iPhone, iPad or Mac, with no account at all. The two are separate: a device library never shows up on the web or in an account, and purchases don't carry over between them.",
