@@ -192,6 +192,7 @@ export const useStore = defineStore('websitesStore', {
     showBoardModal: false,
     boardToEdit: null,           // null = create mode, object = edit mode
     newBoardParentId: null,      // folder a board made from its menu starts in
+    newBoardWebsiteIds: [],      // bookmarks a board made from "Add to board" files on creation
     showFolderModal: false,
     folderToEdit: null,          // null = create mode, object = rename
     folderParentId: null,        // folder a new folder starts in
@@ -1201,6 +1202,14 @@ export const useStore = defineStore('websitesStore', {
     openNewBoardIn(parentId) {
       this.boardToEdit = null
       this.newBoardParentId = parentId
+      this.showBoardModal = true
+    },
+
+    /** New board from a bookmark's "Add to board" menu: the bookmarks go in once it's made. */
+    openNewBoardFor(websiteIds) {
+      this.boardToEdit = null
+      this.newBoardParentId = null
+      this.newBoardWebsiteIds = [...websiteIds]
       this.showBoardModal = true
     },
 

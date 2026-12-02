@@ -1,4 +1,11 @@
 <template>
+    <!-- Right-click opens the card's actions (the same as its ⋯ menu). Touch
+         keeps long-press-to-select, and a readonly card the browser's menu. -->
+    <UContextMenu
+        :items="contextMenuItems"
+        :disabled="contextMenuDisabled"
+        @update:open="onContextMenuOpen"
+    >
     <div
         ref="cardRootRef"
         @mouseenter="handleMouseEnter"
@@ -471,6 +478,7 @@
             </div>
         </div>
     </div>
+    </UContextMenu>
 </template>
 
 <script setup>
@@ -693,8 +701,16 @@ const handleRightClick = () =>{
 }
 
 // Readonly cards keep the browser's own menu (open in new tab, copy link).
+// With a mouse, right-click opens the actions menu; on touch screens a long
+// press still selects the card.
+const contextMenuDisabled = computed(() => props.readonly || isMobile.value || !props.website?.objectId);
+const { items: contextMenuItems, loadMemberships } = useBookmarkMenu(() => props.website, { open: true });
+const onContextMenuOpen = (open) => {
+    if (open) loadMemberships();
+};
+
 const onContextMenu = (event) => {
-    if (props.readonly) return;
+    if (props.readonly || !contextMenuDisabled.value) return;
     event.preventDefault();
     handleRightClick();
 };
