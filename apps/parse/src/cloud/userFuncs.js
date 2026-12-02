@@ -1,4 +1,5 @@
 const { assignAdminToNewUser } = require('./instance.js');
+const { markWaitlistAccountCreated } = require('./notifications.js');
 
 // Parse.Cloud.beforeDelete(Parse.User, async (request) => {
 //     try {
@@ -31,6 +32,7 @@ Parse.Cloud.afterSave(Parse.User, async (request) => {
 
     // The first account on a self-hosted install becomes its administrator.
     await assignAdminToNewUser(user);
+    await markWaitlistAccountCreated(user);
 });
 
 // Columns on `_User` that only the servers write: the plan and the Stripe and
