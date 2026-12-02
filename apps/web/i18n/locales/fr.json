@@ -541,7 +541,8 @@
     "faq": "FAQ",
     "features": "Fonctionnalités",
     "pricing": "Tarifs",
-    "self_host": "Auto-héberger"
+    "self_host": "Auto-héberger",
+    "blog": "Blog"
   },
   "plans": {
     "features": {
@@ -842,6 +843,17 @@
         "cooldown": "Patientez une minute avant d’envoyer un autre e-mail.",
         "send_failed": "Nous n’avons pas pu envoyer l’e-mail. Veuillez réessayer dans un instant."
       }
+    },
+    "self_host": {
+      "title": "Auto-héberger",
+      "description": "WebBites est open source. Faites tourner votre propre copie sur un ordinateur ou un serveur que vous contrôlez, avec toutes les fonctionnalités et sans limites.",
+      "button_guide": "Guide d'auto-hébergement",
+      "button_repo": "Voir sur GitHub"
+    },
+    "blog": {
+      "title": "Blog",
+      "description": "Nouveautés, histoires et réflexions derrière WebBites.",
+      "button": "Ouvrir le blog"
     }
   },
   "testimonials": {
@@ -2808,5 +2820,18 @@
         "blurb": "Vous débutez. Enregistrez encore quelques éléments et votre profil apparaîtra ici."
       }
     }
+  },
+  "open_source_banner": {
+    "title": "WebBites est désormais entièrement open source",
+    "body": "Toutes les fonctionnalités, libres à héberger sur votre propre serveur.",
+    "read_more": "Lire l'histoire",
+    "hide": "Masquer"
+  },
+  "blog": {
+    "title": "Blog",
+    "subtitle": "Nouveautés, histoires et réflexions derrière WebBites.",
+    "empty": "Aucun article pour l'instant.",
+    "back": "Tous les articles",
+    "min_read": "{minutes} min de lecture"
   }
 }

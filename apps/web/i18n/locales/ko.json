@@ -541,7 +541,8 @@
     "faq": "자주 묻는 질문",
     "features": "기능",
     "pricing": "가격",
-    "self_host": "셀프 호스팅"
+    "self_host": "셀프 호스팅",
+    "blog": "블로그"
   },
   "plans": {
     "features": {
@@ -842,6 +843,17 @@
         "cooldown": "잠시 후 다시 보내 주세요.",
         "send_failed": "이메일을 보내지 못했습니다. 잠시 후 다시 시도하세요."
       }
+    },
+    "self_host": {
+      "title": "셀프 호스팅",
+      "description": "WebBites는 오픈 소스입니다. 직접 관리하는 컴퓨터나 서버에서 모든 기능을 제한 없이 실행하세요.",
+      "button_guide": "셀프 호스팅 가이드",
+      "button_repo": "GitHub에서 보기"
+    },
+    "blog": {
+      "title": "블로그",
+      "description": "WebBites의 소식, 이야기, 그리고 그 뒤에 있는 생각.",
+      "button": "블로그 열기"
     }
   },
   "testimonials": {
@@ -2808,5 +2820,18 @@
         "blurb": "이제 막 시작했어요. 몇 개 더 저장하면 여기에 나만의 패턴이 나타나요."
       }
     }
+  },
+  "open_source_banner": {
+    "title": "WebBites가 이제 완전한 오픈 소스입니다",
+    "body": "모든 기능을 내 서버에서 자유롭게 호스팅하세요.",
+    "read_more": "이야기 읽기",
+    "hide": "숨기기"
+  },
+  "blog": {
+    "title": "블로그",
+    "subtitle": "WebBites의 소식, 이야기, 그리고 그 뒤에 있는 생각.",
+    "empty": "아직 글이 없습니다.",
+    "back": "모든 글",
+    "min_read": "{minutes}분 읽기"
   }
 }

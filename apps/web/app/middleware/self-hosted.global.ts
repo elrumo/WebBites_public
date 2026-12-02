@@ -11,7 +11,7 @@ export default defineNuxtRouteMiddleware((to) => {
   if (!useRuntimeConfig().public.selfHosted) return
 
   const path = to.path.replace(/\/+$/, '') || '/'
-  if (!HOSTED_ONLY_PAGES.has(path)) return
+  if (!HOSTED_ONLY_PAGES.has(path) && path !== '/blog' && !path.startsWith('/blog/')) return
 
   // Signed-out visitors land on /login; the auth middleware sends signed-in ones on to /app.
   const signedIn = Boolean(useCookie('parse.session').value)
