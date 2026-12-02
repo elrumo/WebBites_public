@@ -541,7 +541,8 @@
     "faq": "Preguntas frecuentes",
     "features": "Funciones",
     "pricing": "Precios",
-    "self_host": "Autoalojar"
+    "self_host": "Autoalojar",
+    "blog": "Blog"
   },
   "plans": {
     "features": {
@@ -842,6 +843,17 @@
         "cooldown": "Espera un minuto antes de enviar otro correo.",
         "send_failed": "No hemos podido enviar el correo. Inténtalo de nuevo en un momento."
       }
+    },
+    "self_host": {
+      "title": "Autoalojar",
+      "description": "WebBites es de código abierto. Ejecuta tu propia copia en un ordenador o servidor que controles, con todas las funciones y sin límites.",
+      "button_guide": "Guía de autoalojamiento",
+      "button_repo": "Ver en GitHub"
+    },
+    "blog": {
+      "title": "Blog",
+      "description": "Novedades, historias y las ideas detrás de WebBites.",
+      "button": "Abrir el blog"
     }
   },
   "testimonials": {
@@ -2824,5 +2836,18 @@
         "blurb": "Acabas de empezar. Guarda algunas cosas más y tu patrón aparecerá aquí."
       }
     }
+  },
+  "open_source_banner": {
+    "title": "WebBites ya es totalmente de código abierto",
+    "body": "Todas las funciones, libres para alojar en tu propio servidor.",
+    "read_more": "Leer la historia",
+    "hide": "Ocultar"
+  },
+  "blog": {
+    "title": "Blog",
+    "subtitle": "Novedades, historias y las ideas detrás de WebBites.",
+    "empty": "Todavía no hay artículos.",
+    "back": "Todos los artículos",
+    "min_read": "{minutes} min de lectura"
   }
 }
