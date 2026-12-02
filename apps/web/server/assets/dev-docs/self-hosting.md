@@ -27,7 +27,7 @@ Pick the way that suits where WebBites will run. They all set up the same thing.
 - **By hand, with compose.yaml:** one compose file and an `.env` you write yourself. See [By hand with compose.yaml](https://www.webbites.io/developers/docs/self-hosting-terminal#by-hand).
 - **With the `webbites-server` command:** the app's command-line side, for servers: `install`, `status`, `update`, `logs`. See [The webbites-server command](https://www.webbites.io/developers/docs/self-hosting-terminal#cli).
 
-![WebBites Server asking where you will use WebBites: on this Mac, or on a server at your own address](https://www.webbites.io/self-hosting/app/where.webp)
+![WebBites Server asking where you will use WebBites: on this Mac, or on a server at your own address](https://webbites.io/self-hosting/app/where.webp)
 
 The images are published on Docker Hub as `elrumo/webbites-web`, `elrumo/webbites-api`, `elrumo/webbites-parse` and `elrumo/webbites-screenshot`, for both `amd64` and `arm64`, and every way above uses them: nothing is built on your machine.
 
