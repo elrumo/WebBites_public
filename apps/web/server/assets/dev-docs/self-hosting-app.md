@@ -34,11 +34,11 @@ Open WebBites Server. The first time, it opens its setup page in your browser by
 
 If Docker is missing or not running, the page says which, and has a button to get it. Install it, open it once, and come back: the page notices on its own and moves on. If Docker is ready, you skip this step.
 
-![The setup page asking for Docker, with three steps and a Get Docker button](https://www.webbites.io/self-hosting/app/docker.webp)
+![The setup page asking for Docker, with three steps and a Get Docker button](https://webbites.io/self-hosting/app/docker.webp)
 
 ### 2. Where you will use it
 
-![Two choices: On this Mac, or On a server, at my own address](https://www.webbites.io/self-hosting/app/where.webp)
+![Two choices: On this Mac, or On a server, at my own address](https://webbites.io/self-hosting/app/where.webp)
 
 - **On this Mac** (or PC, or computer): WebBites runs on this computer and opens at `http://localhost`. Nothing to configure. Pick this to use it yourself, or to try it.
 - **On a server, at my own address**: WebBites answers at your own domain, with HTTPS, from anywhere. Pick this when the app runs on the machine that will serve WebBites, and you have a domain name pointing at it.
@@ -46,9 +46,9 @@ If Docker is missing or not running, the page says which, and has a button to ge
 
 ### 3. A few details
 
-![The details form for this computer, with the Advanced options open](https://www.webbites.io/self-hosting/app/details-computer.webp)
+![The details form for this computer, with the Advanced options open](https://webbites.io/self-hosting/app/details-computer.webp)
 
-![The details form for a server, asking for the domain](https://www.webbites.io/self-hosting/app/details-server.webp)
+![The details form for a server, asking for the domain](https://webbites.io/self-hosting/app/details-server.webp)
 
 - **Your domain** (server only), such as `bookmarks.example.com`. Point its DNS record at the server and open ports 80 and 443 first; the HTTPS certificate is then set up for you.
 - **Your email**, optional but recommended: only an account with this address can become the administrator. Leave it empty and the first account to sign up does.
@@ -64,15 +64,15 @@ Most people never open **Advanced**. It holds:
 
 Click **Install WebBites** and the page shows each step as it happens. The first time takes a few minutes, mostly to download WebBites. You can close the page: it keeps going, and the menu shows when it is done.
 
-![Setting things up: four steps, two done, one in progress](https://www.webbites.io/self-hosting/app/installing.webp)
+![Setting things up: four steps, two done, one in progress](https://webbites.io/self-hosting/app/installing.webp)
 
 If a step fails, the page says what happened in plain words and whether anything was changed. **Try again** takes you back to your answers. **Show details** has the full log, which is what to paste into an issue.
 
-![That didn't work: the failed step, a plain explanation and a Try again button](https://www.webbites.io/self-hosting/app/failed.webp)
+![That didn't work: the failed step, a plain explanation and a Try again button](https://webbites.io/self-hosting/app/failed.webp)
 
 ### 5. Create your account
 
-![WebBites is ready, with two things to do next and an Open WebBites button](https://www.webbites.io/self-hosting/app/ready.webp)
+![WebBites is ready, with two things to do next and an Open WebBites button](https://webbites.io/self-hosting/app/ready.webp)
 
 1. **Open WebBites and sign up straight away.** The first account becomes the administrator (or the account with your email, if you gave one).
 2. **Copy the `.env` file** from the WebBites folder somewhere safe. It holds the keys your data is encrypted with; without it a backup can't be read.
@@ -83,7 +83,7 @@ Then, as administrator, open **/admin → Settings** in WebBites to connect emai
 
 Open the setup page again from the menu, with **Settings and logs…**, to see how WebBites is doing. At the top: whether it is running, its version and address, **Open WebBites** and **Start** or **Stop**. When a new release is out, a banner offers it.
 
-![WebBites Server home: an update banner, Running, the address, Open WebBites, Stop and the list of services](https://www.webbites.io/self-hosting/app/home.webp)
+![WebBites Server home: an update banner, Running, the address, Open WebBites, Stop and the list of services](https://webbites.io/self-hosting/app/home.webp)
 
 ### Overview
 
@@ -105,13 +105,13 @@ Each part of WebBites, with a plain name and its state (Healthy, Starting…, Ha
 
 The latest lines from everything, or from one part. When something misbehaves, this is where to look, and what to paste into an issue.
 
-![The Logs tab: a button per part and the latest log lines](https://www.webbites.io/self-hosting/app/logs.webp)
+![The Logs tab: a button per part and the latest log lines](https://webbites.io/self-hosting/app/logs.webp)
 
 ### Settings
 
 The address and folder (with **Show** to open it), a reminder about backups, **Restart**, **Another install** to manage WebBites in a different folder, and the versions of WebBites and of the app.
 
-![The Settings tab: address, folder, backups, restart, another install and version](https://www.webbites.io/self-hosting/app/settings.webp)
+![The Settings tab: address, folder, backups, restart, another install and version](https://webbites.io/self-hosting/app/settings.webp)
 
 ### The menu
 

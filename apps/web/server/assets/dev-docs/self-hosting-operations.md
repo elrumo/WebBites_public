@@ -49,12 +49,12 @@ The first three keep the previous release's files in `.previous` in the WebBites
 
 ```bash
 cd webbites
-curl -fsSLO https://www.webbites.io/self-hosting/compose.yaml   # the release may have changed it
+curl -fsSLO https://webbites.io/self-hosting/compose.yaml   # the release may have changed it
 docker compose pull
 docker compose up -d
 ```
 
-If you edited `compose.yaml` (a trusted proxy, no screenshot service), see what changed before replacing it: `curl -fsSL https://www.webbites.io/self-hosting/compose.yaml | diff compose.yaml -`.
+If you edited `compose.yaml` (a trusted proxy, no screenshot service), see what changed before replacing it: `curl -fsSL https://webbites.io/self-hosting/compose.yaml | diff compose.yaml -`.
 
 Compose recreates only containers whose image changed, and Parse and the API run any data upgrades they need when they start.
 

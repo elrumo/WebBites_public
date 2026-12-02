@@ -24,7 +24,7 @@ export function setApiOrigin(origin) {
 // The open-source, self-hosted edition (the landing page and the self-hosting docs link to it).
 export const SELF_HOST_REPO_URL = 'https://github.com/elrumo/webbites_public'
 // The single compose file self-hosters download (public/self-hosting/compose.yaml).
-export const SELF_HOST_COMPOSE_URL = 'https://www.webbites.io/self-hosting/compose.yaml'
+export const SELF_HOST_COMPOSE_URL = 'https://webbites.io/self-hosting/compose.yaml'
 // The one-line installer: downloads only the deployment files of the latest release, no clone.
 export const SELF_HOST_GET_URL = 'https://raw.githubusercontent.com/elrumo/webbites_public/master/deploy/get.sh'
 // Where the WebBites Server app is downloaded from (attached to every release).

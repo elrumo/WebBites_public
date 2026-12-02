@@ -89,7 +89,7 @@ Make a folder, download `compose.yaml` into it and write a `.env` next to it wit
 
 ```bash
 mkdir webbites && cd webbites
-curl -fsSLO https://www.webbites.io/self-hosting/compose.yaml
+curl -fsSLO https://webbites.io/self-hosting/compose.yaml
 
 # Your address and fresh secrets
 cat > .env <<EOF
@@ -112,7 +112,7 @@ chmod 600 .env
 docker compose up -d
 ```
 
-That is the whole install. `compose.yaml` is the setup, the same for everyone: read it at https://www.webbites.io/self-hosting/compose.yaml. `.env` holds what is yours: the address and the secrets. Keep it private and back it up; upgrading replaces `compose.yaml` and never touches it. Email, AI, file storage and the rest are set from the admin page, so they are not in the file.
+That is the whole install. `compose.yaml` is the setup, the same for everyone: read it at https://webbites.io/self-hosting/compose.yaml. `.env` holds what is yours: the address and the secrets. Keep it private and back it up; upgrading replaces `compose.yaml` and never touches it. Email, AI, file storage and the rest are set from the admin page, so they are not in the file.
 
 The images are published on Docker Hub as `elrumo/webbites-web`, `elrumo/webbites-api`, `elrumo/webbites-parse` and `elrumo/webbites-screenshot`, for both `amd64` and `arm64`.
 
