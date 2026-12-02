@@ -1,5 +1,5 @@
 <template>
-  <UPopover :ui="{ content: 'min-w-[220px] rounded-lg' }">
+  <UPopover v-model:open="open" :ui="{ content: 'min-w-[220px] rounded-lg' }">
     <slot />
 
     <template #content>
@@ -41,13 +41,40 @@
             />
           </button>
         </div>
+
+        <!-- A board that doesn't exist yet: name it here, and the bookmarks go straight in. -->
+        <div class="mt-1.5 pt-1.5 border-t border-default">
+          <form v-if="creating" class="flex items-center gap-1.5" @submit.prevent="createAndAdd">
+            <UInput
+              ref="nameInput"
+              v-model="newName"
+              size="sm"
+              class="flex-1"
+              autofocus
+              :placeholder="$t('bookmarks.compose.board_name')"
+              @keydown.esc.stop="creating = false"
+            />
+            <UButton type="submit" size="sm" :loading="savingBoard" :disabled="!newName.trim()">
+              {{ $t('bookmarks.compose.create_board') }}
+            </UButton>
+          </form>
+          <button
+            v-else
+            type="button"
+            class="flex items-center gap-2 p-1.5 rounded-md hover:bg-neutral-100 dark:hover:bg-neutral-700 w-full text-left text-sm transition-colors"
+            @click="startCreating"
+          >
+            <UIcon name="i-tabler-square-plus" class="w-4 h-4 flex-shrink-0 opacity-60" />
+            <span class="truncate">{{ $t('bookmarks.compose.new_board') }}</span>
+          </button>
+        </div>
       </div>
     </template>
   </UPopover>
 </template>
 
 <script setup>
-import { ref, watch, computed } from 'vue'
+import { ref, watch, computed, nextTick } from 'vue'
 import { storeToRefs } from 'pinia'
 import { useStore } from '~/stores/myStore'
 
@@ -96,6 +123,45 @@ watch(() => props.website?.objectId, () => {
 }, { immediate: true })
 
 const isMember = (boardId) => memberBoardIds.value.has(boardId)
+
+const open = ref(false)
+const creating = ref(false)
+const newName = ref('')
+const savingBoard = ref(false)
+const nameInput = ref(null)
+
+watch(open, (value) => {
+  if (value) return
+  creating.value = false
+  newName.value = ''
+})
+
+const startCreating = async () => {
+  creating.value = true
+  await nextTick()
+  nameInput.value?.inputRef?.focus?.()
+}
+
+// Make the board, then add the bookmark(s) to it the same way a tick would.
+const createAndAdd = async () => {
+  const name = newName.value.trim()
+  if (!name || savingBoard.value) return
+  savingBoard.value = true
+  try {
+    const { createBoard } = useBoards()
+    const response = await createBoard({ name, mode: 'manual' })
+    if (!response?.board) throw new Error('createBoard returned no board')
+    boards.value.push({ ...response.board, bookmarkCount: response.board.bookmarkCount || 0 })
+    creating.value = false
+    newName.value = ''
+    await toggleBoard(response.board)
+  } catch (error) {
+    console.error('Error creating a board:', error)
+    store.showAlert({ message: t('bookmarks.compose.board_create_failed'), type: 'danger' })
+  } finally {
+    savingBoard.value = false
+  }
+}
 
 const toggleBoard = async (board) => {
   toggling.value = board.id
