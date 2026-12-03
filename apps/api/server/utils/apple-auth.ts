@@ -3,6 +3,7 @@ import Parse from 'parse/node.js'
 import { createRemoteJWKSet, jwtVerify } from 'jose'
 import { getFreePlanPointer } from './plans'
 import { isBillingEnabled } from './billing'
+import { assertSignupAllowed } from './signupPolicy'
 
 export interface AppleAuthData {
   id_token: string
@@ -295,7 +296,8 @@ export async function handleAppleAuth(appleAuth: AppleAuthData): Promise<AppleAu
     }
   }
 
-  // New user - create account
+  // New user - create account, if the admin's "Sign-ups" setting lets this address in.
+  await assertSignupAllowed(email)
   console.log('[handleAppleAuth] Creating new user for Apple ID:', appleUserId)
 
   const username = extractUsername(appleAuth.user, email, appleUserId)

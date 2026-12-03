@@ -1,6 +1,6 @@
 <template>
   <div class="flex flex-col gap-6 w-full max-w-3xl mx-auto">
-    <p class="text-sm opacity-70">
+    <p v-if="!only" class="text-sm opacity-70">
       The services your installation connects to. Anything set in the server's environment (<code>.env</code>) is
       locked here; everything else is saved in the database and used instead of the defaults.
     </p>
@@ -73,7 +73,7 @@
       </header>
 
       <div class="grid gap-4 sm:grid-cols-2">
-        <div v-for="field in visibleFields(group)" :key="field.key" class="flex flex-col gap-1" :class="field.kind === 'url' || field.key === 'MAIL_FROM' ? 'sm:col-span-2' : ''">
+        <div v-for="field in visibleFields(group)" :key="field.key" class="flex flex-col gap-1" :class="field.kind === 'url' || field.key === 'MAIL_FROM' || field.key === 'SIGNUP_ALLOWLIST' ? 'sm:col-span-2' : ''">
           <label :for="`s-${field.key}`" class="text-sm font-medium flex items-center gap-2">
             {{ field.label }}
             <UBadge v-if="field.locked" color="neutral" variant="soft" size="sm">Set by the environment</UBadge>
@@ -163,11 +163,14 @@ const STORAGE_KEY = 'wb-settings-pending-restart'
 // The address people use, so it is what Apple has to be told. The button sends the browser's own origin.
 const appleReturnUrl = computed(() => `${(import.meta.client ? window.location.origin : useRuntimeConfig().public.appUrl || '').replace(/\/+$/, '')}/auth/apple/callback`)
 
-const groups = computed(() => data.value?.groups ?? [])
+// `only` limits the page to some groups (the first-run /setup page shows a few of them).
+const props = defineProps({ only: { type: Array, default: null } })
+const groups = computed(() => (data.value?.groups ?? []).filter(g => !props.only || props.only.includes(g.id)))
 const fieldsOf = (group) => (data.value?.fields ?? []).filter(f => f.group === group.id)
 
 // Fields that only matter for the chosen provider are hidden until it is chosen.
 const visibleFields = (group) => fieldsOf(group).filter((f) => {
+  if (f.key === 'SIGNUP_ALLOWLIST') return form.SIGNUP_MODE === 'allowlist'
   if (group.id === 'mail') {
     const provider = form.MAIL_PROVIDER || (data.value.fields.find(x => x.key === 'MAIL_PROVIDER')?.value) || ''
     if (f.key.startsWith('SMTP_')) return provider === 'smtp' || provider === ''
@@ -250,6 +253,32 @@ async function save(group) {
     saving.value = null
   }
 }
+
+/** Saves every shown group that has changes. True when all of them saved. */
+// One request, because `save()` reloads the form and would drop the other groups' edits.
+async function saveAll() {
+  const dirty = groups.value.filter(groupDirty)
+  if (!dirty.length) return true
+  const values = {}
+  for (const key of dirty.flatMap(dirtyKeys)) values[key] = removed[key] ? null : form[key]
+  Object.keys(errors).forEach(k => delete errors[k])
+  saving.value = 'all'
+  try {
+    const result = await $fetch('/api/v1/admin/settings', { method: 'PUT', body: { values } })
+    pending.parse ||= result.restart.parse
+    pending.api ||= result.restart.api
+    persistPending()
+    await load()
+    return true
+  } catch (e) {
+    Object.assign(errors, detail(e).errors ?? {})
+    for (const g of dirty) notes[g.id] = { ok: false, text: errMessage(e, 'Could not save') }
+    return false
+  } finally {
+    saving.value = null
+  }
+}
+defineExpose({ saveAll })
 
 async function runTest(group, sendMail = false) {
   testing.value = sendMail ? 'mail-send' : group.id

@@ -20,6 +20,8 @@ export interface SettingField {
     options?: Array<{ value: string; label: string }>;
     min?: number;
     max?: number;
+    /** Longest value accepted, when not the usual 500 characters (4000 for secrets). */
+    maxLength?: number;
     /** A secret that is several lines long (a PEM key): rendered as a text area, checked and stored as PEM. */
     multiline?: boolean;
     /** Parse reads this too, and needs a restart to see a change. */
@@ -41,6 +43,8 @@ export interface SettingGroup {
 }
 
 export const GROUPS: SettingGroup[] = [
+    { id: 'signups', title: 'Who can create an account', testable: false,
+      description: 'Anyone who reaches this server, only the addresses or domains you list, or nobody. Existing accounts keep working whatever you choose. Takes effect as soon as you save.' },
     { id: 'mail', title: 'Email', testable: true,
       description: 'Used for password resets, board invitations and email-address changes. Without it, invitation links are shown in the app to copy by hand.' },
     { id: 'ai', title: 'AI endpoint', testable: true,
@@ -65,6 +69,18 @@ export const GROUPS: SettingGroup[] = [
 const yesNo = [{ value: 'true', label: 'Yes' }, { value: 'false', label: 'No' }];
 
 export const FIELDS: SettingField[] = [
+    // ---- sign-ups (utils/signupPolicy.ts) -----------------------------------------------------
+    { key: 'SIGNUP_MODE', group: 'signups', label: 'New accounts', kind: 'select', api: 'live',
+      options: [
+        { value: 'open', label: 'Anyone can sign up' },
+        { value: 'allowlist', label: 'Only the addresses below' },
+        { value: 'closed', label: 'Nobody (closed)' },
+      ],
+      help: 'Default: anyone can sign up.' },
+    { key: 'SIGNUP_ALLOWLIST', group: 'signups', label: 'Allowed addresses', kind: 'text', api: 'live', maxLength: 4000,
+      placeholder: 'ana@example.com, @mycompany.com',
+      help: 'Email addresses, or a whole domain written as @example.com. Separate them with commas.' },
+
     // ---- email --------------------------------------------------------------------------------
     { key: 'MAIL_PROVIDER', group: 'mail', label: 'Provider', kind: 'select', parse: true, api: 'live',
       options: [{ value: 'smtp', label: 'SMTP' }, { value: 'mailgun', label: 'Mailgun' }, { value: 'none', label: 'Off' }] },
@@ -146,7 +162,7 @@ export function validateChanges(changes: Record<string, unknown>): ValidationRes
         if (raw === null || raw === undefined || (typeof raw === 'string' && raw.trim() === '')) { values[key] = null; continue; }
         if (typeof raw !== 'string' && typeof raw !== 'number') { errors[key] = 'Must be text.'; continue; }
         const value = String(raw).trim();
-        const max = field.kind === 'secret' ? 4000 : 500;
+        const max = field.maxLength ?? (field.kind === 'secret' ? 4000 : 500);
         if (value.length > max) { errors[key] = `Too long (at most ${max} characters).`; continue; }
         if (field.multiline) {
             const pem = normalisePrivateKey(value);
@@ -171,6 +187,9 @@ export function validateChanges(changes: Record<string, unknown>): ValidationRes
                 if (u.protocol !== 'http:' && u.protocol !== 'https:') throw new Error('protocol');
             } catch { errors[key] = 'Must be a full http:// or https:// address.'; continue; }
         }
+        if (key === 'SIGNUP_ALLOWLIST' && !value.split(/[\s,;]+/).filter(Boolean).every((e) => SIGNUP_ENTRY.test(e))) {
+            errors[key] = 'Each entry must be an email address or a domain written as @example.com, separated by commas.'; continue;
+        }
         if (key === 'APPLE_CLIENT_IDS' && !value.split(',').every((id) => APPLE_ID.test(id.trim()))) {
             errors[key] = 'Must be one or more IDs such as com.example.webbites.web, separated by commas.'; continue;
         }
@@ -179,6 +198,7 @@ export function validateChanges(changes: Record<string, unknown>): ValidationRes
     return { ok: Object.keys(errors).length === 0, values, errors };
 }
 
+const SIGNUP_ENTRY = /^[^\s@,;]*@[^\s@,;]+\.[^\s@,;]+$/;
 const APPLE_ID = /^[A-Za-z0-9][A-Za-z0-9.-]{0,98}[A-Za-z0-9]$/;
 
 /**

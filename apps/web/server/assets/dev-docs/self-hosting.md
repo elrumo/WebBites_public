@@ -35,6 +35,8 @@ The images are published on Docker Hub as `elrumo/webbites-web`, `elrumo/webbite
 
 Open your WebBites (the address the installer shows) and create your account straight away: the first account becomes the administrator. With `INITIAL_ADMIN_EMAIL` set, only that address can claim it, so a stranger who finds the server first cannot. Leave it empty and whoever signs up first wins, so do not leave a fresh install unattended on the internet.
 
+As soon as your account is created, a setup screen asks who else may sign up: anyone, only the addresses or domains you list, or nobody. You can change it at any time.
+
 Then, as administrator, open /admin → Settings to connect email, an AI endpoint, file storage and the rest. No file editing needed.
 
 Anyone who can reach the server can sign up; there is no invite-only mode yet. If the server should stay private, put it behind a VPN or an authenticating proxy.

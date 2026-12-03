@@ -121,9 +121,11 @@ export default defineEventHandler(async (event) => {
 
   } catch (error: any) {
     console.error('Signup error:', error);
+    // The API's own message ("New accounts are closed…") rather than $fetch's "[POST] url: 403".
     return {
       success: false,
-      message: error.message || 'An error occurred during signup'
+      message: error.data?.statusMessage || error.statusMessage || error.message || 'An error occurred during signup',
+      errorCode: error.data?.data?.errorCode || error.data?.errorCode
     };
   }
 });

@@ -16,6 +16,7 @@ An empty variable counts as not set, so `FOO=` in `.env` does not lock anything.
 
 | Group | Variables | Takes effect |
 |---|---|---|
+| Who can create an account | `SIGNUP_MODE` (`open`, `allowlist`, `closed`), `SIGNUP_ALLOWLIST` (addresses and `@domain`s, comma-separated) | At once |
 | Email | `MAIL_PROVIDER`, `MAIL_FROM`, `SMTP_HOST/PORT/USER/PASS/SECURE`, `MAILGUN_API_KEY/DOMAIN/API_URL` | API at once; Parse after its restart |
 | AI endpoint | `AI_API_BASE_URL`, `AI_API_KEY`, `AI_API_STYLE`, `AI_TEXT_MODEL`, `AI_MULTIMODAL_MODEL`, `EMBEDDING_MODEL` | at once |
 | File storage | `FILES_DRIVER`, `S3_BUCKET`, `S3_ENDPOINT_URL`, `S3_REGION`, `S3_ACCESS_KEY`, `S3_SECRET_KEY`, `S3_PUBLIC_URL` | API at once; Parse after its restart |
