@@ -1,4 +1,5 @@
 import { setHeaders } from 'nitro/h3'
+import { cookieSecure } from '../../../utils/cookieSecure'
 import { validateParseToken } from '../../../utils/raycast-auth'
 import { createApiKey, pruneSessionKeys, SESSION_KEY_TTL_SECONDS } from '../../../utils/api-keys'
 import { defineRouteMeta } from 'nitro'
@@ -177,7 +178,7 @@ export default defineHandler(async (event) => {
     // Set API key as HTTP-only cookie
     const cookieOptions = {
       httpOnly: true,
-      secure: process.env.NODE_ENV === 'production' || process.env.DEV_HTTPS === 'true',
+      secure: cookieSecure(),
       sameSite: 'lax' as const,
       maxAge: 60 * 60 * 24 * 365, // 1 year
       path: '/'

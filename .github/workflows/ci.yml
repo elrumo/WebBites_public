@@ -99,6 +99,8 @@ jobs:
         run: node scripts/check-compose-env.mjs
       - name: shellcheck the scripts
         run: shellcheck deploy/install.sh deploy/get.sh apps/web/docker-entrypoint.sh apps/installer/packaging/build-macos-app.sh
+      - name: shellcheck the self-hosting installer and its tests (warnings and errors)
+        run: shellcheck -S warning apps/web/public/self-hosting/install.sh scripts/build-compose-variants.sh scripts/selfhost-tests/*.sh
       - name: The one-line installer sets up a folder from the deploy files alone
         run: |
           set -e
@@ -125,6 +127,21 @@ jobs:
           docker run --rm -e SITE_ADDRESS=test.example.com \
             -v "$PWD/deploy/Caddyfile:/etc/caddy/Caddyfile:ro" caddy:2.8-alpine \
             caddy validate --config /etc/caddy/Caddyfile
+      - name: The self-hosting compose files (single-file install) are current and load on old Compose
+        run: |
+          set -e
+          scripts/build-compose-variants.sh --check
+          # The oldest supported Compose (2.3) and a Synology-era one (2.9), checked by sha256.
+          mkdir -p "$RUNNER_TEMP/dc"
+          for v in v2.3.4 v2.9.0; do
+            base="https://github.com/docker/compose/releases/download/$v/docker-compose-linux-x86_64"
+            curl -fsSL "$base" -o "$RUNNER_TEMP/dc/dc-$v"
+            echo "$(curl -fsSL "$base.sha256" | cut -d' ' -f1)  $RUNNER_TEMP/dc/dc-$v" | sha256sum -c -
+            chmod +x "$RUNNER_TEMP/dc/dc-$v"
+          done
+          COMPOSE_BINS="docker $RUNNER_TEMP/dc/dc-v2.3.4 $RUNNER_TEMP/dc/dc-v2.9.0" scripts/selfhost-tests/compose-config.test.sh
+      - name: The self-hosting installer on a fake machine (AVX, ports, Docker pools, Compose versions, upgrades)
+        run: scripts/selfhost-tests/installer.test.sh
       - name: Lint workflows
         run: |
           bash <(curl -fsSL https://raw.githubusercontent.com/rhysd/actionlint/v1.7.7/scripts/download-actionlint.bash) 1.7.7

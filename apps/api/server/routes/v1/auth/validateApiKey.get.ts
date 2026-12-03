@@ -2,6 +2,7 @@ import { validateParseToken } from '../../../utils/raycast-auth'
 import { createApiKey, getApiKeyFromEvent } from '../../../utils/api-keys'
 import { validateApiKeyFromEvent } from '../../../utils/api-keys'
 import { log } from '../../../utils/bookmarkLogger'
+import { cookieSecure } from '../../../utils/cookieSecure'
 import { defineRouteMeta } from 'nitro'
 import { HTTPError, defineHandler, setCookie } from 'nitro/h3'
 
@@ -93,7 +94,7 @@ export default defineHandler(async (event) => {
   // Set as HTTP-only cookie
   setCookie(event, 'wb_api_key', apiKey, {
     httpOnly: true,
-    secure: process.env.NODE_ENV === 'production', // HTTPS only in production
+    secure: cookieSecure(), // follows the public address: https => Secure, plain-http local installs => not
     sameSite: 'lax',
     maxAge: 60 * 60 * 24 * 365, // 1 year
     path: '/'

@@ -14,18 +14,19 @@ WebBites is open source. The self-hosted edition is the same app as webbites.io,
 
 ## What you need
 
-- **Docker**: Docker Desktop on a Mac or Windows PC, or Docker Engine with Compose 2.23 or newer on Linux.
-- **2 GB of free memory**, or about 3 GB with page previews (the screenshot service).
-- To reach it from anywhere: a **domain name** pointing at the machine, with ports 80 and 443 open. To use it on one computer, nothing.
+- **Docker**: Docker Desktop on a Mac or Windows PC, or Docker Engine with Compose 2.3 or newer on Linux. Synology's Container Manager works too: see [Synology Container Manager](https://webbites.io/developers/docs/self-hosting-terminal#synology).
+- **2 GB of free memory**, or about 3 GB with page previews (the screenshot service), and about 3 GB of disk for the images, plus your data.
+- **A 64-bit CPU**: x86-64 with SSE4.2 and AVX (the bundled MongoDB needs AVX), or Arm 64-bit (Armv8.2 or newer for MongoDB: a Raspberry Pi 5, not a Pi 4). Some NAS and virtual machine CPUs have no AVX: see [Hardware](https://webbites.io/developers/docs/self-hosting-operations#hardware).
+- To reach it from anywhere: a **domain name** pointing at the machine, with ports 80 and 443 free, or a reverse proxy you already run. On your own network an IP address, a hostname or Tailscale is enough. See [How people reach it](https://webbites.io/developers/docs/self-hosting-terminal#reach). To use it on one computer, nothing.
 
 ## Install
 
 Pick the way that suits where WebBites will run. They all set up the same thing.
 
-- **On your Mac, PC or Linux desktop:** download the WebBites Server app. It checks Docker, asks two questions in your browser, installs, and then starts, stops and updates WebBites from the menu bar. No terminal. See [The WebBites Server app](https://www.webbites.io/developers/docs/self-hosting-app).
-- **On a server, with one command:** `curl -fsSL https://raw.githubusercontent.com/elrumo/webbites_public/master/deploy/get.sh | sh` downloads the latest release, asks for your domain and starts WebBites with HTTPS. See [Install from the terminal](https://www.webbites.io/developers/docs/self-hosting-terminal#one-command).
-- **By hand, with compose.yaml:** one compose file and an `.env` you write yourself. See [By hand with compose.yaml](https://www.webbites.io/developers/docs/self-hosting-terminal#by-hand).
-- **With the `webbites-server` command:** the app's command-line side, for servers: `install`, `status`, `update`, `logs`. See [The webbites-server command](https://www.webbites.io/developers/docs/self-hosting-terminal#cli).
+- **On your Mac, PC or Linux desktop:** download the WebBites Server app. It checks Docker, asks two questions in your browser, installs, and then starts, stops and updates WebBites from the menu bar. No terminal. See [The WebBites Server app](https://webbites.io/developers/docs/self-hosting-app).
+- **On a server, with one command:** `curl -fsSL https://raw.githubusercontent.com/elrumo/webbites_public/master/deploy/get.sh | sh` downloads the latest release, asks for your domain and starts WebBites with HTTPS. See [Install from the terminal](https://webbites.io/developers/docs/self-hosting-terminal#one-command).
+- **By hand, with compose.yaml:** one compose file and an `.env` you write yourself. See [By hand with compose.yaml](https://webbites.io/developers/docs/self-hosting-terminal#by-hand).
+- **With the `webbites-server` command:** the app's command-line side, for servers: `install`, `status`, `update`, `logs`. See [The webbites-server command](https://webbites.io/developers/docs/self-hosting-terminal#cli).
 
 ![WebBites Server asking where you will use WebBites: on this Mac, or on a server at your own address](https://webbites.io/self-hosting/app/where.webp)
 
@@ -45,11 +46,11 @@ Anyone who can reach the server can sign up; there is no invite-only mode yet. I
 
 | Container | Role |
 |---|---|
-| `caddy` | The only thing that listens on ports 80 and 443. Gets the HTTPS certificate. |
+| `caddy` | The only container that publishes ports: 80 and 443, unless HTTP_PORT and HTTPS_PORT say otherwise. Gets the HTTPS certificate when it serves your domain itself. |
 | `web` | The Nuxt web app. |
 | `api` | The backend: bookmarks, search, background jobs, the public API and the MCP server. |
 | `parse` | Parse Server: accounts, data, live updates and file serving. |
-| `mongo` | The database, and file storage unless you choose S3. |
+| `mongo` | The database, and file storage unless you choose S3. Not there when you use your own MongoDB. |
 | `redis` | Job queue, rate limits and developer API keys. Persisted: it is not just a cache. |
 | `meilisearch` | Search. |
 | `screenshot` | The headless browser that screenshots pages and renders JavaScript. Optional (page previews): leave it out to save about 1 GB of RAM. |
@@ -69,7 +70,7 @@ curl https://your.domain/v1/api/bookmarks?limit=5 \
 - OpenAPI reference: `https://your.domain/_docs/scalar`
 - MCP server for AI assistants: `https://your.domain/mcp`
 
-Self-hosted installs have no plans, so the [rate limits](https://www.webbites.io/developers/docs/rate-limits) are the hosted service's and do not apply.
+Self-hosted installs have no plans, so the [rate limits](https://webbites.io/developers/docs/rate-limits) are the hosted service's and do not apply.
 
 ## What is different, and what is missing
 
@@ -78,4 +79,4 @@ Self-hosted installs have no plans, so the [rate limits](https://www.webbites.io
 - The browser extension and the iOS and macOS apps are built against webbites.io and have no server-address setting yet. Use the web app (it installs as a PWA), the API or MCP.
 - Not built yet: invite-only sign-ups, an importer for boards and tags from a webbites.io backup, and running more than one Parse instance.
 
-Next: install with [the WebBites Server app](https://www.webbites.io/developers/docs/self-hosting-app) or [from the terminal](https://www.webbites.io/developers/docs/self-hosting-terminal), then read [configuration, backups and upgrades](https://www.webbites.io/developers/docs/self-hosting-operations).
+Next: install with [the WebBites Server app](https://webbites.io/developers/docs/self-hosting-app) or [from the terminal](https://webbites.io/developers/docs/self-hosting-terminal), then read [configuration, backups and upgrades](https://webbites.io/developers/docs/self-hosting-operations).

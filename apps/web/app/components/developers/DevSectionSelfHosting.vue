@@ -21,9 +21,10 @@
   <section>
     <h2 id="requirements">What you need</h2>
     <ul>
-      <li><strong>Docker</strong>: Docker Desktop on a Mac or Windows PC, or Docker Engine with Compose 2.23 or newer on Linux.</li>
-      <li><strong>2 GB of free memory</strong>, or about 3 GB with page previews (the screenshot service).</li>
-      <li>To reach it from anywhere: a <strong>domain name</strong> pointing at the machine, with ports 80 and 443 open. To use it on one computer, nothing.</li>
+      <li><strong>Docker</strong>: Docker Desktop on a Mac or Windows PC, or Docker Engine with Compose 2.3 or newer on Linux. Synology's Container Manager works too: see <NuxtLink to="/developers/docs/self-hosting-terminal#synology">Synology Container Manager</NuxtLink>.</li>
+      <li><strong>2 GB of free memory</strong>, or about 3 GB with page previews (the screenshot service), and about 3 GB of disk for the images, plus your data.</li>
+      <li><strong>A 64-bit CPU</strong>: x86-64 with SSE4.2 and AVX (the bundled MongoDB needs AVX), or Arm 64-bit (Armv8.2 or newer for MongoDB: a Raspberry Pi 5, not a Pi 4). Some NAS and virtual machine CPUs have no AVX: see <NuxtLink to="/developers/docs/self-hosting-operations#hardware">Hardware</NuxtLink>.</li>
+      <li>To reach it from anywhere: a <strong>domain name</strong> pointing at the machine, with ports 80 and 443 free, or a reverse proxy you already run. On your own network an IP address, a hostname or Tailscale is enough. See <NuxtLink to="/developers/docs/self-hosting-terminal#reach">How people reach it</NuxtLink>. To use it on one computer, nothing.</li>
     </ul>
   </section>
 
@@ -153,11 +154,11 @@ const OWN_API = `curl https://your.domain/v1/api/bookmarks?limit=5 \\
   -H "Authorization: Bearer wb_live_…"`
 
 const SERVICES = [
-  { name: 'caddy', role: 'The only thing that listens on ports 80 and 443. Gets the HTTPS certificate.' },
+  { name: 'caddy', role: 'The only container that publishes ports: 80 and 443, unless HTTP_PORT and HTTPS_PORT say otherwise. Gets the HTTPS certificate when it serves your domain itself.' },
   { name: 'web', role: 'The Nuxt web app.' },
   { name: 'api', role: 'The backend: bookmarks, search, background jobs, the public API and the MCP server.' },
   { name: 'parse', role: 'Parse Server: accounts, data, live updates and file serving.' },
-  { name: 'mongo', role: 'The database, and file storage unless you choose S3.' },
+  { name: 'mongo', role: 'The database, and file storage unless you choose S3. Not there when you use your own MongoDB.' },
   { name: 'redis', role: 'Job queue, rate limits and developer API keys. Persisted: it is not just a cache.' },
   { name: 'meilisearch', role: 'Search.' },
   { name: 'screenshot', role: 'The headless browser that screenshots pages and renders JavaScript. Optional (page previews): leave it out to save about 1 GB of RAM.' },
