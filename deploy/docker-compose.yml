@@ -162,7 +162,9 @@ services:
 
   mongo:
     # A single node is enough: nothing here uses transactions or change streams.
-    image: mongo:7
+    # MongoDB 5 and newer need a CPU with AVX. MONGO_IMAGE is for people who know they need another
+    # image; the default stays a supported MongoDB (see "Hardware" in the self-hosting guide).
+    image: ${MONGO_IMAGE:-mongo:7}
     <<: [*restart, *logging]
     environment:
       MONGO_INITDB_ROOT_USERNAME: webbites
@@ -170,7 +172,8 @@ services:
     volumes:
       - mongo_data:/data/db
     healthcheck:
-      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      # `mongosh` from MongoDB 5, the older `mongo` shell before that, so a custom MONGO_IMAGE works.
+      test: ["CMD-SHELL", "mongosh --quiet --eval \"db.adminCommand('ping').ok\" || mongo --quiet --eval \"db.adminCommand('ping').ok\""]
       interval: 10s
       timeout: 5s
       start_period: 20s

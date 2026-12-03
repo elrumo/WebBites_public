@@ -1,10 +1,25 @@
-# WebBites, self-hosted, in one file. Guide: https://www.webbites.io/developers/docs/self-hosting
+# WebBites, self-hosted, in one file. Guide: https://webbites.io/developers/docs/self-hosting
 #
-# Put this next to a .env holding PUBLIC_URL and the secrets (the guide has a command that writes
-# it), then run:  docker compose up -d
+# Put this next to a .env (the installer writes it; the guide lists every setting), then run:
+#   docker compose up -d
 #
-# Only Caddy publishes ports (80 and 443). Email, AI, file storage and the rest are set from
-# /admin -> Settings, so they are not here. Needs Docker Compose 2.23 or newer.
+# Needs Docker Compose 2.3 or newer, which includes Synology Container Manager. Everything that
+# varies is a .env setting, so this file is the same for every install. Nothing in it uses newer
+# Compose features (no `configs: content`, no `!reset`/`!override`, no nested ${...} defaults).
+#
+# How people reach WebBites is decided by .env, not by editing this file:
+#   Standalone      PUBLIC_URL=https://notes.example.com     Caddy gets the certificate itself
+#                   (ports 80 and 443 must be free on this machine).
+#   Local network   PUBLIC_URL=http://192.168.1.50:8180      plain http, no certificate;
+#                   HTTP_PORT=8180 HTTPS_PORT=127.0.0.1:0
+#   Behind another  PUBLIC_URL=https://notes.example.com     your proxy (Synology Reverse Proxy,
+#   reverse proxy   BEHIND_PROXY=true HTTP_PORT=8180         NPM, Traefik...) does TLS and sends
+#                   HTTPS_PORT=127.0.0.1:0                   plain http to HTTP_PORT.
+#
+# PUBLIC_URL is the address people type; it is what the app puts in links, cookies and callbacks.
+# It is not where Caddy listens: inside its container Caddy listens on 80 (and 443 when it does
+# the TLS itself), and HTTP_PORT / HTTPS_PORT only say which port on this machine maps to those.
+# Only Caddy publishes ports. Email, AI, file storage and the rest are set from /admin -> Settings.
 
 name: webbites
 
@@ -21,12 +36,91 @@ services:
     image: caddy:2.8-alpine
     <<: *defaults
     ports:
-      - "80:80"
-      - "443:443"
-      - "443:443/udp"
-    configs:
-      - source: caddyfile
-        target: /etc/caddy/Caddyfile
+      # Host port on the left. Either value may carry an address ("127.0.0.1:8180"). To not publish
+      # HTTPS at all, set HTTPS_PORT=127.0.0.1:0: Docker then picks a random loopback-only port.
+      - "${HTTP_PORT:-80}:80"
+      - "${HTTPS_PORT:-443}:443"
+      - "${HTTPS_PORT:-443}:443/udp"
+    # The Caddyfile is built when the container starts, from the settings below, because a
+    # `configs: content:` block needs Compose 2.23 and Synology ships older ones.
+    #
+    #   site address   CADDY_SITE_ADDRESS if set, else plain http on :80 when PUBLIC_URL starts with
+    #                  http:// or BEHIND_PROXY is true, else PUBLIC_URL itself (automatic HTTPS).
+    #   trusted proxy  With BEHIND_PROXY=true, X-Forwarded-For / -Proto from private addresses are
+    #                  trusted (TRUSTED_PROXIES=private_ranges), so the app sees the real client and
+    #                  https. Set TRUSTED_PROXIES to your proxy's CIDR to be stricter, or to "none".
+    #                  Standalone trusts nobody unless TRUSTED_PROXIES is set.
+    command:
+      - sh
+      - -c
+      - |
+        yes() { case "$$1" in 1|true|TRUE|True|yes|on) return 0 ;; *) return 1 ;; esac; }
+        ADDR="$$CADDY_SITE_ADDRESS"
+        if [ -z "$$ADDR" ]; then
+          case "$$PUBLIC_URL" in
+            http://*) ADDR="http://:80" ;;
+            *) if yes "$$BEHIND_PROXY"; then ADDR="http://:80"; else ADDR="$$PUBLIC_URL"; fi ;;
+          esac
+        fi
+        TP="$$TRUSTED_PROXIES"
+        if [ -z "$$TP" ] && yes "$$BEHIND_PROXY"; then TP="private_ranges"; fi
+        [ "$$TP" = "none" ] && TP=""
+        {
+          if [ -n "$$TP" ]; then
+            printf '{\n\tservers {\n\t\ttrusted_proxies static %s\n\t}\n}\n' "$$TP"
+          fi
+          printf '%s {\n%s\n}\n' "$$ADDR" "$$CADDY_ROUTES"
+        } > /etc/caddy/Caddyfile
+        exec caddy run --config /etc/caddy/Caddyfile --adapter caddyfile
+    environment:
+      PUBLIC_URL: ${PUBLIC_URL:?set PUBLIC_URL in .env, e.g. https://notes.example.com}
+      BEHIND_PROXY: ${BEHIND_PROXY:-}
+      TRUSTED_PROXIES: ${TRUSTED_PROXIES:-}
+      CADDY_SITE_ADDRESS: ${CADDY_SITE_ADDRESS:-}
+      CADDY_ROUTES: |
+        encode zstd gzip
+
+        # Uploads (PDF, audio, imports) go through here.
+        request_body {
+          max_size 600MB
+        }
+
+        header {
+          X-Content-Type-Options nosniff
+          Referrer-Policy strict-origin-when-cross-origin
+          -Server
+        }
+
+        # The MCP sign-in consent page lives in the web app at the API's starting path;
+        # only the API's request carries a client_id.
+        @oauth_start {
+          path /oauth/authorize
+          query client_id=*
+        }
+        handle @oauth_start {
+          reverse_proxy api:3000
+        }
+
+        @api {
+          path /v1/* /mcp /mcp/* /oauth/* /.well-known/oauth-* /extension-auth /verify-extension-token
+          path /deleteSession /isPageSaved /saveUserImage /saveUserPdf /saveUserAudio /batchDelete
+          path /removeDuplicates /validateImportAccess /raycast /raycast-user /health /_docs/*
+        }
+        handle @api {
+          reverse_proxy api:3000 {
+            transport http {
+              response_header_timeout 120s
+            }
+          }
+        }
+
+        handle /parse* {
+          reverse_proxy parse:1337
+        }
+
+        handle {
+          reverse_proxy web:3000
+        }
     volumes:
       - caddy_data:/data
       - caddy_config:/config
@@ -107,7 +201,11 @@ services:
       PARSE_APP_ID: ${PARSE_APP_ID}
       PARSE_JS_KEY: ${PARSE_JS_KEY}
       PARSE_MASTER_KEY: ${PARSE_MASTER_KEY}
-      DATABASE_URI: mongodb://webbites:${MONGO_PASSWORD:?}@mongo:27017/parse?authSource=admin
+      # An external database: set DATABASE_URI in .env and use compose.external-db.yaml (no local
+      # MongoDB container). Otherwise the bundled one, with the password from .env. Built in a shell
+      # because older Compose versions cannot nest ${...} defaults.
+      DATABASE_URI: ${DATABASE_URI:-}
+      MONGO_PASSWORD: ${MONGO_PASSWORD:-}
       PARSE_PUBLIC_URL: ${PUBLIC_URL}/parse
       SITE_URL: ${PUBLIC_URL}
       BACKEND_URL: http://api:3000/
@@ -116,12 +214,23 @@ services:
       # The first account becomes the administrator. Set this so only that address can claim it.
       INITIAL_ADMIN_EMAIL: ${INITIAL_ADMIN_EMAIL:-}
       SETTINGS_ENCRYPTION_KEY: ${SETTINGS_ENCRYPTION_KEY}
+    entrypoint:
+      - sh
+      - -c
+      - 'export DATABASE_URI="$${DATABASE_URI:-mongodb://webbites:$${MONGO_PASSWORD:?set MONGO_PASSWORD in .env}@mongo:27017/parse?authSource=admin}"; exec "$$@"'
+      - parse
+    command: ["node", "src/index.js"]
+    # BEGIN local-db
     depends_on:
       mongo:
         condition: service_healthy
+    # END local-db
 
+  # BEGIN local-db
   mongo:
-    image: mongo:7
+    # MongoDB 5 and newer need a CPU with AVX. On one without (Intel Celeron J4125, older Atoms,
+    # some VMs) the stack cannot use this image: see "Hardware" in the guide, or use compose.external-db.yaml.
+    image: ${MONGO_IMAGE:-mongo:7}
     <<: *defaults
     environment:
       MONGO_INITDB_ROOT_USERNAME: webbites
@@ -129,11 +238,13 @@ services:
     volumes:
       - mongo_data:/data/db
     healthcheck:
-      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      # `mongosh` from MongoDB 5, the older `mongo` shell before that, so a custom MONGO_IMAGE works.
+      test: ["CMD-SHELL", "mongosh --quiet --eval \"db.adminCommand('ping').ok\" || mongo --quiet --eval \"db.adminCommand('ping').ok\""]
       interval: 10s
       timeout: 5s
       start_period: 20s
       retries: 10
+  # END local-db
 
   redis:
     # Not just a cache: developer API keys and queued jobs live here, hence the append-only file.
@@ -175,58 +286,14 @@ services:
     networks: [screenshots]
     shm_size: 1gb
 
-configs:
-  caddyfile:
-    # Behind another proxy (Cloudflare, a load balancer)? Trust it, or rate limits see its address
-    # instead of the client's. Add this above the site block, with the proxy's address range:
-    #   { servers { trusted_proxies static 203.0.113.0/24 } }
-    content: |
-      ${PUBLIC_URL} {
-        encode zstd gzip
-
-        # Uploads (PDF, audio, imports) go through here.
-        request_body {
-          max_size 600MB
-        }
-
-        header {
-          X-Content-Type-Options nosniff
-          Referrer-Policy strict-origin-when-cross-origin
-          -Server
-        }
-
-        # The MCP sign-in consent page lives in the web app at the API's starting path;
-        # only the API's request carries a client_id.
-        @oauth_start {
-          path /oauth/authorize
-          query client_id=*
-        }
-        handle @oauth_start {
-          reverse_proxy api:3000
-        }
-
-        @api {
-          path /v1/* /mcp /mcp/* /oauth/* /.well-known/oauth-* /extension-auth /verify-extension-token
-          path /deleteSession /isPageSaved /saveUserImage /saveUserPdf /saveUserAudio /batchDelete
-          path /removeDuplicates /validateImportAccess /raycast /raycast-user /health /_docs/*
-        }
-        handle @api {
-          reverse_proxy api:3000 {
-            transport http {
-              response_header_timeout 120s
-            }
-          }
-        }
-
-        handle /parse* {
-          reverse_proxy parse:1337
-        }
-
-        handle {
-          reverse_proxy web:3000
-        }
-      }
-
+# Two networks: the default one, and a private one the screenshot service shares only with the API.
+# If `docker compose up` says "all predefined address pools have been fully subnetted", Docker has
+# run out of ranges (common on a NAS). Either free some (`docker network prune`), or pin these two to
+# ranges you know are unused by replacing the `{}` with, for example:
+#   default:
+#     ipam: { config: [{ subnet: 172.31.250.0/24 }] }
+#   screenshots:
+#     ipam: { config: [{ subnet: 172.31.251.0/24 }] }
 networks:
   default: {}
   screenshots: {}
@@ -234,6 +301,8 @@ networks:
 volumes:
   caddy_data:
   caddy_config:
+  # BEGIN local-db
   mongo_data:
+  # END local-db
   redis_data:
   meili_data:
