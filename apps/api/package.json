@@ -37,6 +37,7 @@
     "test:audioFile": "tsx server/utils/audioFile.test.ts",
     "test:audioAuth": "tsx server/utils/audio-auth.test.ts",
     "test:plans": "tsx server/utils/plans.test.ts",
+    "test:signupPolicy": "tsx server/utils/signupPolicy.test.ts",
     "test:boardFolders": "tsx server/utils/boardFolders.test.ts",
     "test:bookmarkTrash": "tsx server/utils/bookmarkTrash.test.ts",
     "test:meiliMapper": "tsx server/utils/meilisearchDocumentMapper.test.ts",

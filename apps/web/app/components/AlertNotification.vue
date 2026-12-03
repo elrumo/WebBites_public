@@ -1,8 +1,11 @@
 <template>
+    <!-- Out of #__nuxt, which is its own stacking context (isolation: isolate): from inside it
+         no z-index can rise above a modal, which Nuxt UI portals to <body>. -->
+    <Teleport to="body">
     <Transition name="slide-down">
         <div
             v-if="alert.show"
-            class="fixed z-[99999] w-max max-w-[min(22rem,calc(100vw-2rem))]"
+            class="fixed z-[99999] pointer-events-auto w-max max-w-[min(22rem,calc(100vw-2rem))]"
             :class="alertPosition"
         >
             <div
@@ -48,6 +51,7 @@
             </div>
         </div>
     </Transition>
+    </Teleport>
 </template>
 
 <script setup>

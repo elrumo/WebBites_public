@@ -24,9 +24,12 @@ client address, which Parse trusts one hop deep). Keep `.env` private (`chmod 60
 ## Claiming the install
 
 The first account becomes administrator. Give the installer your email (`INITIAL_ADMIN_EMAIL`) so nobody
-else can. After that, new people can sign up themselves: there is no invite-only mode yet. If the server
-should not be open, put it behind a VPN or an authenticating proxy, or use Caddy's `basic_auth` for the whole site
-(the extension and apps would need to cope with it).
+else can. Right after that sign-up, WebBites asks who else may create an account: anyone, only the
+addresses or domains you list (`ana@example.com`, `@mycompany.com`), or nobody. Change it later in
+/admin → Settings → "Who can create an account" (or set `SIGNUP_MODE` = `open` | `allowlist` | `closed` and
+`SIGNUP_ALLOWLIST` in `.env`, which locks the field). It applies to email and Sign in with Apple sign-ups;
+existing accounts are unaffected. For a server that should not be reachable at all, put it behind a VPN or an
+authenticating proxy.
 
 ## Telemetry
 

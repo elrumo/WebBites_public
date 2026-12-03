@@ -5,6 +5,7 @@ import { handleAppleAuth, AppleAuthError, type AppleAuthData } from '../../../ut
 import { getFreePlanPointer } from '../../../utils/plans'
 import { storeAppleRefreshToken } from '../../../utils/appleTokens'
 import { selfUrl } from '../../../utils/site'
+import { assertSignupAllowed } from '../../../utils/signupPolicy'
 import { defineRouteMeta } from 'nitro'
 
 Parse.initialize(
@@ -246,6 +247,9 @@ export default defineHandler(async (event) => {
           })
         }
 
+        // Already an HTTP error (sign-ups closed): keep its status and message.
+        if (error?.statusCode) throw error
+
         // Handle other errors
         throw new HTTPError({
           statusCode: 500,
@@ -266,6 +270,9 @@ export default defineHandler(async (event) => {
           statusMessage: 'Username, password, and email are required'
         })
       }
+
+      // The admin's "Sign-ups" setting: open, an allow-list, or closed.
+      await assertSignupAllowed(email)
 
       // Looked up rather than hard-coded — utils/plans.ts owns the free plan's id.
       // Null when there is no billing: such installs have no plans at all.

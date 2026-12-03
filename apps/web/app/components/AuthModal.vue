@@ -5,7 +5,7 @@
   <UModal
     v-model:open="showAuthModal"
     :dismissible="!(preventClose)"
-    :ui="{ content: 'sm:max-w-md bg-transparent dark:bg-transparent shadow-none ring-0 divide-y-0' }"
+    :ui="{ content: 'sm:max-w-md bg-transparent dark:bg-transparent ring-0 divide-y-0 rounded-[1.75rem] shadow-[0_20px_40px_rgba(0,0,0,0.45)]' }"
   >
     <template #content>
       <div class="auth-card dark">
@@ -192,6 +192,7 @@ const { enabled: appleEnabled } = useAppleSignIn();
 // Store setup
 const store = useStore();
 const router = useRouter();
+const config = useRuntimeConfig();
 const route = useRoute();
 
 const { logout } = store;
@@ -466,6 +467,16 @@ const signUp = async () => {
           console.log('error tracking signup: ', error);
         }
 
+        // The first account of a self-hosted install is its administrator (apps/parse
+        // cloud/instance.js): it sets the server up before using the app.
+        const isOwner = !props.isExtensionAuth && config.public.selfHosted
+          && (await $fetch('/api/auth/isAdmin').catch(() => null))?.isAdmin;
+        if (isOwner) {
+          showAuthModal.value = false;
+          await router.push('/setup');
+          return;
+        }
+
         // Emit auth success event for extension auth
         emit('auth-success');
 
@@ -478,7 +489,8 @@ const signUp = async () => {
       }
     } catch (error) {
       console.log("error signing up: ", error);
-      showAlert({ message: error.message });
+      // In the card, next to the button that was pressed, like sign-in errors.
+      loginError.value = error.data?.message || error.message || t('auth_modal.signup_failed');
       loading.value = false;
       waitlistDone.value = false;
     } finally {
@@ -591,6 +603,7 @@ const nextStep = async () => {
   if(!isFormValid.value || loading.value) return;
 
   loading.value = true;
+  loginError.value = '';
 
   if (isLogin.value) {
     await login();
@@ -668,7 +681,10 @@ onMounted(() => {
   border-radius: 1.75rem;
   color: #fff;
   background: linear-gradient(180deg, #262628 0%, #161618 55%, #161618 100%);
-  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.45), inset 0 0 0 1px rgba(255, 255, 255, 0.10);
+  /* Only the hairline here. The modal's content box clips to its own shape (overflow: hidden),
+     so a drop shadow on the card showed as square corners around it; the modal's `ui.content`
+     carries the drop shadow and the same 1.75rem radius instead. */
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.10);
 }
 
 /* The site's grid_bg.svg, fading out toward the edges like the native AuthBackdrop. */
