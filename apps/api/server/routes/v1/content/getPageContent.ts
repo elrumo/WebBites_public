@@ -3,9 +3,8 @@ import { HTTPError } from 'nitro/h3';
 import { validateInternalApiKey } from '#root/server/utils/api-keys';
 import { fetchUrlWithProgressiveTimeout } from '#root/server/utils/serverUtils.js';
 import { extractContent, findAmpUrl, MIN_CONTENT_LENGTH, SITE_BODY_TEXT_LIMIT, BROWSER_HEADERS, type ExtractedContent } from '#root/server/utils/contentExtraction.js';
-import { assertPublicUrl } from '#root/server/utils/safeUrl';
 import { toInternalUrl } from '#root/server/utils/internalUrl';
-import { screenshotServiceUrl, screenshotServiceKey, renderProvider } from '#root/server/utils/renderService';
+import { fetchRenderedHtml } from '#root/server/utils/renderService';
 import { askJev } from '#root/server/utils/aiClients';
 import { jevOn, pageCheckRequest, readPageCheck, type PageCheck } from '#root/server/utils/jevJudgments';
 import { log } from '../../../utils/bookmarkLogger'
@@ -474,67 +473,4 @@ async function fetchPageHtml(url: string, label: string, headers?: Record<string
     const html = await response.text();
     log(`[getPageContent] ${label} fetch successful (${html.length} chars)`);
     return html;
-}
-
-// Rendered HTML fetching
-//
-// Which renderer is used is up to the operator: the bundled screenshot service
-// (SCREENSHOT_SERVICE_URL, its /render endpoint), or their own Siterelic key; RENDER_PROVIDER picks
-// one when both are set (utils/renderService.ts). With neither configured there is no JS
-// rendering, and null is returned so the caller keeps whatever the plain fetches produced.
-async function fetchRenderedHtml(url: string, geoLocation = 'us') {
-    try {
-        const provider = renderProvider();
-        const renderUrl = provider === 'screenshot' ? screenshotServiceUrl('render') : null;
-        if (renderUrl) {
-            const preflight = await assertPublicUrl(url);
-            if ('error' in preflight) {
-                log(`[fetchRenderedHtml] Blocked ${url}: ${preflight.error}`);
-                return null;
-            }
-            try {
-                const res = await fetch(renderUrl, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json', 'X-API-Key': screenshotServiceKey() },
-                    body: JSON.stringify({ url, blockAds: true }),
-                    signal: AbortSignal.timeout(60000),
-                });
-                if (!res.ok) {
-                    console.error(`[fetchRenderedHtml] render service answered HTTP ${res.status} for ${url}`);
-                    return null;
-                }
-                const body = await res.json() as { html?: string };
-                return typeof body.html === 'string' && body.html ? body.html : null;
-            } catch (e: any) {
-                console.error('[fetchRenderedHtml] render service error:', e?.message || e);
-                return null;
-            }
-        }
-
-        if (provider !== 'siterelic') return null;
-
-        const response = await fetchUrlWithProgressiveTimeout(
-            url,
-            { useSiterelic: true, renderJS: true },
-            'fetchRenderedHtml'
-        );
-
-        if ('error' in response) {
-            console.error("[fetchRenderedHtml] Error 1:", (response as any).error);
-            return null;
-        }
-
-        const responseData = await response.text();
-        
-        if (response.status !== 200) {
-            // Usually the target's own block page (Cloudflare etc.), often hundreds of KB: log the status only.
-            console.error(`[fetchRenderedHtml] HTTP ${response.status} for ${url}: ${responseData.slice(0, 200).replace(/\s+/g, ' ')}`);
-            return null;
-        }
-
-        return responseData;
-    } catch (error) {
-        console.error('[fetchRenderedHtml] Error 2:', error);
-        return null;
-    }
 }

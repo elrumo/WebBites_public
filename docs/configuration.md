@@ -91,7 +91,7 @@ backup connectors), `WELCOME_BOOKMARKS=false` (no sample bookmark for new accoun
 | `QUEUE_DRIVER` | `redis` | `qstash` only for a deployment that uses Upstash |
 | `JOB_WORKER` | on | `false` keeps the API enqueue-only |
 | `MEILISEARCH_AUTO_SETUP` | on | `false`: do not create the search index and its settings at start-up |
-| `RENDER_PROVIDER` | automatic | `screenshot` or `siterelic`: who renders JavaScript-heavy pages when both a screenshot service and `SITERELIC_KEY` are set (default: the screenshot service) |
+| `RENDER_PROVIDER` | automatic | `screenshot` or `geekflare` (formerly `siterelic`): who renders JavaScript-heavy pages when both a screenshot service and `GEEKFLARE_API_KEY` (or the older `SITERELIC_KEY`) are set (default: the screenshot service). With `geekflare`, the screenshot service is the backup when Geekflare fails |
 | `STORAGE_LEGACY_HOSTS` | none | Extra hosts (comma separated) whose file URLs count as this install's when an account's files are deleted, for a store that moved |
 | `MAX_UPLOAD_MB` | 500 | Parse upload limit |
 | `PARSE_MASTER_KEY_IPS` | private ranges and CGNAT | Where the master key may be used from |

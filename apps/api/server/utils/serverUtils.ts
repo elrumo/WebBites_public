@@ -21,7 +21,6 @@ import { resolveUserPlan, getResolvedPlan, getBookmarkQuota, isPaidPlan, current
 import { isBillingEnabled } from './billing';
 import { assertPublicUrl, safeFetch, readCappedBody } from './safeUrl';
 import { fetchImageBytes } from './clientMetadata';
-import { siterelicKey } from './renderService';
 import { selfUrl } from './site';
 import { log } from './bookmarkLogger'
 import { HTTPError } from 'nitro/h3'
@@ -251,14 +250,13 @@ export async function getHtmlContent(
     url: string,
     funcName: string,
     removeHtml: boolean = false,
-    maxLength: number = 0,
-    useSiterelic: boolean = false
+    maxLength: number = 0
 ) {
     try {
         if(!url || url == undefined) return {error: 'URL is undefined'}
 
         // Use progressive timeout for better reliability
-        const response: Response | FetchError = await fetchUrlWithProgressiveTimeout(url, { useSiterelic }, funcName, 3);
+        const response: Response | FetchError = await fetchUrlWithProgressiveTimeout(url, {}, funcName, 3);
         
         if ('error' in response) {
             return { error: response.error };
@@ -601,8 +599,6 @@ export async function fetchUrlWithProgressiveTimeout(
     funcName: string = 'fetchUrlProgressive',
     maxRetries: number = 3
 ): Promise<Response | FetchError> {
-    const { useSiterelic = false, renderJS = false } = options;
-
     // Checks the resolved addresses, not just the hostname text, so a name that
     // points at an internal host can't get through. safeFetch below re-checks
     // every redirect hop.
@@ -610,57 +606,6 @@ export async function fetchUrlWithProgressiveTimeout(
     if ('error' in preflight) {
         log(`[fetchUrlWithProgressiveTimeout] Preflight failed for ${url}: ${preflight.error} - NOT FETCHING`);
         return { error: preflight.error, attempts: 0 };
-    }
-
-    // Use Siterelic API if requested
-    if (useSiterelic && siterelicKey()) {
-        try {
-            log(`Using Siterelic API for ${url}`);
-            const sitelicResponse = await fetch('https://api.siterelic.com/webscraping', {
-                method: 'POST',
-                headers: {
-                    'x-api-key': siterelicKey() as string,
-                    'Content-Type': 'application/json',
-                },
-                body: JSON.stringify({
-                    url: url,
-                    device: 'desktop',
-                    output: 'inline',
-                    blockAds: true,
-                    renderJS
-                })
-            });
-
-            if (sitelicResponse.ok) {
-                const sitelicData = await sitelicResponse.json();
-                
-                if (sitelicData.apiStatus === 'success' && sitelicData.data) {
-                    log(`[fetchUrlWithProgressiveTimeout] ✅ Siterelic API success for ${url}`);
-                    // Return a Response-like object with the HTML content
-                    return new Response(sitelicData.data, {
-                        status: 200,
-                        headers: new Headers()
-                    });
-                } else {
-                    console.error(`[fetchUrlWithProgressiveTimeout] ❌ Siterelic API failed for ${url}:`, sitelicData);
-                }
-            } else {
-                console.error(`[fetchUrlWithProgressiveTimeout] ❌ Siterelic API request failed for ${url}:`, sitelicResponse.status);
-            }
-        } catch (error) {
-            console.error(`[fetchUrlWithProgressiveTimeout] ❌ Siterelic API error for ${url}:`, error.message);
-        }
-        
-        // If Siterelic fails, fall back to regular fetch.
-        //
-        // `method`, `headers` and `body` were addressed to the render/scrape
-        // service, not to the site: fetchRenderedHtml passes the render
-        // service's Basic credential in `headers`. Sending them on to the
-        // target would hand that credential to whatever host the user named, so
-        // the fallback is a plain GET.
-        const { method, headers, body, ...rest } = options;
-        options = rest;
-        log(`[fetchUrlWithProgressiveTimeout] Falling back to regular fetch for ${url}`);
     }
 
     // Domain-specific timeout optimization

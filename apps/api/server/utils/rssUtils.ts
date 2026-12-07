@@ -68,7 +68,7 @@ export const ITEM_RETENTION_DAYS = 120;
  *
  * The cap exists for the first poll of a feed, which imports up to a whole
  * page of back catalogue at once. Without it, subscribing to twenty feeds with
- * extraction on would fire several hundred Siterelic fetches and OpenAI
+ * extraction on would fire several hundred Geekflare fetches and OpenAI
  * summaries inside a minute. Later polls rarely see more than a handful of new
  * items, so the cap never binds in steady state.
  */
