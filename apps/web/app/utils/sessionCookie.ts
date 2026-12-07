@@ -25,6 +25,16 @@ export function writeSessionCookie(sessionToken: string): void {
   document.cookie = `parse.session=${sessionToken}${sessionCookieAttributes(SESSION_COOKIE_MAX_AGE)}`
 }
 
+/**
+ * Whether an error means the session itself is gone: Parse's 209 (invalid
+ * session token) or an HTTP 401. A network error or a 5xx (Parse or Mongo
+ * down) is not, and signing out on one turned an outage into mass logouts:
+ * `Parse.User.logOut()` also deletes the session on the server.
+ */
+export function isDeadSessionError(error: any): boolean {
+  return error?.code === 209 || error?.status === 401 || error?.statusCode === 401
+}
+
 export function clearSessionCookie(): void {
   if (typeof document === 'undefined') return
   document.cookie = `parse.session=${sessionCookieAttributes(0)}`

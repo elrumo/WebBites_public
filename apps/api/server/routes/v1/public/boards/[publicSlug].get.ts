@@ -58,7 +58,8 @@ export default defineHandler(async (event) => {
     let viewer: any;
     try {
       viewer = await validateParseToken(event);
-    } catch {
+    } catch (error: any) {
+      if (error?.statusCode === 503) throw error;
       throw new HTTPError({ statusCode: 401, statusMessage: 'Authentication required to access this board' });
     }
 

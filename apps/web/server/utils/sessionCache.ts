@@ -32,7 +32,8 @@ function cleanupExpiredEntries() {
  * Verify a session token and return the associated user
  * Uses in-memory caching to reduce database queries
  * @param {string} sessionToken - The session token to verify
- * @returns {Promise<Object|null>} The Parse User object or null if invalid
+ * @returns {Promise<Object|null>} The Parse User object, or null when the session does not exist or has expired
+ * @throws 503 when the lookup itself fails (Parse or Mongo unreachable, a timeout)
  */
 export async function verifySession(sessionToken: string): Promise<Parse.User | null> {
   // `/api/auth/login` hands this the `sessionToken` field of a JSON body, and
@@ -99,7 +100,10 @@ export async function verifySession(sessionToken: string): Promise<Parse.User | 
     return user;
   } catch (error) {
     console.error('Error validating session token:', error);
-    return null;
+    // A failed lookup says nothing about the session. Answered as null it was
+    // a 401, which the client takes for a dead session: a Mongo outage
+    // (2026-12-04 to 12-07) signed users out this way.
+    throw createError({ statusCode: 503, statusMessage: 'Session check unavailable, try again shortly' });
   }
 }
 
@@ -117,10 +121,11 @@ export async function requireAdmin(event: any): Promise<void> {
 }
 
 export async function checkIsAdmin(parseSessionToken: string): Promise<boolean> {
-  try {
-    const user = await verifySession(parseSessionToken)
-    if (!user) return false
+  // Outside the try: a failed session lookup is a 503, not a "no".
+  const user = await verifySession(parseSessionToken)
+  if (!user) return false
 
+  try {
     // console.log('[sessionCache - checkIsAdmin] user:', JSON.stringify(user))
 
     let role = user.get('role') as Parse.Object | undefined

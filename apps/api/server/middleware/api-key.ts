@@ -52,7 +52,7 @@ export default defineHandler(async (event) => {
   const authHeader = getHeader(event, 'authorization')
 
   if (authHeader?.startsWith('Bearer r:')) {
-    // Throws 401 itself on a bad/expired session.
+    // Throws 401 itself on a bad/expired session, 503 when the check fails.
     await validateParseToken(event)
     // For the rate limiter: this token is a real session, so it may name a
     // bucket of its own (see middleware/api-rate-limit.ts).

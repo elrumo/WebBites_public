@@ -29,7 +29,7 @@ export default defineHandler(async (event) => {
 
   // The frontend proxy attaches the internal credential for any caller, so
   // require the user's own session to stop one user cancelling another's import
-  const sessionUser = await verifySession(sessionToken).catch(() => null);
+  const sessionUser = await verifySession(sessionToken);
   if (!sessionUser || sessionUser.id !== userId) {
     return { success: false, error: 'Not authorised to cancel this import' };
   }

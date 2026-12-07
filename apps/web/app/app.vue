@@ -142,6 +142,9 @@ async function checkLoginStatus() {
           isLoggedIn.value = true;
         } catch (error) {
           console.error('[app] Error setting user: ', error);
+          // A network error or a 5xx leaves the session alone: signing out
+          // here deleted good sessions whenever Parse or Mongo was down.
+          if (!isDeadSessionError(error)) return;
           clearSessionCookie();
           currentUser.value = null;
           store.userId = '';

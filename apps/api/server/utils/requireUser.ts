@@ -15,7 +15,7 @@ export async function requireUserId(event: H3Event): Promise<string> {
   if (!token) throw new HTTPError({ statusCode: 401, statusMessage: 'Missing Authorization header' })
 
   if (token.startsWith('r:')) {
-    const user = await verifySession(token).catch(() => null)
+    const user = await verifySession(token)
     if (user) return user.id
   } else {
     const userId = await validateApiKey(token)

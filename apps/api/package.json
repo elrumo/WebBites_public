@@ -38,6 +38,7 @@
     "test:audioAuth": "tsx server/utils/audio-auth.test.ts",
     "test:plans": "tsx server/utils/plans.test.ts",
     "test:cookieSecure": "tsx server/utils/cookieSecure.test.ts",
+    "test:sessionCache": "tsx server/utils/sessionCache.test.ts",
     "test:signupPolicy": "tsx server/utils/signupPolicy.test.ts",
     "test:boardFolders": "tsx server/utils/boardFolders.test.ts",
     "test:bookmarkTrash": "tsx server/utils/bookmarkTrash.test.ts",

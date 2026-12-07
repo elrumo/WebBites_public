@@ -161,24 +161,16 @@ export default defineHandler(async (event) => {
     }
     
     // Verify the token using a server-safe approach
-    let user
-    try {
-      // This route needs no credential, and it used to put the body value
-      // straight into a master-key `_Session` query. Sent as an object
-      // (`{"$regex": "^r:0"}`) it became the query constraint, and the 200 or
-      // 401 that came back told the caller whether some live session token
-      // started that way. verifySession accepts a well-formed string only,
-      // and checks the session has not expired.
-      user = await verifySession(sessionToken)
+    // This route needs no credential, and it used to put the body value
+    // straight into a master-key `_Session` query. Sent as an object
+    // (`{"$regex": "^r:0"}`) it became the query constraint, and the 200 or
+    // 401 that came back told the caller whether some live session token
+    // started that way. verifySession accepts a well-formed string only,
+    // and checks the session has not expired. It throws 503 when the lookup
+    // fails, which the catch below passes on.
+    const user = await verifySession(sessionToken)
 
-      if (!user) {
-        throw new Error('Session not found');
-      }
-      
-      console.log("Successfully validated token and found user");
-      
-    } catch (error) {
-      console.error('Token validation error:', error);
+    if (!user) {
       throw new HTTPError({
         statusCode: 401,
         statusMessage: 'Invalid token'

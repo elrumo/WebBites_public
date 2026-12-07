@@ -16,26 +16,22 @@ export async function validateParseToken(event) {
 
   const sessionToken = authHeader.substring(7)
 
-  try {
-    const user = await verifySession(sessionToken)
+  // Throws 503 when the lookup fails: that is not a bad token, so not a 401.
+  const user = await verifySession(sessionToken)
 
-    if (!user) {
-      throw new Error('[RaycastAuth] Session not found')
-    }
-
-    return {
-      userId: user.id,
-      username: user.get('username'),
-      email: user.get('email'),
-      sessionToken: sessionToken,
-      user: user
-    }
-  } catch (error) {
-    console.error('[RaycastAuth] Parse session validation failed:', error.message)
+  if (!user) {
     throw new HTTPError({
       statusCode: 401,
       statusMessage: 'Invalid or expired session token'
     })
+  }
+
+  return {
+    userId: user.id,
+    username: user.get('username'),
+    email: user.get('email'),
+    sessionToken: sessionToken,
+    user: user
   }
 }
 

@@ -46,40 +46,33 @@ export default defineEventHandler(async (event) => {
     throw error
   }
 
-  try {
-    // Verify the session token and get user info using cached verification
-    const user = await verifySession(sessionToken)
-    
-    if (!user) {
-      throw createError({
-        statusCode: 401,
-        statusMessage: 'Invalid session token - 1'
-      })
-    }
+  // Verify the session token and get user info using cached verification.
+  // Throws 503 when the lookup fails: that is not a bad token, so not a 401.
+  const user = await verifySession(sessionToken)
 
-    const parseSessionToken = sessionToken
-
-    // Set the Parse session cookie for backward compatibility
-    setCookie(event, 'parse.session', parseSessionToken, {
-      path: '/',
-      maxAge: 31536000, // 1 year
-      sameSite: 'strict',
-      secure: cookieSecure(),
-      httpOnly: false // Parse needs client access
-    })
-
-    // API key generation is now handled by middleware/server utils on first API call
-    // This prevents login timeouts when backend has cold start issues
-    return {
-      success: true,
-      userId: user.id,
-      message: 'Logged in successfully'
-    }
-  } catch (error: any) {
-    console.error('Login error:', error)
+  if (!user) {
     throw createError({
       statusCode: 401,
-      statusMessage: error.message || 'Login failed'
+      statusMessage: 'Invalid session token - 1'
     })
+  }
+
+  const parseSessionToken = sessionToken
+
+  // Set the Parse session cookie for backward compatibility
+  setCookie(event, 'parse.session', parseSessionToken, {
+    path: '/',
+    maxAge: 31536000, // 1 year
+    sameSite: 'strict',
+    secure: cookieSecure(),
+    httpOnly: false // Parse needs client access
+  })
+
+  // API key generation is now handled by middleware/server utils on first API call
+  // This prevents login timeouts when backend has cold start issues
+  return {
+    success: true,
+    userId: user.id,
+    message: 'Logged in successfully'
   }
 })

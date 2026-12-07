@@ -1,4 +1,5 @@
 import Parse from 'parse/node.js'
+import { HTTPError } from 'nitro/h3'
 import { createHash } from 'node:crypto'
 import { captureException } from '#root/server/utils/sentry.js'
 import { getRedisClient, ensureRedisConnected, isRedisAvailable } from './redis.ts'
@@ -48,7 +49,8 @@ if (cleanupInterval.unref) {
  * 3. L3: Parse Server database (slowest, source of truth)
  *
  * @param {string} sessionToken - The session token to verify
- * @returns {Promise<Object|null>} The Parse User object or null if invalid
+ * @returns {Promise<Object|null>} The Parse User object, or null when the session does not exist or has expired
+ * @throws {HTTPError} 503 when the lookup itself fails (Parse or Mongo unreachable, a timeout)
  */
 export async function verifySession(sessionToken) {
   // A token is a string of a known shape. Several routes hand this function a
@@ -174,7 +176,10 @@ export async function verifySession(sessionToken) {
         }
       }
     })
-    return null
+    // A failed lookup says nothing about the session. Answered as null it was
+    // a 401, which clients take for a dead session: a Mongo outage
+    // (2026-12-04 to 12-07) signed users out this way.
+    throw new HTTPError({ statusCode: 503, statusMessage: 'Session check unavailable, try again shortly' })
   }
 }
 

@@ -1,7 +1,7 @@
 export default defineNuxtPlugin(() => {
   // Global error handler for authentication errors
   const handleAuthError = async (error: any) => {
-    if (error.status === 401 || error.statusCode === 401) {
+    if (isDeadSessionError(error)) {
       console.warn('Authentication error detected, logging out user')
       
       try {
@@ -41,7 +41,7 @@ export default defineNuxtPlugin(() => {
   if (process.client) {
     window.addEventListener('unhandledrejection', (event) => {
       const error = event.reason
-      if (error && (error.status === 401 || error.statusCode === 401)) {
+      if (isDeadSessionError(error)) {
         handleAuthError(error)
         event.preventDefault() // Prevent the error from being logged to console
       }
