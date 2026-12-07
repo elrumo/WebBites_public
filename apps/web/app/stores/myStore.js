@@ -4195,12 +4195,11 @@ export const useStore = defineStore('websitesStore', {
       log("error code: ", err.code);
       log("origin error: ", origin);
 
-      if(err.code == 101 || err.code == 206){
-        console.error("custom - invalid session token: ", err);
-        Parse.User.logOut();
-        location.reload();
-      }
-
+      // Only 209 means the session is gone. 101 (object not found, which Parse
+      // also returns as "Permission denied" for a request without a session)
+      // and 206 (session missing) say nothing about the session itself, and
+      // logOut() deletes the session on the server: a LiveQuery subscription
+      // sent without a token signed the user out of a working session this way.
       switch (err.code) {
         case Parse.Error.INVALID_SESSION_TOKEN:
           console.error("custom - invalid session token: ", err);

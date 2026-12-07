@@ -452,7 +452,9 @@ onMounted(async () => {
     return
   }
 
-  if (!currentUser && sessionToken) {
+  // A current user without a session token makes every Parse request and
+  // LiveQuery subscription anonymous; restore it from the cookie too.
+  if (sessionToken && !currentUser?.getSessionToken?.()) {
     try {
       await getParse().User.become(sessionToken)
     } catch (error) {
