@@ -53,6 +53,15 @@ export default defineEventHandler(async (event) => {
       delete data.clientMetadata
     }
   }
+  // `data.pageHtml` is the page as the saver's browser had it. Clients trim it
+  // to MAX_PAGE_HTML_BYTES (api: utils/clientMetadata.ts); one that didn't
+  // would push the message past the queue's cap and fail the save itself, so
+  // the save goes on without it.
+  if (data && typeof data === 'object' && data.pageHtml != null
+    && (typeof data.pageHtml !== 'string' || Buffer.byteLength(data.pageHtml, 'utf8') > 400 * 1024)) {
+    console.warn(`[qstash] dropping oversized pageHtml for user ${userId}`)
+    delete data.pageHtml
+  }
 
   console.log('queueName: ', queueName)
   console.log('userId: ', userId)

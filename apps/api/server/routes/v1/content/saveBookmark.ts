@@ -25,7 +25,7 @@ import { processLargeImageFile } from '#root/server/utils/jobs/processJob.js';
 import { batchFindCachedWebsites } from '#root/server/utils/cacheHydration';
 import { getUserWithPlan, getBookmarkQuota } from '#root/server/utils/plans';
 import { sanitizeMetadata, shouldQueueImageProcessing, getBase64SizeKB } from '#root/server/utils/metadataUtils';
-import { sanitizeClientMetadata, mergeClientMetadata, isLoginWalledHost, ownStorageURL, type ClientMetadata } from '#root/server/utils/clientMetadata';
+import { sanitizeClientMetadata, mergeClientMetadata, isLoginWalledHost, ownStorageURL, sanitizePageHtml, type ClientMetadata } from '#root/server/utils/clientMetadata';
 import { safeFetch } from '#root/server/utils/safeUrl';
 import { carouselImages, applyRehosted } from '#root/server/utils/socialImages';
 import type { BookmarkImage } from '#root/server/utils/bookmarkImages';
@@ -191,6 +191,12 @@ interface SaveBookmarkBody {
   /** Native WebKit/Apple Intelligence output. Screenshots are Parse files
    * uploaded by the signed-in device before this request is queued. */
   deviceEnrichment?: unknown
+  /**
+   * The page as the saver's own browser had it (`sanitizePageHtml`): sent by
+   * the iOS share sheet from Safari and by the browser extensions. Read in
+   * place of our own fetch of the URL, which a site can block.
+   */
+  pageHtml?: unknown
   /**
    * Internal: this URL has already been through PDF detection and is not one.
    *
@@ -1103,7 +1109,9 @@ class SaveBookmark {
         // Validated up front so nothing downstream ever touches the raw blob.
         let clientMetadata: ClientMetadata | null = sanitizeClientMetadata(body.clientMetadata, body.url);
         const deviceEnrichment = sanitizeDeviceEnrichment(body.deviceEnrichment);
+        const pageHtml = sanitizePageHtml(body.pageHtml);
         log(`[saveBookmark] savedFrom:  ${savedFrom}`)
+        if (pageHtml) log(`[saveBookmark] client page: ${pageHtml.length} chars`)
         if (clientMetadata) log(`[saveBookmark] clientMetadata: ${clientMetadata.extractedBy} (${clientMetadata.media.length} media)`)
         if (deviceEnrichment) log(`[saveBookmark] device enrichment: ${deviceEnrichment.desktopScreenshot ? 'screenshot, ' : ''}${deviceEnrichment.siteBody ? 'page body' : 'metadata'}`)
 
@@ -1231,6 +1239,7 @@ class SaveBookmark {
                     fromCache: fromCacheDefault,
                     clientMetadata,
                     deviceEnrichment,
+                    pageHtml,
                     tags: body.tags,
                     importing
                 }
@@ -1424,7 +1433,7 @@ class SaveBookmark {
         }
     }
 
-    async getWebsiteDescription(params: { url: string; user: Parse.Object; savedFrom: string; customId: string | null; siteNotes: string | null; textNote: string | null; fromCache?: boolean; clientMetadata?: ClientMetadata | null; deviceEnrichment?: DeviceEnrichment | null; tags?: string[]; importing?: boolean; }) {
+    async getWebsiteDescription(params: { url: string; user: Parse.Object; savedFrom: string; customId: string | null; siteNotes: string | null; textNote: string | null; fromCache?: boolean; clientMetadata?: ClientMetadata | null; deviceEnrichment?: DeviceEnrichment | null; pageHtml?: string | null; tags?: string[]; importing?: boolean; }) {
         let {
             url,
             user,
@@ -1435,6 +1444,7 @@ class SaveBookmark {
             fromCache = fromCacheDefault,
             clientMetadata = null,
             deviceEnrichment = null,
+            pageHtml = null,
             tags,
             importing = false
         } = params;
@@ -1467,6 +1477,8 @@ class SaveBookmark {
             website.set("savedFrom", savedFrom);
             website.set("baseUrl", new URL(url).origin ? new URL(url).origin : null);
             applyDeviceEnrichment(website, deviceEnrichment);
+            // The saver's own copy of the page: never handed to another saver.
+            if (pageHtml) website.set('serverExtracted', false);
             // 'created' = placeholder row so the card shows at once; the afterSave
             // trigger holds the bookmark.saved webhook until 'metadata' lands.
             website.set("saveStage", "created");
@@ -1476,7 +1488,9 @@ class SaveBookmark {
                 'Parse initial website.save'
             );
 
-            if (fromCache) {
+            // A page the saver sent is what they saw (logged in, past a
+            // paywall), so it beats another saver's server-fetched copy.
+            if (fromCache && !pageHtml) {
                 try {
                     log(`[getWebsiteDescription] Checking cache for URL: ${url}`);
                     const websiteQuery = new Parse.Query(Websites);
@@ -1662,9 +1676,17 @@ class SaveBookmark {
                 }
 
                 // Add web scraping for HTML metadata with progressive timeout
-                log(`[getWebsiteDescription] Fetching HTML for URL: ${url}`);
+                const readHtml = async (html: string) => ({
+                    type: 'html',
+                    data: subType.includes('spotify') ? null : await this.setMetaData(website, url, html),
+                    html
+                });
+                log(`[getWebsiteDescription] ${pageHtml ? 'Reading the client page' : 'Fetching HTML'} for URL: ${url}`);
                 metadataPromises.push(
                     withTimeout(
+                        // The saver's browser already had the page; fetching it
+                        // again from here is what a bot check blocks.
+                        pageHtml ? readHtml(pageHtml) :
                         // Browser headers: without a User-Agent many sites answer with a
                         // bot page or 403, and that is what got scraped and stored.
                         fetchUrlWithProgressiveTimeout(url, { headers: BROWSER_HEADERS }, 'getWebsiteDescription')
@@ -1674,10 +1696,7 @@ class SaveBookmark {
                                     return { type: 'html', error: response.error };
                                 }
                                 log(`[getWebsiteDescription] HTML fetched for ${url}, parsing...`);
-                                const html = await response.text();
-                                // const htmlMetadata = await this.setMetaData(website, url, html);
-                                const htmlMetadata = subType.includes('spotify') ? null : await this.setMetaData(website, url, html);
-                                return { type: 'html', data: htmlMetadata, html };
+                                return readHtml(await response.text());
                             })
                             .catch(error => {
                                 errorLog(`[getWebsiteDescription] Exception fetching ${url}: ${error.message}`);

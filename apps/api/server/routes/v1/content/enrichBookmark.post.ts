@@ -24,6 +24,10 @@ import { requireUserId } from '#root/server/utils/requireUser';
 import { sanitizeDeviceEnrichment, applyDeviceEnrichment, rehostCarousel } from '#root/server/routes/v1/content/saveBookmark';
 import type { BookmarkImage } from '#root/server/utils/bookmarkImages';
 import { captureException } from '#root/server/utils/sentry.js';
+import { sanitizePageHtml } from '#root/server/utils/clientMetadata';
+import { htmlSourceManager } from '#root/server/utils/htmlSourceManager.js';
+import { sendToQstash, getPartitionedQueue } from '#root/server/utils/serverUtils.js';
+import { enrichmentContext, immediateMessages, queueBase } from '#root/server/utils/enrichmentMessages';
 import { defineRouteMeta } from 'nitro'
 
 Parse.initialize(
@@ -61,6 +65,11 @@ defineRouteMeta({
                 type: 'object',
                 description:
                   'Same shape saveBookmark accepts: title, description, author, siteBody, imageText, aiSummary, tags, keywords, Parse file references for screenshots, and clientMetadata — the post the device read out of the rendered page, including every picture of a carousel.'
+              },
+              pageHtml: {
+                type: 'string',
+                description:
+                  'The page as the device rendered it, at most 400 KB. Stored on the bookmark and extracted the way every save is, which replaces a body our own fetch could only get a bot check or login wall for.'
               }
             }
           }
@@ -87,7 +96,8 @@ export default defineHandler(async (event) => {
   }
 
   const enrichment = sanitizeDeviceEnrichment(body?.deviceEnrichment);
-  if (!enrichment) {
+  const pageHtml = sanitizePageHtml(body?.pageHtml);
+  if (!enrichment && !pageHtml) {
     throw new HTTPError({ statusCode: 422, statusMessage: 'deviceEnrichment was empty or malformed' });
   }
 
@@ -107,6 +117,11 @@ export default defineHandler(async (event) => {
     }
 
     applyDeviceEnrichment(website, enrichment);
+    if (pageHtml) {
+      // The device's copy, never handed to another saver of the URL.
+      website.set('serverExtracted', false);
+      website.set('deviceEnrichedAt', new Date());
+    }
     // The row already exists and its card is on screen; this is the content
     // arriving, which is exactly what `metadata` means elsewhere in the save
     // path. afterSave re-indexes from here.
@@ -116,6 +131,22 @@ export default defineHandler(async (event) => {
     // A carousel the device just read is a list of CDN links that expire within
     // days. Copying them onto our own storage is the same detached pass the
     // inline save path runs, and for the same reason.
+    // Most often a page our own fetches only got a wall for. getPageContent
+    // reads `siteHtmlFile` before fetching anything, so queueing it again
+    // extracts the device's copy into the reader body, clears `contentWalled`,
+    // and re-runs the AI stages that first ran on the wall.
+    if (pageHtml) {
+      await htmlSourceManager.storeHtmlFile(website, pageHtml, website.id);
+      try {
+        const ctx = enrichmentContext(website.id as string, { url: website.get('url'), userId, deviceEnrichment: enrichment });
+        const { pageContent } = immediateMessages(ctx, false);
+        await sendToQstash(pageContent, { isBatch: false, queueName: getPartitionedQueue(queueBase(ctx, 'getPageContent')) });
+      } catch (error: any) {
+        console.error('[enrichBookmark] Could not queue content extraction:', error);
+        captureException(error);
+      }
+    }
+
     const carousel: BookmarkImage[] = website.get('images') || [];
     if (carousel.length > 1) {
       rehostCarousel(website.id as string, carousel).catch((error: any) => {
@@ -124,7 +155,7 @@ export default defineHandler(async (event) => {
     }
 
     console.log(
-      `[enrichBookmark] applied to ${website.id} (${enrichment.siteBody ? 'page body' : 'metadata'}${enrichment.imageText ? ', ocr' : ''}${enrichment.desktopScreenshot ? ', screenshot' : ''}${carousel.length > 1 ? `, ${carousel.length} images` : ''})`
+      `[enrichBookmark] applied to ${website.id} (${enrichment?.siteBody ? 'page body' : 'metadata'}${pageHtml ? ', page' : ''}${enrichment?.imageText ? ', ocr' : ''}${enrichment?.desktopScreenshot ? ', screenshot' : ''}${carousel.length > 1 ? `, ${carousel.length} images` : ''})`
     );
 
     return { status: 'ok', objectId: website.id };

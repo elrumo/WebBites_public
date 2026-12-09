@@ -168,6 +168,31 @@ export const ownStorageURL = (value: unknown): string | undefined =>
   httpUrl(value, OWN_STORAGE_HOSTS) ?? (typeof value === 'string' && isOwnFileUrl(value) ? httpUrl(value) : undefined);
 
 /**
+ * The most page HTML a client may send with a save, in UTF-8 bytes. The save
+ * travels as one queue message, which is capped at about 1MB, beside
+ * `deviceEnrichment` and `clientMetadata`. Clients trim to this before sending,
+ * and the web app's `/api/qstash` drops anything larger.
+ */
+export const MAX_PAGE_HTML_BYTES = 400 * 1024;
+
+/**
+ * The page as the saver's own browser had it: rendered, past any bot check,
+ * and in their session. Read instead of fetching the page from a server
+ * address that the site may block.
+ *
+ * Hostile like everything else here, but it is only ever parsed and stored on
+ * the saver's own row, the same as HTML we fetch from an arbitrary site. A row
+ * that takes it is marked `serverExtracted: false`, so it is never copied into
+ * anyone else's save of the URL.
+ */
+export function sanitizePageHtml(raw: unknown): string | null {
+  if (typeof raw !== 'string') return null;
+  const html = raw.replace(/\0/g, '').trim();
+  if (!/<[a-z!]/i.test(html) || Buffer.byteLength(html, 'utf8') > MAX_PAGE_HTML_BYTES) return null;
+  return html;
+}
+
+/**
  * fetch() for a file URL read off a row's `…FileUrl` string column.
  *
  * Those columns are ones a client can write on its own row, so the value is

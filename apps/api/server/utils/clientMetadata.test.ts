@@ -7,7 +7,7 @@
  *   npm run test:clientMetadata
  */
 
-import { sanitizeClientMetadata, mergeClientMetadata, isLoginWalledHost } from './clientMetadata';
+import { sanitizeClientMetadata, mergeClientMetadata, isLoginWalledHost, sanitizePageHtml, MAX_PAGE_HTML_BYTES } from './clientMetadata';
 
 let pass = 0, fail = 0;
 const check = (name, cond) => { if (cond) { pass++; } else { fail++; console.log('FAIL:', name); } };
@@ -246,6 +246,16 @@ const videoOnly = sanitizeClientMetadata({
 const reelMerged = mergeClientMetadata(null, videoOnly, 'https://www.instagram.com/reel/ABC');
 check('a video post still covers itself with its poster frame',
   reelMerged.image === 'https://scontent.cdninstagram.com/v/reel.jpg');
+
+// --- pageHtml: the saver's own copy of the page ---
+check('page HTML is kept', sanitizePageHtml('<html><body><p>Hi</p></body></html>') === '<html><body><p>Hi</p></body></html>');
+check('page HTML loses NUL bytes', sanitizePageHtml('<p>a\0b</p>') === '<p>ab</p>');
+check('a non-string page is nothing', sanitizePageHtml({ html: '<p>x</p>' }) === null);
+check('plain text is not a page', sanitizePageHtml('just words') === null);
+check('a page at the cap is kept', sanitizePageHtml('<p>' + 'a'.repeat(MAX_PAGE_HTML_BYTES - 3)) !== null);
+check('a page over the cap is dropped', sanitizePageHtml('<p>' + 'a'.repeat(MAX_PAGE_HTML_BYTES)) === null);
+// The cap is bytes, not characters: three-byte characters count three times.
+check('the cap counts UTF-8 bytes', sanitizePageHtml('<p>' + '字'.repeat(Math.ceil(MAX_PAGE_HTML_BYTES / 3))) === null);
 
 console.log(pass + ' passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);
