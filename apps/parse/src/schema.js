@@ -139,6 +139,29 @@ module.exports = {
       },
     },
     {
+      // "I'll get this" on a wishlist board, one row per board and bookmark
+      // (`giftKey`, `<boardId>:<websiteId>`, unique by convention: the API
+      // looks it up before it writes). Written and read only by the API
+      // (`apps/api/server/utils/boardGifts.ts`) with the master key: the board's
+      // owner must not see these before its `giftRevealAt`, so no client
+      // permission at all. The giver's undo token is kept only as a SHA-256.
+      className: 'boardGifts',
+      fields: {
+        board: { type: 'Pointer', targetClass: 'boards' },
+        websiteId: { type: 'String' },
+        giftKey: { type: 'String' },
+        claimTokenHash: { type: 'String' },
+        name: { type: 'String' },
+      },
+      indexes: {
+        board_1: { board: 1 },
+        giftKey_1: { giftKey: 1 },
+      },
+      classLevelPermissions: {
+        find: {}, get: {}, count: {}, create: {}, update: {}, delete: {}, addField: {},
+      },
+    },
+    {
       // The bell's history: one row per thing that happened on a board the
       // recipient can see. Read through `GET /v1/me/notifications` with the
       // master key, so no client permission at all. Repeated item events by

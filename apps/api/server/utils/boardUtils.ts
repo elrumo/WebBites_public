@@ -597,6 +597,68 @@ export async function getBoardBySlug(publicSlug: string): Promise<Parse.Object |
   return await query.first({ useMasterKey: true }) || undefined;
 }
 
+/**
+ * A shared board as its public page may open it: with the link's token, or a
+ * session on the board's email list. `viewerId` is who is looking when they
+ * are signed in, and null for a visitor without a session.
+ */
+export async function openSharedBoard(
+  event: any,
+  publicSlug: string | undefined,
+  token: string
+): Promise<{ board: Parse.Object; viewerId: string | null }> {
+  if (!publicSlug) throw new HTTPError({ statusCode: 400, statusMessage: 'publicSlug is required' });
+  const board = await getBoardBySlug(publicSlug);
+  if (!board) throw new HTTPError({ statusCode: 404, statusMessage: 'Board not found' });
+
+  const visibility = board.get('visibility') || 'private';
+  const visibilityConfig = board.get('visibilityConfig') || {};
+
+  if (visibility === 'private') {
+    throw new HTTPError({ statusCode: 403, statusMessage: 'Board is private' });
+  }
+
+  if (visibility === 'link') {
+    if (!token || !visibilityConfig.tokenHash || !verifyShareToken(token, visibilityConfig.tokenHash)) {
+      throw new HTTPError({ statusCode: 403, statusMessage: 'Invalid or missing share token' });
+    }
+    // A link needs no session; one that is there only says who is looking.
+    let viewerId: string | null = null;
+    if (getHeader(event, 'authorization')) {
+      try { viewerId = (await validateParseToken(event)).userId; } catch { /* a visitor like any other */ }
+    }
+    return { board, viewerId };
+  }
+
+  // email_list / email_domain
+  let viewer: any;
+  try {
+    viewer = await validateParseToken(event);
+  } catch (error: any) {
+    if (error?.statusCode === 503) throw error;
+    throw new HTTPError({ statusCode: 401, statusMessage: 'Authentication required to access this board' });
+  }
+
+  const email = String(viewer.email || '').toLowerCase();
+  if (!email) throw new HTTPError({ statusCode: 403, statusMessage: 'Email is required' });
+
+  if (visibility === 'email_list') {
+    const allowed = (visibilityConfig.allowedEmails || []).map((v: string) => String(v).toLowerCase());
+    if (!allowed.includes(email)) {
+      throw new HTTPError({ statusCode: 403, statusMessage: 'Your email is not authorized' });
+    }
+  }
+
+  if (visibility === 'email_domain') {
+    const domain = email.split('@')[1] || '';
+    const allowed = (visibilityConfig.allowedDomains || []).map((v: string) => String(v).toLowerCase());
+    if (!allowed.includes(domain)) {
+      throw new HTTPError({ statusCode: 403, statusMessage: 'Your email domain is not authorized' });
+    }
+  }
+  return { board, viewerId: viewer.userId };
+}
+
 // ─── Soft Delete ─────────────────────────────────────────────────────────────
 
 /**
@@ -768,6 +830,8 @@ export function sanitizeBoard(
     path: foreign ? [] : board.get('path') || [],
     sortIndex: board.get('sortIndex') ?? 0,
     archivedAt: archivedAt?.toISOString?.() || archivedAt || null,
+    wishlist: !!board.get('wishlist'),
+    giftRevealAt: board.get('giftRevealAt')?.toISOString?.() || null,
     createdAt: board.createdAt?.toISOString?.() || board.get('createdAt'),
     updatedAt: board.updatedAt?.toISOString?.() || board.get('updatedAt'),
   };

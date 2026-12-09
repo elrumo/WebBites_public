@@ -80,6 +80,10 @@ export interface BoardResponse {
   sortIndex: number;
   /** When the board was archived, or null while it is active. */
   archivedAt?: string | null;
+  /** A gift wishlist: people it is shared with can mark what they will buy (see boardGifts.ts). */
+  wishlist: boolean;
+  /** When the owner gets to see what was gifted; null keeps it hidden from them. */
+  giftRevealAt: string | null;
   /** The caller's role, when the route knows it. Absent means owner. */
   role?: 'owner' | 'editor' | 'viewer';
   /** Shared with people, or published by link (owner); always true for a board shared with you. */

@@ -6,6 +6,9 @@
  */
 
 import {
+    cleanGiverName,
+    giftsHiddenFrom,
+    parseRevealAt,
     INVITE_TTL_MS,
     MAX_INVITES_PER_REQUEST,
     canAddBookmarks,
@@ -62,6 +65,18 @@ check('caps the batch',
 // visibility + ttl
 check('ui visibilities', isUiVisibility('private') && isUiVisibility('link') && !isUiVisibility('email_list'));
 check('invites live a month', INVITE_TTL_MS === 30 * 24 * 60 * 60 * 1000);
+
+// wishlists
+const day = 24 * 60 * 60 * 1000;
+const now = new Date('2026-12-09T12:00:00Z');
+check('gifts: visitors always may see them', !giftsHiddenFrom(false, null, now));
+check('gifts: hidden from the owner with no reveal date', giftsHiddenFrom(true, null, now) && giftsHiddenFrom(true, undefined, now));
+check('gifts: hidden from the owner before the date', giftsHiddenFrom(true, new Date(now.getTime() + day), now));
+check('gifts: shown to the owner from the date on', !giftsHiddenFrom(true, now, now) && !giftsHiddenFrom(true, new Date(now.getTime() - day), now));
+check('giver name: one trimmed line, capped', cleanGiverName('  Ana \n  María ') === 'Ana María' && cleanGiverName('x'.repeat(99)).length === 60 && cleanGiverName(undefined) === '');
+check('reveal date: parses ISO, clears on null/empty', parseRevealAt('2026-12-24T00:00:00.000Z')?.toISOString() === '2026-12-24T00:00:00.000Z'
+    && parseRevealAt(null) === null && parseRevealAt('') === null);
+check('reveal date: rejects junk', throws(() => parseRevealAt('soon')) && throws(() => parseRevealAt(12)) && throws(() => parseRevealAt({})));
 
 console.log(`${pass} passed, ${fail} failed`);
 if (fail > 0) process.exit(1);

@@ -157,6 +157,41 @@
             />
           </div>
         </section>
+
+        <!-- Gift wishlist -->
+        <section v-if="isOwner" class="flex flex-col gap-3">
+          <h3 class="text-[11px] font-medium uppercase tracking-wider text-muted">{{ $t('wishlist.settings_title') }}</h3>
+          <USwitch
+            :model-value="wishlist"
+            :label="$t('wishlist.settings_toggle')"
+            :description="$t('wishlist.settings_hint')"
+            :loading="savingWishlist"
+            :disabled="savingWishlist"
+            @update:model-value="saveWishlist({ wishlist: $event })"
+          />
+          <template v-if="wishlist">
+            <UFormField :label="$t('wishlist.settings_reveal_label')" :help="$t('wishlist.settings_reveal_hint')">
+              <UInput
+                type="date"
+                :model-value="revealDay"
+                :disabled="savingWishlist"
+                class="w-48"
+                @change="setRevealDay($event.target.value)"
+              />
+            </UFormField>
+            <p v-if="sharing.visibility !== 'link'" class="text-xs text-muted">{{ $t('wishlist.settings_needs_link') }}</p>
+            <UButton
+              v-else-if="sharing.shareUrl"
+              :to="sharing.shareUrl"
+              target="_blank"
+              icon="i-tabler-external-link"
+              color="neutral"
+              variant="soft"
+              class="w-fit"
+              :label="$t('wishlist.settings_open')"
+            />
+          </template>
+        </section>
       </template>
     </template>
 
@@ -206,6 +241,9 @@ const unsentInvites = ref([])
 const savingAccess = ref(false)
 const rotating = ref(false)
 const busyMember = ref(null)
+const wishlist = ref(false)
+const revealAt = ref(null)
+const savingWishlist = ref(false)
 
 const isOwner = computed(() => (board.value?.role ?? 'owner') === 'owner')
 const validEmails = computed(() => [...new Set(emails.value.map(e => e.trim().toLowerCase()).filter(e => EMAIL.test(e)))])
@@ -232,8 +270,36 @@ watch(showShareBoardModal, (open) => {
   sharing.value = null
   emails.value = []
   inviteRole.value = 'viewer'
+  wishlist.value = !!board.value?.wishlist
+  revealAt.value = board.value?.giftRevealAt ?? null
   load()
 }, { immediate: true })
+
+// ─── Gift wishlist ───────────────────────────────────────────────────
+// The date input speaks YYYY-MM-DD in the owner's own day; the server keeps the instant.
+const revealDay = computed(() => {
+  if (!revealAt.value) return ''
+  const d = new Date(revealAt.value)
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+})
+const setRevealDay = (day) => {
+  // Midnight at the start of that day, where the owner is.
+  saveWishlist({ giftRevealAt: day ? new Date(`${day}T00:00`).toISOString() : null })
+}
+const saveWishlist = async (updates) => {
+  savingWishlist.value = true
+  try {
+    const { board: updated } = await useBoards().updateBoard(board.value.id, updates)
+    wishlist.value = !!updated.wishlist
+    revealAt.value = updated.giftRevealAt ?? null
+    store.replaceBoard({ id: updated.id, wishlist: updated.wishlist, giftRevealAt: updated.giftRevealAt })
+  } catch (error) {
+    console.error('Error updating the wishlist:', error)
+    store.showAlert({ message: errorMessage(error, t('wishlist.settings_error')), type: 'danger' })
+  } finally {
+    savingWishlist.value = false
+  }
+}
 
 /** Keep the sidebar's "shared" marker in step with what this dialog just changed. */
 const syncShared = () => {

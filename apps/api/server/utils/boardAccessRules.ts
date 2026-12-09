@@ -83,3 +83,29 @@ export const UI_VISIBILITIES = ['private', 'link'] as const;
 export type UiVisibility = (typeof UI_VISIBILITIES)[number];
 export const isUiVisibility = (value: unknown): value is UiVisibility =>
     value === 'private' || value === 'link';
+
+// ─── Wishlists ───────────────────────────────────────────────────────────────
+
+/**
+ * On a wishlist board anyone it is shared with can say "I'll get this", and the
+ * owner is the one person kept from knowing: until `revealAt` has passed, or
+ * for good while no date is set. Everyone else sees gifts (the public page
+ * still hides them behind a toggle until the visitor asks).
+ */
+export function giftsHiddenFrom(viewerIsOwner: boolean, revealAt: Date | null | undefined, now = new Date()): boolean {
+    if (!viewerIsOwner) return false;
+    return !(revealAt instanceof Date && revealAt.getTime() <= now.getTime());
+}
+
+/** A giver's optional name as stored: one line, at most 60 characters. */
+export function cleanGiverName(raw: unknown): string {
+    return String(raw ?? '').replace(/\s+/g, ' ').trim().slice(0, 60);
+}
+
+/** A reveal date from a client: an ISO date-time, or null / '' to clear it. Throws on anything else. */
+export function parseRevealAt(raw: unknown): Date | null {
+    if (raw === null || raw === '') return null;
+    const date = typeof raw === 'string' ? new Date(raw) : new Date(NaN);
+    if (Number.isNaN(date.getTime())) throw new Error('giftRevealAt must be a date');
+    return date;
+}

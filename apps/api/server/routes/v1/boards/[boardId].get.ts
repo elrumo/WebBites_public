@@ -3,13 +3,14 @@ import {
   initParseForBoards, requireAuthOrKey, getBoardAccessOrThrow, serializeBoardItems,
   getBoardBookmarkEntries, countBoardBookmarks, sanitizeBoard,
 } from '#root/server/utils/boardUtils';
+import { canSeeGifts, giftsOnBoard } from '#root/server/utils/boardGifts';
 import { defineRouteMeta } from 'nitro'
 
 defineRouteMeta({
   openAPI: {
     tags: ['Boards'],
     summary: 'Get a board with its bookmarks',
-    description: 'Returns a board and its bookmarks with pagination, to its owner or anyone it is shared with. `role` is the caller\'s; each item carries `addedBy`.',
+    description: 'Returns a board and its bookmarks with pagination, to its owner or anyone it is shared with. `role` is the caller\'s; each item carries `addedBy`, and on a wishlist `gift` (who, when, or null) unless the caller is the owner and `giftRevealAt` has not passed.',
     parameters: [
       { name: 'boardId', in: 'path', required: true, schema: { type: 'string' } },
       { name: 'limit', in: 'query', schema: { type: 'number', default: 50 } },
@@ -38,7 +39,11 @@ export default defineHandler(async (event) => {
     countBoardBookmarks(boardId),
   ]);
 
-  const items = await serializeBoardItems(entries, auth.user);
+  const items: any[] = await serializeBoardItems(entries, auth.user);
+  if (canSeeGifts(board, auth.userId)) {
+    const gifts = await giftsOnBoard(board.id);
+    for (const item of items) item.gift = (item.website && gifts.get(item.website.id)) || null;
+  }
 
   return { success: true, board: sanitizeBoard(board, { role }), role, items, totalBookmarks: total };
 });

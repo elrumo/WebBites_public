@@ -1,5 +1,19 @@
 <template>
-  <div class="shared-board dark relative min-h-screen overflow-x-clip bg-neutral-800 text-neutral-100">
+  <WishlistBoard
+    v-if="board?.wishlist && !errorCopy"
+    :board="board"
+    :owner-name="ownerName"
+    :items="items"
+    :total="total"
+    :can-load-more="fetched < total"
+    :loading-more="loadingMore"
+    :is-owner="!!data?.isOwner"
+    :gifts-hidden="!!data?.giftsHidden"
+    :slug="slug"
+    :token="token"
+    @load-more="loadMore"
+  />
+  <div v-else class="shared-board dark relative min-h-screen overflow-x-clip bg-neutral-800 text-neutral-100">
     <div
       aria-hidden="true"
       class="grain-overlay pointer-events-none fixed left-0 top-0 h-screen w-screen opacity-40 mix-blend-multiply"
@@ -104,7 +118,10 @@ const accent = computed(() => (/^#[0-9a-f]{6}$/i.test(board.value?.color || '') 
 const loggedIn = computed(() => Boolean(useCookie('parse.session').value))
 
 const PAGE_SIZE = 50
-const fetchPage = (skip) => $fetch(`/api/v1/public/boards/${encodeURIComponent(slug)}`, {
+// The request's cookies go along on the server render too: a wishlist keeps
+// its gifts from its own owner, and only a session says who that is.
+const requestFetch = useRequestFetch()
+const fetchPage = (skip) => requestFetch(`/api/v1/public/boards/${encodeURIComponent(slug)}`, {
   query: { token, limit: PAGE_SIZE, skip }
 })
 

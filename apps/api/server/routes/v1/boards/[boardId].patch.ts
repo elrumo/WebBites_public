@@ -1,9 +1,10 @@
-import { defineHandler, readBody, getRouterParam } from 'nitro/h3';
+import { defineHandler, readBody, getRouterParam, HTTPError } from 'nitro/h3';
 import {
   initParseForBoards, requireAuth, getOwnedBoardOrThrow, isFolder,
   validateMode, validateVisibility, cleanVisibilityConfig, sanitizeBoard, moveBoard, normalizeSmartRules,
 } from '#root/server/utils/boardUtils';
 import { syncBoardAutomation, parseBoardRule } from '#root/server/utils/automations';
+import { parseRevealAt } from '#root/server/utils/boardAccessRules';
 import { defineRouteMeta } from 'nitro'
 
 defineRouteMeta({
@@ -33,6 +34,16 @@ defineRouteMeta({
                 description: 'Move into a folder, or null to move to the top level. Only folders can be parents.',
               },
               sortIndex: { type: 'number', description: 'Manual ordering among siblings.' },
+              wishlist: {
+                type: 'boolean',
+                description: 'A gift wishlist: people it is shared with can mark what they will buy, hidden from the owner until giftRevealAt.',
+              },
+              giftRevealAt: {
+                type: 'string',
+                format: 'date-time',
+                nullable: true,
+                description: 'When the owner gets to see what was gifted. null keeps it hidden.',
+              },
               archived: {
                 type: 'boolean',
                 description: 'Archive or restore. An archived collection keeps its contents and leaves the sidebar.',
@@ -59,7 +70,7 @@ export default defineHandler(async (event) => {
   const board = await getOwnedBoardOrThrow(auth.user, boardId, { allowFolder: true });
   const folder = isFolder(board);
   // A folder is only a name, colour, icon and place: nothing to smart-file or share.
-  if (folder) for (const key of ['mode', 'smartRules', 'rule', 'visibility', 'visibilityConfig']) delete body[key];
+  if (folder) for (const key of ['mode', 'smartRules', 'rule', 'visibility', 'visibilityConfig', 'wishlist', 'giftRevealAt']) delete body[key];
   const rule = body.rule ? parseBoardRule(body.rule) : undefined;
 
   if (body.name !== undefined) board.set('name', String(body.name).trim().substring(0, 100));
@@ -83,6 +94,15 @@ export default defineHandler(async (event) => {
   if (body.color !== undefined) board.set('color', body.color);
   if (body.icon !== undefined) board.set('icon', body.icon);
   if (body.sortIndex !== undefined) board.set('sortIndex', Number(body.sortIndex) || 0);
+  if (body.wishlist !== undefined) board.set('wishlist', !!body.wishlist);
+  if (body.giftRevealAt !== undefined) {
+    let revealAt: Date | null;
+    try { revealAt = parseRevealAt(body.giftRevealAt); } catch (error: any) {
+      throw new HTTPError({ statusCode: 400, statusMessage: error.message });
+    }
+    if (revealAt) board.set('giftRevealAt', revealAt);
+    else board.unset('giftRevealAt');
+  }
   if (body.archived !== undefined) {
     board.set('archivedAt', body.archived ? new Date() : null);
   }

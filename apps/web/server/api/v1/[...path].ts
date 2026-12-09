@@ -22,15 +22,23 @@ export default defineEventHandler(async (event) => {
   // Get the path from the URL
   const path = getRouterParam(event, 'path') || ''
 
-  // `public/*` is what a logged-out visitor's shared-board page reads. The
-  // backend serves it without credentials, so none are sent: a stale cookie
-  // would only turn a readable page into a 401. GET only, and no `..` that
-  // could climb out of `public/` once the URL is resolved.
-  if (path.startsWith('public/') && getMethod(event) === 'GET' && !path.split('/').includes('..')) {
+  // `public/*` is what a logged-out visitor's shared-board page reads, and
+  // where a wishlist's "I'll get this" goes. The backend serves it without
+  // credentials; a session, when there is one, is passed along only so a
+  // wishlist can keep its gifts from its own owner, and the public routes
+  // ignore a stale one rather than answer 401. No `..` that could climb out of
+  // `public/` once the URL is resolved.
+  const publicMethod = getMethod(event)
+  if (path.startsWith('public/') && ['GET', 'POST', 'DELETE'].includes(publicMethod) && !path.split('/').includes('..')) {
     try {
       return await $fetch(joinURL(backendBaseUrl(), 'v1', path), {
-        headers: { 'Content-Type': 'application/json' },
-        query: getQuery(event)
+        method: publicMethod as 'GET' | 'POST' | 'DELETE',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(parseSessionCookie ? { Authorization: `Bearer ${parseSessionCookie}` } : {})
+        },
+        query: getQuery(event),
+        body: publicMethod === 'GET' ? undefined : await readBody(event)
       })
     } catch (error: any) {
       throw createError({
