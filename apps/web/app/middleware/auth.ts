@@ -73,7 +73,7 @@ export default defineNuxtRouteMiddleware(async (to, from) => {
     return navigateTo('/')
   }
 
-  console.log('🔒 [SERVER] isLoggedIn:', isLoggedIn, 'to.path:', to.path)
+  if (import.meta.dev) console.log('🔒 [SERVER] isLoggedIn:', isLoggedIn, 'to.path:', to.path)
   if(isLoggedIn && to.path === '/') {
     return navigateTo('/app')
   }

@@ -47,9 +47,12 @@ export default defineEventHandler(async (event) => {
 
     return { search: searchResults };
   } catch (error) {
-    console.error('Error in search.post.js: ', error);
+    const statusCode = error.statusCode || 500
+    // A 4xx is the caller's (signed out, expired session) and is answered as
+    // such; only failures on our side are worth a stack trace in the logs.
+    if (statusCode >= 500) console.error('Error in search.post.js: ', error);
     throw createError({
-      statusCode: error.statusCode || 500,
+      statusCode,
       message: error.message || 'Search failed'
     });
   }

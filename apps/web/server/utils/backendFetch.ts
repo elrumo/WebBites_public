@@ -20,9 +20,13 @@ export async function backendFetch<T = any>(
   endpoint: string,
   options: BackendFetchOptions = {}
 ): Promise<T> {
-  // Get API key from cookie, with fallback to parse session
+  // Get API key from cookie, with fallback to parse session. The session also
+  // arrives as the `x-parse-session-token` header: the client's backendFetch
+  // sends it because /app fires its first search before app.vue has written the
+  // `parse.session` cookie. Reading only the cookie answered every one of those
+  // early searches with a 401 (and a needless API-key round trip).
   const wbApiKey = getCookie(event, 'wb_api_key')
-  const parseSession = getCookie(event, 'parse.session')
+  const parseSession = getHeader(event, 'x-parse-session-token') || getCookie(event, 'parse.session')
 
   // Use API key if available, otherwise fall back to parse session
   const authToken = wbApiKey || parseSession
@@ -40,7 +44,6 @@ export async function backendFetch<T = any>(
 
   // Construct full backend URL
   const backendUrl = backendBaseUrl() || undefined
-  console.log('backendUrl:', backendUrl)
   if (!backendUrl) {
     throw createError({
       statusCode: 500,
