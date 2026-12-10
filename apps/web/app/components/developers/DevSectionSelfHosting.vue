@@ -21,7 +21,7 @@
   <section>
     <h2 id="requirements">What you need</h2>
     <ul>
-      <li><strong>Docker</strong>: Docker Desktop on a Mac or Windows PC, or Docker Engine with Compose 2.3 or newer on Linux. Synology's Container Manager works too: see <NuxtLink to="/developers/docs/self-hosting-terminal#synology">Synology Container Manager</NuxtLink>.</li>
+      <li><strong>Docker</strong>: Docker Desktop on a Mac or Windows PC, or Docker Engine with Compose 2.3 or newer on Linux. Synology's Container Manager works too: see <NuxtLink to="/developers/docs/self-hosting-terminal#synology">Synology Container Manager</NuxtLink>. Or a Kubernetes cluster: see <NuxtLink to="/developers/docs/self-hosting-kubernetes">Kubernetes (Helm)</NuxtLink>.</li>
       <li><strong>2 GB of free memory</strong>, or about 3 GB with page previews (the screenshot service), and about 3 GB of disk for the images, plus your data.</li>
       <li><strong>A 64-bit CPU</strong>: x86-64 with SSE4.2 and AVX (the bundled MongoDB needs AVX), or Arm 64-bit (Armv8.2 or newer for MongoDB: a Raspberry Pi 5, not a Pi 4). Some NAS and virtual machine CPUs have no AVX: see <NuxtLink to="/developers/docs/self-hosting-operations#hardware">Hardware</NuxtLink>.</li>
       <li>To reach it from anywhere: a <strong>domain name</strong> pointing at the machine, with ports 80 and 443 free, or a reverse proxy you already run. On your own network an IP address, a hostname or Tailscale is enough. See <NuxtLink to="/developers/docs/self-hosting-terminal#reach">How people reach it</NuxtLink>. To use it on one computer, nothing.</li>
@@ -58,6 +58,13 @@
         <div class="docs-card-text">
           The app's command-line side, for servers: <code>install</code>, <code>status</code>,
           <code>update</code>, <code>logs</code>.
+        </div>
+      </NuxtLink>
+      <NuxtLink to="/developers/docs/self-hosting-kubernetes" class="docs-card docs-card-hover">
+        <div class="docs-card-title">On Kubernetes, with Helm</div>
+        <div class="docs-card-text">
+          One <code>helm install</code> on a cluster you already run. Your ingress controller handles HTTPS, and
+          the secrets are generated for you.
         </div>
       </NuxtLink>
     </div>
@@ -139,8 +146,9 @@
       <li>Not built yet: invite-only sign-ups, an importer for boards and tags from a webbites.io backup, and running more than one Parse instance.</li>
     </ul>
     <p>
-      Next: install with <NuxtLink to="/developers/docs/self-hosting-app">the WebBites Server app</NuxtLink> or
-      <NuxtLink to="/developers/docs/self-hosting-terminal">from the terminal</NuxtLink>, then read
+      Next: install with <NuxtLink to="/developers/docs/self-hosting-app">the WebBites Server app</NuxtLink>,
+      <NuxtLink to="/developers/docs/self-hosting-terminal">from the terminal</NuxtLink> or
+      <NuxtLink to="/developers/docs/self-hosting-kubernetes">on Kubernetes</NuxtLink>, then read
       <NuxtLink to="/developers/docs/self-hosting-operations">configuration, backups and upgrades</NuxtLink>.
     </p>
   </section>

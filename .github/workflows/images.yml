@@ -149,11 +149,38 @@ jobs:
           name: installer-${{ matrix.os }}
           path: apps/installer/dist/*
 
+  chart:
+    # The Helm chart, versioned like the release (v1.2.3 → chart 1.2.3, images 1.2.3), pushed to
+    # Docker Hub as an OCI artifact (oci://registry-1.docker.io/elrumo/webbites) once the images
+    # are there, and attached to the GitHub release.
+    name: Helm chart
+    needs: [build]
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: azure/setup-helm@v4
+      - name: Package and push
+        env:
+          DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+          DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+        run: |
+          set -e
+          version="${GITHUB_REF_NAME#v}"
+          mkdir -p dist
+          helm package deploy/helm/webbites --version "$version" --app-version "$version" --destination dist
+          echo "$DOCKERHUB_TOKEN" | helm registry login registry-1.docker.io -u "$DOCKERHUB_USERNAME" --password-stdin
+          helm push "dist/webbites-$version.tgz" "oci://registry-1.docker.io/$NAMESPACE"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: installer-helm-chart
+          path: dist/*.tgz
+
   release:
     # A version tag also gets a GitHub release, once every image is on Docker Hub: notes generated
     # from the merged pull requests since the previous tag, and the images to pull.
     name: GitHub release
-    needs: [build, installer]
+    needs: [build, installer, chart]
     if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     permissions:
@@ -161,6 +188,7 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with:
+          # installer-* also picks up the packaged Helm chart (installer-helm-chart).
           pattern: installer-*
           path: dist
           merge-multiple: true
@@ -176,6 +204,8 @@ jobs:
 
             **Install:** on a server, `curl -fsSL https://raw.githubusercontent.com/${{ github.repository }}/master/deploy/get.sh | sh`.
             On a Mac or PC, download **WebBites Server** below (macOS, Windows, Linux) and open it.
+            On Kubernetes, `helm install webbites oci://registry-1.docker.io/elrumo/webbites --set publicUrl=https://your.domain`
+            with `--version` set to this release without the `v` (see [docs/kubernetes.md](https://github.com/${{ github.repository }}/blob/${{ github.ref_name }}/docs/kubernetes.md)).
 
             **Upgrade:** run the same command again in the same place, use **Update** in WebBites Server, or set
             `WEBBITES_VERSION` in `.env` and `docker compose pull && docker compose up -d`

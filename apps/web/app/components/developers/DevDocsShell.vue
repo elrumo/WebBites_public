@@ -126,6 +126,7 @@ import DevSectionBookmarkObject from '~/components/developers/DevSectionBookmark
 import DevSectionSelfHosting from '~/components/developers/DevSectionSelfHosting.vue'
 import DevSectionSelfHostingApp from '~/components/developers/DevSectionSelfHostingApp.vue'
 import DevSectionSelfHostingTerminal from '~/components/developers/DevSectionSelfHostingTerminal.vue'
+import DevSectionSelfHostingKubernetes from '~/components/developers/DevSectionSelfHostingKubernetes.vue'
 import DevSectionSelfHostingOperations from '~/components/developers/DevSectionSelfHostingOperations.vue'
 
 const props = defineProps({
@@ -151,6 +152,7 @@ const SECTIONS = {
   'self-hosting': DevSectionSelfHosting,
   'self-hosting-app': DevSectionSelfHostingApp,
   'self-hosting-terminal': DevSectionSelfHostingTerminal,
+  'self-hosting-kubernetes': DevSectionSelfHostingKubernetes,
   'self-hosting-operations': DevSectionSelfHostingOperations,
 }
 

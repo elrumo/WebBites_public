@@ -142,6 +142,9 @@ jobs:
           COMPOSE_BINS="docker $RUNNER_TEMP/dc/dc-v2.3.4 $RUNNER_TEMP/dc/dc-v2.9.0" scripts/selfhost-tests/compose-config.test.sh
       - name: The self-hosting installer on a fake machine (AVX, ports, Docker pools, Compose versions, upgrades)
         run: scripts/selfhost-tests/installer.test.sh
+      - uses: azure/setup-helm@v4
+      - name: The Helm chart lints, renders in each setup, and its manifests are valid Kubernetes
+        run: scripts/selfhost-tests/helm.test.sh
       - name: Lint workflows
         run: |
           bash <(curl -fsSL https://raw.githubusercontent.com/rhysd/actionlint/v1.7.7/scripts/download-actionlint.bash) 1.7.7

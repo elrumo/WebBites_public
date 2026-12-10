@@ -1,0 +1,62 @@
+{{- if .Values.networkPolicy.enabled }}
+# The services behind the router (web, api, parse, the databases) accept connections only from this
+# release's own pods, and never from the screenshot service.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ include "webbites.fullname" . }}-internal
+  labels:
+    {{- include "webbites.labels" . | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: {{ include "webbites.name" . }}
+      app.kubernetes.io/instance: {{ .Release.Name }}
+    matchExpressions:
+      - { key: app.kubernetes.io/component, operator: NotIn, values: [router, screenshot] }
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: {{ include "webbites.name" . }}
+              app.kubernetes.io/instance: {{ .Release.Name }}
+            matchExpressions:
+              - { key: app.kubernetes.io/component, operator: NotIn, values: [screenshot] }
+{{- if .Values.screenshot.enabled }}
+---
+# The headless browser opens any page a user saves. Only the api may call it, and it may reach the
+# internet (and DNS) but no private address: no pod, no Service, no node, nothing on your network.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ include "webbites.fullname" . }}-screenshot
+  labels:
+    {{- include "webbites.labels" . | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels:
+      {{- include "webbites.selectorLabels" (dict "ctx" . "component" "screenshot") | nindent 6 }}
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              {{- include "webbites.selectorLabels" (dict "ctx" . "component" "api") | nindent 14 }}
+      ports:
+        - { port: 3000, protocol: TCP }
+  egress:
+    - ports:
+        - { port: 53, protocol: UDP }
+        - { port: 53, protocol: TCP }
+    - to:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+            except:
+              {{- toYaml .Values.networkPolicy.screenshotDeniedCidrs | nindent 14 }}
+        - ipBlock:
+            cidr: ::/0
+            except:
+              {{- toYaml .Values.networkPolicy.screenshotDeniedCidrsV6 | nindent 14 }}
+{{- end }}
+{{- end }}

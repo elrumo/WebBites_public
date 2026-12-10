@@ -1,0 +1,22 @@
+apiVersion: v2
+name: webbites
+description: WebBites, the open-source bookmark manager, self-hosted on Kubernetes.
+type: application
+# The chart's own version. A release tag (v1.2.3) publishes the chart as 1.2.3, with appVersion to match.
+version: 0.8.1
+# The image tag every WebBites image uses unless image.tag says otherwise.
+appVersion: "0.8.1"
+kubeVersion: ">=1.25.0-0"
+home: https://github.com/elrumo/webbites_public
+sources:
+  - https://github.com/elrumo/webbites_public
+icon: https://webbites.io/favicon.png
+keywords:
+  - bookmarks
+  - read-later
+  - self-hosted
+maintainers:
+  - name: WebBites
+    url: https://github.com/elrumo/webbites_public
+annotations:
+  artifacthub.io/license: AGPL-3.0-only

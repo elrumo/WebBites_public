@@ -386,7 +386,7 @@ const DOC_LINKS = [
   { to: '/developers/docs/recipes', icon: 'i-heroicons-beaker', title: 'Recipes', text: 'Six complete programs in JavaScript and Python: a Slack command, a digest, a reading list, a star mirror, a notes sync, a backup.' },
   { to: '/developers/docs/endpoints', icon: 'i-heroicons-command-line', title: 'Endpoints', text: 'Every route, its parameters and a sample response.' },
   { to: '/developers/docs/playground', icon: 'i-heroicons-play', title: 'Playground', text: 'Send a real request from the browser and read what comes back.' },
-  { to: '/developers/docs/self-hosting', icon: 'i-heroicons-server-stack', title: 'Self-hosting', text: 'Run the open-source edition on your own server with Docker Compose.' },
+  { to: '/developers/docs/self-hosting', icon: 'i-heroicons-server-stack', title: 'Self-hosting', text: 'Run the open-source edition on your own server with Docker Compose, or on Kubernetes with Helm.' },
 ]
 </script>
 

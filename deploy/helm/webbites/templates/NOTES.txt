@@ -1,0 +1,25 @@
+WebBites is starting at {{ include "webbites.publicUrl" . }}
+(the first start pulls the images and takes a few minutes).
+
+  kubectl -n {{ .Release.Namespace }} get pods -l app.kubernetes.io/instance={{ .Release.Name }}
+  helm test {{ .Release.Name }} -n {{ .Release.Namespace }}
+
+Then open it and create your account straight away: the first account becomes the administrator.
+{{- if .Values.initialAdminEmail }}
+Only {{ .Values.initialAdminEmail }} can claim it.
+{{- else }}
+Anyone who signs up first claims it: set initialAdminEmail if the address is public.
+{{- end }}
+Email, AI, file storage and the rest are set from /admin → Settings.
+{{- if not .Values.ingress.enabled }}
+
+The Ingress is off. Send your traffic to the router Service:
+  {{ include "webbites.component" (dict "ctx" . "component" "router") }}:{{ .Values.router.service.port }}
+To try it from this machine:
+  kubectl -n {{ .Release.Namespace }} port-forward svc/{{ include "webbites.component" (dict "ctx" . "component" "router") }} 8080:{{ .Values.router.service.port }}
+{{- end }}
+{{- if not .Values.existingSecret }}
+
+Back up the generated secrets: your data cannot be read without them.
+  kubectl -n {{ .Release.Namespace }} get secret {{ include "webbites.secretName" . }} -o yaml > webbites-secrets.yaml
+{{- end }}

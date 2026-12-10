@@ -1,0 +1,72 @@
+{{- if .Values.screenshot.enabled }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "webbites.component" (dict "ctx" . "component" "screenshot") }}
+  labels:
+    {{- include "webbites.componentLabels" (dict "ctx" . "component" "screenshot") | nindent 4 }}
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      {{- include "webbites.selectorLabels" (dict "ctx" . "component" "screenshot") | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "webbites.selectorLabels" (dict "ctx" . "component" "screenshot") | nindent 8 }}
+      {{- with .Values.screenshot.podAnnotations }}
+      annotations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+    spec:
+      {{- include "webbites.podScheduling" (dict "ctx" . "v" .Values.screenshot) | nindent 6 }}
+      # It has no business with the Kubernetes API.
+      automountServiceAccountToken: false
+      containers:
+        - name: screenshot
+          image: {{ include "webbites.image" (dict "ctx" . "repo" .Values.screenshot.image) }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          ports:
+            - name: http
+              containerPort: 3000
+          env:
+            {{- include "webbites.secretEnv" (dict "ctx" . "name" "SCREENSHOT_API_KEY") | nindent 12 }}
+            - { name: MAX_CONCURRENCY, value: {{ .Values.screenshot.concurrency | quote }} }
+            {{- with .Values.screenshot.extraEnv }}
+            {{- toYaml . | nindent 12 }}
+            {{- end }}
+          readinessProbe:
+            httpGet: { path: /health, port: http }
+            periodSeconds: 15
+            timeoutSeconds: 5
+          livenessProbe:
+            httpGet: { path: /health, port: http }
+            periodSeconds: 30
+            timeoutSeconds: 5
+            failureThreshold: 5
+          securityContext:
+            {{- include "webbites.containerSecurity" . | nindent 12 }}
+          resources:
+            {{- toYaml .Values.screenshot.resources | nindent 12 }}
+          volumeMounts:
+            - { name: shm, mountPath: /dev/shm }
+      volumes:
+        - name: shm
+          emptyDir:
+            medium: Memory
+            sizeLimit: {{ .Values.screenshot.shmSize }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "webbites.component" (dict "ctx" . "component" "screenshot") }}
+  labels:
+    {{- include "webbites.componentLabels" (dict "ctx" . "component" "screenshot") | nindent 4 }}
+spec:
+  selector:
+    {{- include "webbites.selectorLabels" (dict "ctx" . "component" "screenshot") | nindent 4 }}
+  ports:
+    - name: http
+      port: 3000
+      targetPort: http
+{{- end }}

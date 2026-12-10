@@ -1,0 +1,83 @@
+{{- $publicUrl := include "webbites.publicUrl" . }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "webbites.component" (dict "ctx" . "component" "web") }}
+  labels:
+    {{- include "webbites.componentLabels" (dict "ctx" . "component" "web") | nindent 4 }}
+spec:
+  replicas: {{ .Values.web.replicas }}
+  selector:
+    matchLabels:
+      {{- include "webbites.selectorLabels" (dict "ctx" . "component" "web") | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "webbites.selectorLabels" (dict "ctx" . "component" "web") | nindent 8 }}
+      annotations:
+        {{- include "webbites.configChecksums" . | nindent 8 }}
+        {{- with .Values.web.podAnnotations }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
+    spec:
+      {{- include "webbites.podScheduling" (dict "ctx" . "v" .Values.web) | nindent 6 }}
+      containers:
+        - name: web
+          image: {{ include "webbites.image" (dict "ctx" . "repo" .Values.web.image) }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          ports:
+            - name: http
+              containerPort: 3000
+          envFrom:
+            - configMapRef:
+                name: {{ include "webbites.fullname" . }}-config
+          env:
+            - { name: SELF_HOSTED, value: "true" }
+            # What the browser uses (the public address) ...
+            - { name: VITE_APP_URL, value: {{ $publicUrl | quote }} }
+            - { name: VITE_BACKEND_URL, value: {{ printf "%s/" $publicUrl | quote }} }
+            - { name: VITE_PARSE_URL, value: {{ printf "%s/parse" $publicUrl | quote }} }
+            {{- include "webbites.secretEnv" (dict "ctx" . "name" "VITE_PARSE_ID" "key" "PARSE_APP_ID") | nindent 12 }}
+            {{- include "webbites.secretEnv" (dict "ctx" . "name" "VITE_PARSE_JS_KEY" "key" "PARSE_JS_KEY") | nindent 12 }}
+            # ... and how this container reaches the other services, inside the cluster.
+            - { name: BACKEND_INTERNAL_URL, value: {{ include "webbites.apiUrl" . | quote }} }
+            - { name: PARSE_INTERNAL_URL, value: {{ include "webbites.parseUrl" . | quote }} }
+            {{- include "webbites.secretEnv" (dict "ctx" . "name" "PARSE_MASTER_KEY") | nindent 12 }}
+            {{- include "webbites.secretEnv" (dict "ctx" . "name" "CUSTOM_API_KEY") | nindent 12 }}
+            {{- include "webbites.settingEnv" (dict "ctx" . "name" "TMDB_API_KEY") | nindent 12 }}
+            {{- include "webbites.settingEnv" (dict "ctx" . "name" "TWITCH_CLIENT_SECRET") | nindent 12 }}
+            {{- include "webbites.storageEnv" (dict "ctx" . "secrets" false) | nindent 12 }}
+            {{- with .Values.web.extraEnv }}
+            {{- toYaml . | nindent 12 }}
+            {{- end }}
+          startupProbe:
+            httpGet: { path: /login, port: http }
+            periodSeconds: 5
+            failureThreshold: 36
+          readinessProbe:
+            httpGet: { path: /login, port: http }
+            periodSeconds: 15
+            timeoutSeconds: 5
+          livenessProbe:
+            httpGet: { path: /login, port: http }
+            periodSeconds: 30
+            timeoutSeconds: 5
+            failureThreshold: 5
+          securityContext:
+            {{- include "webbites.containerSecurity" . | nindent 12 }}
+          resources:
+            {{- toYaml .Values.web.resources | nindent 12 }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "webbites.component" (dict "ctx" . "component" "web") }}
+  labels:
+    {{- include "webbites.componentLabels" (dict "ctx" . "component" "web") | nindent 4 }}
+spec:
+  selector:
+    {{- include "webbites.selectorLabels" (dict "ctx" . "component" "web") | nindent 4 }}
+  ports:
+    - name: http
+      port: 3000
+      targetPort: http

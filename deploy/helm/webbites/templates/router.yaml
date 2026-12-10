@@ -1,0 +1,153 @@
+{{- $api := include "webbites.component" (dict "ctx" . "component" "api") }}
+{{- $parse := include "webbites.component" (dict "ctx" . "component" "parse") }}
+{{- $web := include "webbites.component" (dict "ctx" . "component" "web") }}
+{{- $rustfs := include "webbites.component" (dict "ctx" . "component" "rustfs") }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "webbites.component" (dict "ctx" . "component" "router") }}
+  labels:
+    {{- include "webbites.componentLabels" (dict "ctx" . "component" "router") | nindent 4 }}
+data:
+  # The routes of deploy/Caddyfile: keep the two in step. HTTPS is the ingress controller's job,
+  # so this listens on plain http, for any host.
+  Caddyfile: |
+    {
+    	admin off
+    	auto_https off
+    	servers {
+    		trusted_proxies static {{ join " " .Values.router.trustedProxies }}
+    	}
+    }
+
+    :8080 {
+    	encode zstd gzip
+
+    	# Uploads (PDF, audio, imports) go through here.
+    	request_body {
+    		max_size 600MB
+    	}
+
+    	header {
+    		X-Content-Type-Options nosniff
+    		Referrer-Policy strict-origin-when-cross-origin
+    		-Server
+    	}
+
+    	# The router's own liveness check.
+    	handle /_router/ping {
+    		respond "ok" 200
+    	}
+
+    	# --- the API ---------------------------------------------------------------------------
+    	# The consent page of the MCP sign-in lives in the web app at the same path as the API's
+    	# starting endpoint; only the API's carries a client_id.
+    	@oauth_start {
+    		path /oauth/authorize
+    		query client_id=*
+    	}
+    	handle @oauth_start {
+    		reverse_proxy {{ $api }}:3000
+    	}
+
+    	@api {
+    		path /v1/* /mcp /mcp/* /oauth/* /.well-known/oauth-* /extension-auth /verify-extension-token
+    		path /deleteSession /isPageSaved /saveUserImage /saveUserPdf /saveUserAudio /batchDelete
+    		path /removeDuplicates /validateImportAccess /raycast /raycast-user /health /_docs/*
+    	}
+    	handle @api {
+    		reverse_proxy {{ $api }}:3000 {
+    			# Long audio streams and imports.
+    			transport http {
+    				response_header_timeout 120s
+    			}
+    		}
+    	}
+
+    	# --- Parse Server (REST, LiveQuery websocket and the files it serves) --------------------
+    	handle /parse* {
+    		reverse_proxy {{ $parse }}:1337
+    	}
+    {{- if .Values.rustfs.enabled }}
+
+    	# --- object storage -------------------------------------------------------------------
+    	handle_path /s3/* {
+    		reverse_proxy {{ $rustfs }}:9000
+    	}
+    {{- end }}
+
+    	# --- everything else is the web app ------------------------------------------------------
+    	handle {
+    		reverse_proxy {{ $web }}:3000
+    	}
+    }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "webbites.component" (dict "ctx" . "component" "router") }}
+  labels:
+    {{- include "webbites.componentLabels" (dict "ctx" . "component" "router") | nindent 4 }}
+spec:
+  replicas: {{ .Values.router.replicas }}
+  selector:
+    matchLabels:
+      {{- include "webbites.selectorLabels" (dict "ctx" . "component" "router") | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "webbites.selectorLabels" (dict "ctx" . "component" "router") | nindent 8 }}
+      annotations:
+        checksum/caddyfile: {{ printf "%s-%v-%s" (toJson .Values.router.trustedProxies) .Values.rustfs.enabled .Chart.Version | sha256sum }}
+        {{- with .Values.router.podAnnotations }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
+    spec:
+      {{- include "webbites.podScheduling" (dict "ctx" . "v" .Values.router) | nindent 6 }}
+      containers:
+        - name: caddy
+          image: {{ .Values.router.image }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          args: ["caddy", "run", "--config", "/etc/caddy/Caddyfile", "--adapter", "caddyfile"]
+          ports:
+            - name: http
+              containerPort: 8080
+          readinessProbe:
+            httpGet: { path: /_router/ping, port: http }
+            periodSeconds: 10
+          livenessProbe:
+            httpGet: { path: /_router/ping, port: http }
+            periodSeconds: 20
+          securityContext:
+            {{- include "webbites.containerSecurity" . | nindent 12 }}
+          resources:
+            {{- toYaml .Values.router.resources | nindent 12 }}
+          volumeMounts:
+            - { name: caddyfile, mountPath: /etc/caddy }
+            - { name: data, mountPath: /data }
+            - { name: config, mountPath: /config }
+      volumes:
+        - name: caddyfile
+          configMap:
+            name: {{ include "webbites.component" (dict "ctx" . "component" "router") }}
+        - { name: data, emptyDir: {} }
+        - { name: config, emptyDir: {} }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "webbites.component" (dict "ctx" . "component" "router") }}
+  labels:
+    {{- include "webbites.componentLabels" (dict "ctx" . "component" "router") | nindent 4 }}
+  {{- with .Values.router.service.annotations }}
+  annotations:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+spec:
+  type: {{ .Values.router.service.type }}
+  selector:
+    {{- include "webbites.selectorLabels" (dict "ctx" . "component" "router") | nindent 4 }}
+  ports:
+    - name: http
+      port: {{ .Values.router.service.port }}
+      targetPort: http

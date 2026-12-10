@@ -12,6 +12,8 @@ curl -fsSL https://raw.githubusercontent.com/elrumo/webbites_public/master/deplo
 
 **With the WebBites Server app?** Choose **Update to x.y.z** in its menu (or `webbites-server update`).
 
+**On Kubernetes?** `helm upgrade` to the new chart version: see [Kubernetes → Upgrade](kubernetes.md#upgrade).
+
 **By hand** (a clone):
 
 ```sh

@@ -1,0 +1,101 @@
+{{- if .Values.rustfs.enabled }}
+{{- $name := include "webbites.component" (dict "ctx" . "component" "rustfs") }}
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: {{ $name }}
+  labels:
+    {{- include "webbites.componentLabels" (dict "ctx" . "component" "rustfs") | nindent 4 }}
+spec:
+  serviceName: {{ $name }}
+  replicas: 1
+  selector:
+    matchLabels:
+      {{- include "webbites.selectorLabels" (dict "ctx" . "component" "rustfs") | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "webbites.selectorLabels" (dict "ctx" . "component" "rustfs") | nindent 8 }}
+    spec:
+      {{- include "webbites.podScheduling" (dict "ctx" . "v" .Values.rustfs) | nindent 6 }}
+      containers:
+        - name: rustfs
+          image: {{ .Values.rustfs.image }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          env:
+            {{- include "webbites.secretEnv" (dict "ctx" . "name" "RUSTFS_ACCESS_KEY") | nindent 12 }}
+            {{- include "webbites.secretEnv" (dict "ctx" . "name" "RUSTFS_SECRET_KEY") | nindent 12 }}
+            - { name: RUSTFS_VOLUMES, value: /data }
+            - { name: RUSTFS_ADDRESS, value: ":9000" }
+            - { name: RUSTFS_CONSOLE_ENABLE, value: "false" }
+          ports:
+            - name: s3
+              containerPort: 9000
+          readinessProbe:
+            tcpSocket: { port: s3 }
+            periodSeconds: 10
+          livenessProbe:
+            tcpSocket: { port: s3 }
+            initialDelaySeconds: 15
+            periodSeconds: 20
+          resources:
+            {{- toYaml .Values.rustfs.resources | nindent 12 }}
+          volumeMounts:
+            - { name: data, mountPath: /data }
+  volumeClaimTemplates:
+    {{- include "webbites.volumeClaim" (dict "name" "data" "p" .Values.rustfs.persistence) | nindent 4 }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ $name }}
+  labels:
+    {{- include "webbites.componentLabels" (dict "ctx" . "component" "rustfs") | nindent 4 }}
+spec:
+  selector:
+    {{- include "webbites.selectorLabels" (dict "ctx" . "component" "rustfs") | nindent 4 }}
+  ports:
+    - name: s3
+      port: 9000
+      targetPort: s3
+---
+# Creates the bucket and makes its objects readable by URL (that is how the browser loads images),
+# after every install and upgrade. It does nothing when the bucket is already there.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: {{ $name }}-init
+  labels:
+    {{- include "webbites.componentLabels" (dict "ctx" . "component" "rustfs-init") | nindent 4 }}
+  annotations:
+    helm.sh/hook: post-install,post-upgrade
+    helm.sh/hook-delete-policy: before-hook-creation,hook-succeeded
+spec:
+  backoffLimit: 3
+  activeDeadlineSeconds: 600
+  template:
+    metadata:
+      labels:
+        {{- include "webbites.selectorLabels" (dict "ctx" . "component" "rustfs-init") | nindent 8 }}
+    spec:
+      restartPolicy: OnFailure
+      automountServiceAccountToken: false
+      containers:
+        - name: init
+          image: {{ .Values.rustfs.initImage }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          env:
+            {{- include "webbites.secretEnv" (dict "ctx" . "name" "AWS_ACCESS_KEY_ID" "key" "RUSTFS_ACCESS_KEY") | nindent 12 }}
+            {{- include "webbites.secretEnv" (dict "ctx" . "name" "AWS_SECRET_ACCESS_KEY" "key" "RUSTFS_SECRET_KEY") | nindent 12 }}
+            - { name: AWS_DEFAULT_REGION, value: us-east-1 }
+            - { name: AWS_ENDPOINT_URL, value: {{ include "webbites.rustfsUrl" . | quote }} }
+            - { name: AWS_PAGER, value: "" }
+            - { name: S3_BUCKET, value: {{ .Values.rustfs.bucket | quote }} }
+          command: ["/bin/sh", "-c"]
+          args:
+            - |
+              until aws s3api list-buckets >/dev/null 2>&1; do sleep 2; done
+              aws s3api head-bucket --bucket "$S3_BUCKET" 2>/dev/null || aws s3api create-bucket --bucket "$S3_BUCKET" >/dev/null
+              aws s3api put-bucket-policy --bucket "$S3_BUCKET" --policy "{\"Version\":\"2012-10-17\",\"Statement\":[{\"Effect\":\"Allow\",\"Principal\":\"*\",\"Action\":[\"s3:GetObject\"],\"Resource\":[\"arn:aws:s3:::$S3_BUCKET/*\"]}]}"
+              echo "bucket $S3_BUCKET ready"
+{{- end }}

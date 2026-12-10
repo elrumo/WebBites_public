@@ -25,6 +25,13 @@ a page in your browser, then starts, stops and updates it from the menu bar. See
   <img src="apps/web/public/self-hosting/app/home.webp" width="380" alt="WebBites Server: running, with Open WebBites and the list of services">
 </p>
 
+**On Kubernetes**, with the Helm chart (see [docs/kubernetes.md](docs/kubernetes.md)):
+
+```bash
+helm install webbites oci://registry-1.docker.io/elrumo/webbites \
+  --namespace webbites --create-namespace --set publicUrl=https://bookmarks.example.com
+```
+
 **From a clone:**
 
 ```bash
@@ -41,7 +48,7 @@ no file editing needed.
 The full self-hosting guide, with every step pictured, is also at
 [webbites.io/developers/docs/self-hosting](https://www.webbites.io/developers/docs/self-hosting).
 Documentation is in [`docs/`](docs/): [quickstart](docs/quickstart.md), [desktop app](docs/desktop-app.md),
-[configuration](docs/configuration.md), [backups](docs/backups.md), [upgrading](docs/upgrade.md),
+[Kubernetes](docs/kubernetes.md), [configuration](docs/configuration.md), [backups](docs/backups.md), [upgrading](docs/upgrade.md),
 [security](docs/security.md), [FAQ](docs/faq.md).
 
 ## What runs
@@ -64,7 +71,8 @@ apps/api         Nitro/Bun API
 apps/parse       Parse Server and cloud code
 apps/screenshot  Screenshot service
 apps/installer   WebBites Server, the desktop/CLI installer (Go)
-deploy/          docker-compose.yml, Caddyfile, install.sh, get.sh (one-line installer), .env.example
+deploy/          docker-compose.yml, Caddyfile, install.sh, get.sh (one-line installer), .env.example,
+                 helm/webbites (the Helm chart for Kubernetes)
 scripts/         repository checks
 docs/            Documentation
 ```

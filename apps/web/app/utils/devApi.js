@@ -30,6 +30,8 @@ export const SELF_HOST_GET_URL = 'https://raw.githubusercontent.com/elrumo/webbi
 // Where the WebBites Server app is downloaded from (attached to every release).
 export const SELF_HOST_RELEASES_URL = `${SELF_HOST_REPO_URL}/releases/latest`
 export const SELF_HOST_DOWNLOAD_URL = (file) => `${SELF_HOST_REPO_URL}/releases/latest/download/${file}`
+// The Helm chart (deploy/helm/webbites), published to Docker Hub as an OCI artifact by every release.
+export const SELF_HOST_HELM_CHART = 'oci://registry-1.docker.io/elrumo/webbites'
 // Screenshots of the WebBites Server app, in public/self-hosting/app/.
 export const SELF_HOST_SHOTS = '/self-hosting/app'
 

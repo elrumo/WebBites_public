@@ -40,7 +40,8 @@
     <p>
       On your own Mac, PC or Linux desktop, the
       <NuxtLink to="/developers/docs/self-hosting-app">WebBites Server app</NuxtLink> does all of this without a
-      terminal. On a Synology NAS, see <a href="#synology">Synology Container Manager</a>.
+      terminal. On a Synology NAS, see <a href="#synology">Synology Container Manager</a>. On a Kubernetes cluster, use
+      <NuxtLink to="/developers/docs/self-hosting-kubernetes">the Helm chart</NuxtLink>.
     </p>
   </section>
 

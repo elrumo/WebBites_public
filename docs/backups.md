@@ -13,6 +13,8 @@
 
 ## Back up
 
+On Kubernetes, see [Kubernetes → Backups](kubernetes.md#backups) for the same steps with `kubectl`.
+
 The three that matter, while the stack runs:
 
 ```sh

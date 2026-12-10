@@ -1,0 +1,28 @@
+# `helm test <release>`: the router answers, and reaches the api, Parse and the web app.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: {{ include "webbites.fullname" . }}-test-routes
+  labels:
+    {{- include "webbites.componentLabels" (dict "ctx" . "component" "test") | nindent 4 }}
+  annotations:
+    helm.sh/hook: test
+    helm.sh/hook-delete-policy: before-hook-creation,hook-succeeded
+spec:
+  restartPolicy: Never
+  automountServiceAccountToken: false
+  containers:
+    - name: routes
+      image: curlimages/curl:8.11.1
+      env:
+        - name: ROUTER
+          value: {{ printf "http://%s:%v" (include "webbites.component" (dict "ctx" . "component" "router")) .Values.router.service.port | quote }}
+      command: ["/bin/sh", "-c"]
+      args:
+        - |
+          set -e
+          for path in /health /parse/health /login; do
+            code="$(curl -s -o /dev/null -w '%{http_code}' --max-time 20 "$ROUTER$path")"
+            echo "$path -> $code"
+            case "$code" in 2??|3??) ;; *) exit 1 ;; esac
+          done

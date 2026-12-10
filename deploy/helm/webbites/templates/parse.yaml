@@ -1,0 +1,87 @@
+{{- $publicUrl := include "webbites.publicUrl" . }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "webbites.component" (dict "ctx" . "component" "parse") }}
+  labels:
+    {{- include "webbites.componentLabels" (dict "ctx" . "component" "parse") | nindent 4 }}
+spec:
+  # One instance, replaced rather than overlapped: several Parse instances are not supported yet.
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      {{- include "webbites.selectorLabels" (dict "ctx" . "component" "parse") | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "webbites.selectorLabels" (dict "ctx" . "component" "parse") | nindent 8 }}
+      annotations:
+        {{- include "webbites.configChecksums" . | nindent 8 }}
+        {{- with .Values.parse.podAnnotations }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
+    spec:
+      {{- include "webbites.podScheduling" (dict "ctx" . "v" .Values.parse) | nindent 6 }}
+      containers:
+        - name: parse
+          image: {{ include "webbites.image" (dict "ctx" . "repo" .Values.parse.image) }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          ports:
+            - name: http
+              containerPort: 1337
+          envFrom:
+            - configMapRef:
+                name: {{ include "webbites.fullname" . }}-config
+          env:
+            - { name: PORT, value: "1337" }
+            {{- include "webbites.databaseEnv" . | nindent 12 }}
+            - { name: PARSE_PUBLIC_URL, value: {{ printf "%s/parse" $publicUrl | quote }} }
+            - { name: SITE_URL, value: {{ $publicUrl | quote }} }
+            - { name: PARSE_TRUST_PROXY, value: {{ .Values.parse.trustProxyHops | quote }} }
+            # Cloud code calls the API (job queue, search index clean-up) inside the cluster.
+            - { name: BACKEND_URL, value: {{ include "webbites.apiUrl" . | quote }} }
+            - { name: BILLING_PROVIDER, value: none }
+            {{- range list "PARSE_APP_ID" "PARSE_JS_KEY" "PARSE_MASTER_KEY" "CUSTOM_API_KEY" "SETTINGS_ENCRYPTION_KEY" }}
+            {{- include "webbites.secretEnv" (dict "ctx" $ "name" .) | nindent 12 }}
+            {{- end }}
+            # Optional settings that are secret.
+            {{- range list "SMTP_PASS" "SENTRY_DSN" }}
+            {{- include "webbites.settingEnv" (dict "ctx" $ "name" .) | nindent 12 }}
+            {{- end }}
+            {{- include "webbites.storageEnv" (dict "ctx" . "secrets" true) | nindent 12 }}
+            {{- with .Values.parse.extraEnv }}
+            {{- toYaml . | nindent 12 }}
+            {{- end }}
+          startupProbe:
+            httpGet: { path: /parse/health, port: http }
+            periodSeconds: 5
+            failureThreshold: 60
+          readinessProbe:
+            httpGet: { path: /parse/health, port: http }
+            periodSeconds: 15
+            timeoutSeconds: 5
+          livenessProbe:
+            httpGet: { path: /parse/health, port: http }
+            periodSeconds: 30
+            timeoutSeconds: 5
+            failureThreshold: 5
+          securityContext:
+            {{- include "webbites.containerSecurity" . | nindent 12 }}
+          resources:
+            {{- toYaml .Values.parse.resources | nindent 12 }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "webbites.component" (dict "ctx" . "component" "parse") }}
+  labels:
+    {{- include "webbites.componentLabels" (dict "ctx" . "component" "parse") | nindent 4 }}
+spec:
+  selector:
+    {{- include "webbites.selectorLabels" (dict "ctx" . "component" "parse") | nindent 4 }}
+  ports:
+    - name: http
+      port: 1337
+      targetPort: http

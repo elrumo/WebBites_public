@@ -1,0 +1,34 @@
+{{- if .Values.ingress.enabled }}
+{{- $host := include "webbites.host" . }}
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: {{ include "webbites.fullname" . }}
+  labels:
+    {{- include "webbites.componentLabels" (dict "ctx" . "component" "router") | nindent 4 }}
+  {{- with .Values.ingress.annotations }}
+  annotations:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+spec:
+  {{- with .Values.ingress.className }}
+  ingressClassName: {{ . }}
+  {{- end }}
+  {{- if .Values.ingress.tls.enabled }}
+  tls:
+    - hosts: [{{ $host | quote }}]
+      secretName: {{ default (printf "%s-tls" (include "webbites.fullname" .)) .Values.ingress.tls.secretName }}
+  {{- end }}
+  rules:
+    - host: {{ $host | quote }}
+      http:
+        paths:
+          # Everything goes to the router, which splits it between web, api and parse.
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: {{ include "webbites.component" (dict "ctx" . "component" "router") }}
+                port:
+                  name: http
+{{- end }}

@@ -1,0 +1,180 @@
+{{- /* MongoDB, Redis and Meilisearch: one pod each, on a volume of its own. */ -}}
+{{- if .Values.mongodb.enabled }}
+{{- $name := include "webbites.component" (dict "ctx" . "component" "mongodb") }}
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: {{ $name }}
+  labels:
+    {{- include "webbites.componentLabels" (dict "ctx" . "component" "mongodb") | nindent 4 }}
+spec:
+  serviceName: {{ $name }}
+  replicas: 1
+  selector:
+    matchLabels:
+      {{- include "webbites.selectorLabels" (dict "ctx" . "component" "mongodb") | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "webbites.selectorLabels" (dict "ctx" . "component" "mongodb") | nindent 8 }}
+    spec:
+      {{- include "webbites.podScheduling" (dict "ctx" . "v" .Values.mongodb) | nindent 6 }}
+      containers:
+        - name: mongodb
+          # A single node is enough: nothing here uses transactions or change streams.
+          image: {{ .Values.mongodb.image }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          ports:
+            - name: mongodb
+              containerPort: 27017
+          env:
+            - { name: MONGO_INITDB_ROOT_USERNAME, value: webbites }
+            {{- include "webbites.secretEnv" (dict "ctx" . "name" "MONGO_INITDB_ROOT_PASSWORD" "key" "MONGO_PASSWORD") | nindent 12 }}
+          readinessProbe:
+            exec:
+              # `mongosh` from MongoDB 5, the older `mongo` shell before that, so another image works.
+              command: ["sh", "-c", "mongosh --quiet --eval \"db.adminCommand('ping').ok\" || mongo --quiet --eval \"db.adminCommand('ping').ok\""]
+            initialDelaySeconds: 10
+            periodSeconds: 10
+            timeoutSeconds: 5
+          livenessProbe:
+            tcpSocket: { port: mongodb }
+            initialDelaySeconds: 30
+            periodSeconds: 20
+          resources:
+            {{- toYaml .Values.mongodb.resources | nindent 12 }}
+          volumeMounts:
+            - { name: data, mountPath: /data/db }
+  volumeClaimTemplates:
+    {{- include "webbites.volumeClaim" (dict "name" "data" "p" .Values.mongodb.persistence) | nindent 4 }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ $name }}
+  labels:
+    {{- include "webbites.componentLabels" (dict "ctx" . "component" "mongodb") | nindent 4 }}
+spec:
+  selector:
+    {{- include "webbites.selectorLabels" (dict "ctx" . "component" "mongodb") | nindent 4 }}
+  ports:
+    - name: mongodb
+      port: 27017
+      targetPort: mongodb
+---
+{{- end }}
+{{- if .Values.redis.enabled }}
+{{- $name := include "webbites.component" (dict "ctx" . "component" "redis") }}
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: {{ $name }}
+  labels:
+    {{- include "webbites.componentLabels" (dict "ctx" . "component" "redis") | nindent 4 }}
+spec:
+  serviceName: {{ $name }}
+  replicas: 1
+  selector:
+    matchLabels:
+      {{- include "webbites.selectorLabels" (dict "ctx" . "component" "redis") | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "webbites.selectorLabels" (dict "ctx" . "component" "redis") | nindent 8 }}
+    spec:
+      {{- include "webbites.podScheduling" (dict "ctx" . "v" .Values.redis) | nindent 6 }}
+      containers:
+        - name: redis
+          image: {{ .Values.redis.image }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          # Developer API keys and queued jobs live here, hence the append-only file.
+          args: ["redis-server", "--appendonly", "yes", "--appendfsync", "everysec", "--save", "60", "1000"]
+          ports:
+            - name: redis
+              containerPort: 6379
+          readinessProbe:
+            exec: { command: ["redis-cli", "ping"] }
+            periodSeconds: 10
+          livenessProbe:
+            tcpSocket: { port: redis }
+            initialDelaySeconds: 15
+            periodSeconds: 20
+          resources:
+            {{- toYaml .Values.redis.resources | nindent 12 }}
+          volumeMounts:
+            - { name: data, mountPath: /data }
+  volumeClaimTemplates:
+    {{- include "webbites.volumeClaim" (dict "name" "data" "p" .Values.redis.persistence) | nindent 4 }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ $name }}
+  labels:
+    {{- include "webbites.componentLabels" (dict "ctx" . "component" "redis") | nindent 4 }}
+spec:
+  selector:
+    {{- include "webbites.selectorLabels" (dict "ctx" . "component" "redis") | nindent 4 }}
+  ports:
+    - name: redis
+      port: 6379
+      targetPort: redis
+---
+{{- end }}
+{{- $name := include "webbites.component" (dict "ctx" . "component" "meilisearch") }}
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: {{ $name }}
+  labels:
+    {{- include "webbites.componentLabels" (dict "ctx" . "component" "meilisearch") | nindent 4 }}
+spec:
+  serviceName: {{ $name }}
+  replicas: 1
+  selector:
+    matchLabels:
+      {{- include "webbites.selectorLabels" (dict "ctx" . "component" "meilisearch") | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "webbites.selectorLabels" (dict "ctx" . "component" "meilisearch") | nindent 8 }}
+    spec:
+      {{- include "webbites.podScheduling" (dict "ctx" . "v" .Values.meilisearch) | nindent 6 }}
+      containers:
+        - name: meilisearch
+          image: {{ .Values.meilisearch.image }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          env:
+            - { name: MEILI_ENV, value: production }
+            - { name: MEILI_NO_ANALYTICS, value: "true" }
+            {{- include "webbites.secretEnv" (dict "ctx" . "name" "MEILI_MASTER_KEY") | nindent 12 }}
+          ports:
+            - name: http
+              containerPort: 7700
+          readinessProbe:
+            httpGet: { path: /health, port: http }
+            periodSeconds: 10
+          livenessProbe:
+            httpGet: { path: /health, port: http }
+            initialDelaySeconds: 15
+            periodSeconds: 20
+          resources:
+            {{- toYaml .Values.meilisearch.resources | nindent 12 }}
+          volumeMounts:
+            - { name: data, mountPath: /meili_data }
+  volumeClaimTemplates:
+    {{- include "webbites.volumeClaim" (dict "name" "data" "p" .Values.meilisearch.persistence) | nindent 4 }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ $name }}
+  labels:
+    {{- include "webbites.componentLabels" (dict "ctx" . "component" "meilisearch") | nindent 4 }}
+spec:
+  selector:
+    {{- include "webbites.selectorLabels" (dict "ctx" . "component" "meilisearch") | nindent 4 }}
+  ports:
+    - name: http
+      port: 7700
+      targetPort: http
