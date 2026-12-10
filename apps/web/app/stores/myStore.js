@@ -1055,6 +1055,8 @@ export const useStore = defineStore('websitesStore', {
       this.activeBoardBookmarks = []
       this.activeBoardPage = 0
       this.activeBoardAllLoaded = false
+      // Empty the grid at once so it shows skeletons, not the last board's cards.
+      this.filteredSites = []
       this.loading = true
       this.typesFilter = []
       this.subTypesFilter = []
@@ -1062,6 +1064,8 @@ export const useStore = defineStore('websitesStore', {
       try {
         const { fetchBoard } = useBoards()
         const response = await fetchBoard(board.id, this.hitsPerPage, 0)
+        // Another board was picked while this one loaded: its answer is stale.
+        if (this.activeBoard?.id !== board.id) return
 
         this.activeBoardBookmarks = (response.items || [])
           .filter(item => item?.website?.id)
@@ -1083,7 +1087,7 @@ export const useStore = defineStore('websitesStore', {
       } catch (error) {
         console.error('[MYSTORE] Error selecting board:', error)
       } finally {
-        this.loading = false
+        if (this.activeBoard?.id === board.id) this.loading = false
       }
     },
 

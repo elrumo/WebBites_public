@@ -21,7 +21,7 @@
                  the right — both are edges of `.search-wrapper`, whatever width
                  that box happens to be. -->
             <div
-                class="hidden md:block mr-auto p-1.5 transition-all !rounded-xl"
+                class="hidden md:flex items-center gap-0.5 mr-auto p-1.5 transition-all !rounded-xl"
                 :class="{'top-bar-island': scrolled}"
             >
                 <UButton
@@ -30,6 +30,28 @@
                     :icon="showSideBar ? 'i-tabler-layout-sidebar-filled' : 'i-tabler-layout-sidebar'"
                     @click="showSideBar = !showSideBar"
                 />
+                <!-- Inside a board: its settings and sharing, without going
+                     back to the sidebar row. Settings are the owner's. -->
+                <template v-if="openBoard">
+                    <UTooltip v-if="ownsOpenBoard" :text="t('boards.sidebar.edit_board')">
+                        <UButton
+                            square
+                            variant="ghost"
+                            icon="i-tabler-settings"
+                            :aria-label="t('boards.sidebar.edit_board')"
+                            @click="editOpenBoard"
+                        />
+                    </UTooltip>
+                    <UTooltip :text="ownsOpenBoard ? t('boards.sidebar.share_board') : t('boards.share.people_with_access')">
+                        <UButton
+                            square
+                            variant="ghost"
+                            icon="i-tabler-share"
+                            :aria-label="ownsOpenBoard ? t('boards.sidebar.share_board') : t('boards.share.people_with_access')"
+                            @click="store.openShareBoard(openBoard)"
+                        />
+                    </UTooltip>
+                </template>
             </div>
 
             <SearchBar
@@ -138,7 +160,20 @@ const {
     showSideBar,
     rssScope,
     notificationsTotal,
+    activeBoard,
+    boards,
 } = storeToRefs(store)
+
+// The sidebar's copy, which edits keep current; the feed reader has no board.
+const openBoard = computed(() => rssScope.value === null && activeBoard.value
+    ? boards.value.find(b => b.id === activeBoard.value.id) ?? activeBoard.value
+    : null)
+const ownsOpenBoard = computed(() => (openBoard.value?.role ?? 'owner') === 'owner')
+const editOpenBoard = () => {
+    store.boardToEdit = openBoard.value
+    store.newBoardParentId = null
+    store.showBoardModal = true
+}
 
 /* On a phone the bar is docked over the grid, and three things take its place
    there: the selection bar, the sidebar, and the feed reader — search and "+"

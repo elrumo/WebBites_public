@@ -191,16 +191,6 @@
           >
             <UIcon v-if="form.color === color" name="i-tabler-check" class="w-4 h-4 text-white" />
           </button>
-          <button
-            type="button"
-            class="w-7 h-7 rounded-full flex items-center justify-center border border-dashed border-default text-muted transition-all hover:scale-110 hover:text-default focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-primary"
-            :class="!form.color ? 'border-solid border-2 border-default text-default' : ''"
-            :aria-pressed="!form.color"
-            :aria-label="$t('boards.modal.no_colour')"
-            @click="form.color = ''"
-          >
-            <UIcon name="i-tabler-ban" class="w-3.5 h-3.5" />
-          </button>
         </div>
       </UFormField>
     </template>
@@ -285,7 +275,8 @@ const defaultForm = () => ({
   name: '',
   description: '',
   mode: 'manual',
-  color: '',
+  // Every board has a colour; a new one starts on a random swatch.
+  color: presetColors[Math.floor(Math.random() * presetColors.length)],
   icon: '',
   parentId: null,
   smartRules: {
@@ -367,7 +358,9 @@ watch(topicsInput, (val) => {
     .filter(Boolean)
 })
 
-// Reset form when modal opens
+// Reset form when modal opens. Immediate: the modal is mounted lazily, after
+// showBoardModal has already turned true, so the first open would otherwise
+// show an empty form.
 watch(showBoardModal, (val) => {
   if (!val) {
     store.newBoardParentId = null
@@ -380,7 +373,7 @@ watch(showBoardModal, (val) => {
         name: boardToEdit.value.name || '',
         description: boardToEdit.value.description || '',
         mode: boardToEdit.value.mode === 'manual' || !boardToEdit.value.mode ? 'manual' : 'smart', // legacy 'mixed' boards are smart now
-        color: boardToEdit.value.color || '',
+        color: boardToEdit.value.color || defaultForm().color,
         icon: boardToEdit.value.icon || '',
         parentId: boardToEdit.value.parentId ?? null,
         smartRules: {
@@ -400,10 +393,10 @@ watch(showBoardModal, (val) => {
       topicsInput.value = ''
     }
   }
-})
+}, { immediate: true })
 
 // The board's exact conditions come from its automation (AI topics are in smartRules).
-const loadRule = async (boardId) => {
+async function loadRule(boardId) {
   try {
     const { automations } = await useAutomations().fetchAutomations()
     const automation = automations.find(a => a.boardId === boardId)

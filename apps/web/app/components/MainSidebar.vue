@@ -13,7 +13,16 @@
     class="bookmark-area-sidebar"
     :class="{ 'sidebar-collapsed': !showSideBar }"
   >
-    <div class="bookmark-area-body">
+    <!-- The shadows sit over the list and say there is more above or below. -->
+    <div
+      class="sidebar-scroll-shadow sidebar-scroll-shadow--top"
+      :class="{ 'sidebar-scroll-shadow--visible': moreAbove }"
+    />
+    <div
+      class="sidebar-scroll-shadow sidebar-scroll-shadow--bottom"
+      :class="{ 'sidebar-scroll-shadow--visible': moreBelow }"
+    />
+    <div ref="body" class="bookmark-area-body" @scroll.passive="measure">
       <div class="bookmark-sidebar-group">
 
         <div class="bookmark-sidebar-list pt-1">
@@ -72,6 +81,7 @@
 </template>
 
 <script setup>
+import { onBeforeUnmount, onMounted, ref } from 'vue'
 import { storeToRefs } from 'pinia'
 import { useStore } from '~/stores/myStore'
 
@@ -85,6 +95,28 @@ const {
   privateUnlocked,
   showPrivateUnlockModal,
 } = storeToRefs(store)
+
+const body = ref(null)
+const moreAbove = ref(false)
+const moreBelow = ref(false)
+
+const measure = () => {
+  const el = body.value
+  if (!el) return
+  moreAbove.value = el.scrollTop > 1
+  moreBelow.value = el.scrollTop + el.clientHeight < el.scrollHeight - 1
+}
+
+// The list grows and shrinks without scrolling (boards load, folders open),
+// so the groups are watched as well as the scroll.
+let resizeObserver
+onMounted(() => {
+  resizeObserver = new ResizeObserver(measure)
+  resizeObserver.observe(body.value)
+  for (const child of body.value.children) resizeObserver.observe(child)
+  measure()
+})
+onBeforeUnmount(() => resizeObserver?.disconnect())
 
 /**
  * Toggle the Private section, asking for the password the first time.
@@ -125,15 +157,18 @@ const openPrivate = () => {
 
 .bookmark-area-sidebar{
   @apply
-    flex flex-col h-full
-    sticky top-8
-    mt-6
-    pt-16
+    relative
+    flex flex-col
+    /* The full height of the screen, from the top of the page down: the
+       negative margin takes back the wrapper's `pt-2`, so it is the same at
+       rest and once stuck. */
+    sticky top-0
+    h-dvh
+    -mt-2
+    pt-24
     gap-2
-    rounded-xl 
-    h-full
+    rounded-xl
     transition-all
-    max-h-[90vh]
     z-[2]
     /* w-[230px] */
     
@@ -153,6 +188,32 @@ const openPrivate = () => {
     w-[230px] pl-4
     transition-all
   ;
+}
+
+/* Fades in over the list's top or bottom edge while there is more that way. */
+.sidebar-scroll-shadow{
+  @apply
+    absolute left-2 right-0 h-5
+    pointer-events-none
+    opacity-0 transition-opacity duration-200
+    z-[1]
+  ;
+}
+
+.sidebar-scroll-shadow--visible{
+  @apply opacity-100;
+}
+
+.sidebar-scroll-shadow--top{
+  @apply top-24 bg-linear-to-b from-neutral-900/10 to-transparent dark:from-black/50;
+}
+
+.sidebar-scroll-shadow--bottom{
+  @apply bottom-0 bg-linear-to-t from-neutral-900/10 to-transparent dark:from-black/50;
+}
+
+.bookmark-area-sidebar.sidebar-collapsed .sidebar-scroll-shadow{
+  @apply hidden;
 }
 
 /* Desktop: collapsing takes the column out of the row so the grid reclaims it.
@@ -199,6 +260,15 @@ const openPrivate = () => {
 
   .bookmark-area-sidebar.sidebar-collapsed .bookmark-area-body{
     @apply -translate-x-full opacity-0 w-[230px] pl-4 pointer-events-none;
+  }
+
+  /* The list is a floating panel here, edge to edge from the top. */
+  .sidebar-scroll-shadow{
+    @apply left-0 w-[230px];
+  }
+
+  .sidebar-scroll-shadow--top{
+    @apply top-0;
   }
 }
 

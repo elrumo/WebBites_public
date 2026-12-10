@@ -1,7 +1,7 @@
 import { defineHandler, readBody, getRouterParam, HTTPError } from 'nitro/h3';
 import {
   initParseForBoards, requireAuth, getOwnedBoardOrThrow, isFolder,
-  validateMode, validateVisibility, cleanVisibilityConfig, sanitizeBoard, moveBoard, normalizeSmartRules,
+  validateMode, validateVisibility, cleanVisibilityConfig, sanitizeBoard, moveBoard, normalizeSmartRules, randomBoardColor,
 } from '#root/server/utils/boardUtils';
 import { syncBoardAutomation, parseBoardRule } from '#root/server/utils/automations';
 import { parseRevealAt } from '#root/server/utils/boardAccessRules';
@@ -91,7 +91,7 @@ export default defineHandler(async (event) => {
       board.set('visibilityConfig', { ...(board.get('visibilityConfig') || {}), ...cleanVisibilityConfig(body.visibilityConfig) });
     }
   }
-  if (body.color !== undefined) board.set('color', body.color);
+  if (body.color !== undefined) board.set('color', body.color || randomBoardColor());
   if (body.icon !== undefined) board.set('icon', body.icon);
   if (body.sortIndex !== undefined) board.set('sortIndex', Number(body.sortIndex) || 0);
   if (body.wishlist !== undefined) board.set('wishlist', !!body.wishlist);

@@ -27,6 +27,15 @@ import { notifyBoardAudience } from './boardNotifications';
 import { siteUrl } from '#root/server/utils/site';
 
 const Boards = Parse.Object.extend('boards');
+
+/** The web board dialog's swatches. A board with no colour gets one of these at random. */
+export const BOARD_COLORS = [
+  '#6366f1', '#8b5cf6', '#a855f7', '#d946ef',
+  '#ec4899', '#f43f5e', '#ef4444', '#f97316',
+  '#eab308', '#22c55e', '#14b8a6', '#06b6d4',
+  '#3b82f6', '#6b7280',
+];
+export const randomBoardColor = () => BOARD_COLORS[Math.floor(Math.random() * BOARD_COLORS.length)];
 const BoardBookmarks = Parse.Object.extend('boardBookmarks');
 const Websites = Parse.Object.extend('websites');
 
@@ -304,6 +313,15 @@ export async function getBoardsForUser(
   ]);
   const withMembers = await boardsWithMembers(owned.map((board) => board.id));
   const ownerNames = await displayNames(shared.map(({ board }) => board.get('owner')?.id));
+
+  // Boards from before every board had a colour get one now, kept so every
+  // client draws the same dot from here on.
+  const uncoloured = [...owned, ...shared.map(({ board }) => board)].filter((board) => !board.get('color'));
+  if (uncoloured.length) {
+    for (const board of uncoloured) board.set('color', randomBoardColor());
+    await Parse.Object.saveAll(uncoloured, { useMasterKey: true })
+      .catch((error) => console.error('[boards] Could not save default colours:', error));
+  }
 
   const mine = owned.map((board) => sanitizeBoard(board, {
     role: 'owner',
@@ -892,7 +910,7 @@ export async function createBoard(
 
   if (input.smartRules) board.set('smartRules', normalizeSmartRules(input.smartRules));
 
-  if (input.color) board.set('color', input.color);
+  board.set('color', input.color || randomBoardColor());
   if (input.icon) board.set('icon', input.icon);
 
   const { parent, path } = await resolveBoardPath(user, input.parentId);
