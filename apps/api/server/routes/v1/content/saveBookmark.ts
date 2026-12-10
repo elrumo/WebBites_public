@@ -1755,6 +1755,9 @@ class SaveBookmark {
                     const product = html ? productFromHtml(html, url) : null;
                     if (product) {
                         website.set("product", product);
+                        // `product` stays out of list queries; this is how a
+                        // client knows to offer its Product view up front.
+                        website.set("subType", [...new Set([...(website.get("subType") || []), "shopping"])]);
                         if (!metadata?.image && product.images[0]) metadata = { ...(metadata || {}), image: product.images[0] } as typeof metadata;
                         if (metadata && !metadata.description && product.description) metadata.description = product.description.slice(0, 1200);
                         // Amazon's <title> is "Amazon.com: <name> : Electronics".
