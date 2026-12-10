@@ -90,25 +90,25 @@
     >
       <div class="flex min-w-0 flex-col gap-8">
         <section v-if="product.features.length">
-          <h3 class="section-title">{{ $t('website_modal.product.about') }}</h3>
+          <h3 class="product-section-title">{{ $t('website_modal.product.about') }}</h3>
           <ul class="mt-3 flex flex-col gap-2.5">
-            <li v-for="(feature, i) in visibleFeatures" :key="i" class="feature text-[15px] leading-relaxed text-neutral-800 dark:text-neutral-200">{{ feature }}</li>
+            <li v-for="(feature, i) in visibleFeatures" :key="i" class="product-feature text-[15px] leading-relaxed text-neutral-800 dark:text-neutral-200">{{ feature }}</li>
           </ul>
-          <button v-if="product.features.length > visibleFeatures.length" type="button" class="more-link" @click="allFeatures = true">
+          <button v-if="product.features.length > visibleFeatures.length" type="button" class="product-more" @click="allFeatures = true">
             {{ $t('website_modal.product.more') }}
           </button>
         </section>
 
         <section v-if="product.description">
-          <h3 class="section-title">{{ $t('website_modal.product.description') }}</h3>
+          <h3 class="product-section-title">{{ $t('website_modal.product.description') }}</h3>
           <p class="mt-3 max-w-[68ch] whitespace-pre-line text-[15px] leading-relaxed text-neutral-800 dark:text-neutral-200" :class="expanded ? '' : 'line-clamp-5'">{{ product.description }}</p>
-          <button v-if="!expanded && product.description.length > 360" type="button" class="more-link" @click="expanded = true">
+          <button v-if="!expanded && product.description.length > 360" type="button" class="product-more" @click="expanded = true">
             {{ $t('website_modal.product.more') }}
           </button>
         </section>
 
         <section v-if="product.reviews.length" id="product-reviews" ref="reviewsSection" class="scroll-mt-6">
-          <h3 class="section-title">{{ $t('website_modal.product.reviews') }}</h3>
+          <h3 class="product-section-title">{{ $t('website_modal.product.reviews') }}</h3>
           <ul class="mt-3 gap-3 @3xl:columns-2">
             <li
               v-for="(review, i) in product.reviews"
@@ -118,7 +118,7 @@
               <span v-if="review.rating != null" class="product-stars text-sm" :aria-label="$t('website_modal.product.stars', { rating: review.rating })">{{ stars(review.rating) }}</span>
               <p v-if="review.title" class="mt-1 font-semibold leading-snug text-neutral-900 dark:text-white">{{ review.title }}</p>
               <p class="mt-1.5 whitespace-pre-line text-sm leading-relaxed text-neutral-700 dark:text-neutral-300" :class="openReviews[i] ? '' : 'line-clamp-5'">{{ review.body }}</p>
-              <button v-if="!openReviews[i] && review.body.length > 280" type="button" class="more-link" @click="openReviews[i] = true">
+              <button v-if="!openReviews[i] && review.body.length > 280" type="button" class="product-more" @click="openReviews[i] = true">
                 {{ $t('website_modal.product.more') }}
               </button>
               <p v-if="review.author || review.date" class="mt-2 text-xs text-neutral-500 dark:text-neutral-400">
@@ -131,7 +131,7 @@
 
       <!-- The spec sheet: label over value, so a long value never squeezes its label. -->
       <aside v-if="product.details.length" class="min-w-0">
-        <h3 class="section-title">{{ $t('website_modal.product.details') }}</h3>
+        <h3 class="product-section-title">{{ $t('website_modal.product.details') }}</h3>
         <dl class="mt-3 divide-y divide-black/5 rounded-xl bg-white px-4 ring-1 ring-black/5 dark:divide-white/10 dark:bg-neutral-900 dark:ring-white/10">
           <div v-for="row in product.details" :key="row.label" class="py-2.5">
             <dt class="text-xs text-neutral-500 dark:text-neutral-400">{{ row.label }}</dt>
@@ -215,30 +215,30 @@ const stars = (rating) => {
   letter-spacing: 0.05em;
 }
 
-.section-title {
+.product-section-title {
   font-size: 1rem;
   font-weight: 600;
   line-height: 1.4;
 }
 
-.more-link {
+.product-more {
   display: block;
   margin-top: 0.375rem;
   font-size: 0.875rem;
   font-weight: 600;
   color: var(--ui-primary);
 }
-.more-link:hover {
+.product-more:hover {
   text-decoration: underline;
 }
 
 /* Amazon's bullets lead with a shouted phrase; a hanging bullet keeps the
    wrapped lines on one edge. */
-.feature {
+.product-feature {
   position: relative;
   padding-left: 1rem;
 }
-.feature::before {
+.product-feature::before {
   content: '';
   position: absolute;
   left: 0.125rem;
