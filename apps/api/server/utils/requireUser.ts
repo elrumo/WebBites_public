@@ -39,6 +39,18 @@ export async function resolveActingUserId(event: H3Event, bodyUserId?: unknown):
     throw new HTTPError({ statusCode: 400, statusMessage: 'Missing userId' })
   }
 
+  return requireCallerUserId(event)
+}
+
+/**
+ * The user making the request, whichever user credential it carries: an API
+ * key (header or `wb_api_key` cookie) or a Parse session token.
+ *
+ * Routes that checked for an API key alone answered a signed-in browser 401
+ * whenever it had only its Parse session (a fresh sign-in, before the key is
+ * minted), and the web app signs out on a 401. Use this instead.
+ */
+export async function requireCallerUserId(event: H3Event): Promise<string> {
   // The api-key middleware has already validated the credential by the time a
   // handler runs, and it accepts the `wb_api_key` cookie as well as a header.
   // Reuse what it resolved rather than insisting on a header of our own.

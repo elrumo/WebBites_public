@@ -26,7 +26,7 @@
 import Parse from 'parse/node.js';
 import crypto from 'crypto';
 import { HTTPError, type H3Event } from 'nitro/h3';
-import { validateApiKeyFromEvent } from './api-keys';
+import { requireCallerUserId } from './requireUser';
 import { makeOwnerAcl } from './boardUtils';
 import { getRedisClient, ensureRedisConnected } from './redis';
 import { normalizeFeedUrl, RSS_CONTENT_TEXT_LIMIT, type ParsedFeed, type ParsedFeedItem } from './rssParser';
@@ -95,11 +95,9 @@ export function initParseForRss() {
  * and the web app's cookie proxy without either needing a new credential.
  */
 export async function requireRssUserId(event: H3Event): Promise<string> {
-    const userId = await validateApiKeyFromEvent(event);
-    if (!userId) {
-        throw new HTTPError({ statusCode: 401, statusMessage: 'Unauthorized' });
-    }
-    return userId;
+    // API key or Parse session: the web app's proxy sends the session until a
+    // key has been minted, and a 401 here signed the whole app out.
+    return requireCallerUserId(event);
 }
 
 export function userPointer(userId: string): Parse.Object {

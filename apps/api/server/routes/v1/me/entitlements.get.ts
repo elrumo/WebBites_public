@@ -11,9 +11,9 @@
  * unlocked, and whether a one-off import is available.
  */
 
-import { defineHandler, HTTPError } from 'nitro/h3';
+import { defineHandler } from 'nitro/h3';
 import Parse from 'parse/node.js';
-import { validateApiKeyFromEvent } from '#root/server/utils/api-keys';
+import { requireCallerUserId } from '#root/server/utils/requireUser';
 import { getUserWithPlan, buildEntitlements } from '#root/server/utils/plans';
 import {
     validateImportAccess,
@@ -72,10 +72,7 @@ defineRouteMeta({
 });
 
 export default defineHandler(async (event): Promise<EntitlementsResponse> => {
-    const userId = await validateApiKeyFromEvent(event);
-    if (!userId) {
-        throw new HTTPError({ statusCode: 401, statusMessage: 'Unauthorized' });
-    }
+    const userId = await requireCallerUserId(event);
 
     const { user, plan } = await getUserWithPlan(userId);
 

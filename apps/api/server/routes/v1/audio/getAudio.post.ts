@@ -1,7 +1,7 @@
 // server/api/v1/audio/getAudio.js
 import { defineHandler, readBody, setResponseStatus } from 'nitro/h3'
 import Parse from 'parse/node.js'
-import { validateApiKeyFromEvent } from '../../../utils/api-keys'
+import { requireCallerUserId } from '../../../utils/requireUser'
 import { buildAudioStreamEndpoint } from '../../../utils/audio-auth'
 import { getUserWithPlan, getAudioQuota } from '../../../utils/plans'
 import { defineRouteMeta } from 'nitro'
@@ -320,9 +320,14 @@ export default defineHandler(async (event) => {
 
     const { text: rawText, url, websiteID, voice, accent } = (body || {}) as Partial<GetAudioRequestBody>
 
-    const userId = await validateApiKeyFromEvent(event)
-    if (!userId) {
-      throw new AuthError('Missing or invalid API key')
+    // API key or Parse session: the website proxies with whichever it holds.
+    let userId: string
+    try {
+      userId = await requireCallerUserId(event)
+    } catch (error: any) {
+      // A failed session lookup is a 503, not a reason to sign the user out.
+      if ((error?.statusCode ?? error?.status) !== 401) throw error
+      throw new AuthError('Missing or invalid API key or session')
     }
 
     if (!rawText || !websiteID) {
