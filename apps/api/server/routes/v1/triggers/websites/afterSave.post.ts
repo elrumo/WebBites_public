@@ -186,7 +186,9 @@ const SEARCH_RELEVANT_KEYS = new Set([
     // An app bookmark's card: store, rating, category and price.
     'appCard',
     // A recipe bookmark's card (the full `recipe` is not indexed, but it changes with it).
-    'recipe', 'recipeCard'
+    'recipe', 'recipeCard',
+    // A shop page's card: first picture, name and price.
+    'productCard'
 ]);
 
 async function afterSaveWebsites(websiteId: string, userId: string, isNewWebsite: boolean, changedKeys?: string[]) {

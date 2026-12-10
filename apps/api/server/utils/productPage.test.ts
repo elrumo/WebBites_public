@@ -4,7 +4,7 @@
  * A shop page becomes the stored product: Amazon's own markup (no JSON-LD, no
  * og:image), a schema.org Product elsewhere, and pages that are not products.
  */
-import { parseCount, parsePrice, parseRating, productFromHtml } from './productPage';
+import { parseCount, parsePrice, parseRating, productCardOf, productFromHtml } from './productPage';
 
 let pass = 0, fail = 0;
 const check = (name: string, cond: boolean, detail?: unknown) => {
@@ -63,6 +63,11 @@ check('price number', parsePrice(9.5) === 9.5);
 }
 
 // A bot-check page is not a product
+{
+    const p = productFromHtml(`<span id="productTitle">Thing</span><img id="landingImage" src="https://x/y.jpg">`, '');
+    const card = p && productCardOf(p);
+    check('card', card?.image === 'https://x/y.jpg' && card?.name === 'Thing' && card?.price === null, card);
+}
 check('captcha page', productFromHtml('<html><body><form action="/errors/validateCaptcha"></form></body></html>', '') === null);
 
 // schema.org Product, offers as a list, reviews

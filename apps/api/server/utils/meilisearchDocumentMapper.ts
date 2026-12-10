@@ -38,6 +38,7 @@ interface WebsiteInput {
   updatedAt?: Date | string;
   mediaTypeObject?: any;
   recipeCard?: any;
+  productCard?: any;
   images?: any[];
   textNote?: string;
   siteNotes?: string;
@@ -113,6 +114,8 @@ interface MeilisearchDocument {
   /** A recipe bookmark's card summary (`recipe.ts`); the full `recipe` stays out of the index. `null` for every other bite. */
   recipeCard: { image: string; totalMinutes: number | null; yield: string; ingredientCount: number; stepCount: number } | null;
   appCard: { store: string; rating?: number; ratingCount?: number; category?: string; price?: string; subtitle?: string; screenshots?: string[] } | null;
+  /** A shop page's card summary (`productPage.ts`); the full `product` stays out of the index. `null` for every other bite. */
+  productCard: { image: string; name: string; price: number | null; currency: string; priceText: string; rating: number | null; ratingCount: number | null } | null;
   /**
    * Whether the bookmark sits in the trash. The document stays in the index
    * when a bookmark is deleted — that is what lets the deleted section search
@@ -307,6 +310,7 @@ export function prepareMeilisearchDocument(site: WebsiteInput): MeilisearchDocum
     transcriptStatus: site.transcriptStatus || '',
     appCard: site.appCard || null,
     recipeCard: site.recipeCard || null,
+    productCard: site.productCard || null,
 
     // Additional fields
     textNote: site.textNote || site.siteNotes || '',

@@ -405,6 +405,8 @@ export async function getBoardBookmarkEntries(
     'website.url', 'website.siteTitle', 'website.siteDescription',
     'website.OGImageFile', 'website.OGImage', 'website.type', 'website.subType',
     'website.tags', 'website.isDeleted', 'website.hiddenFrom',
+    // A shop page's picture, name and price: small, and what its card draws.
+    'website.productCard',
     ...extraWebsiteFields.map((field) => `website.${field}`),
   );
   query.descending('createdAt');
@@ -449,6 +451,7 @@ export async function serializeBoardItems(entries: Parse.Object[], viewer: Parse
         type: website.get('type'),
         subType: website.get('subType'),
         tags: website.get('tags'),
+        productCard: website.get('productCard') || null,
       } : null,
     };
   });

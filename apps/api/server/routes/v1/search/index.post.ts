@@ -69,6 +69,8 @@ const DEFAULT_ATTRIBUTES = [
   'appCard',
   // A recipe bookmark's card: picture, time, yield and counts. The full recipe stays out of the index.
   'recipeCard',
+  // A shop page's card: first picture, name and price. The full product stays out of the index.
+  'productCard',
   // Retrieved, not just filtered on: until Meilisearch has been told the
   // attribute is filterable the hits are filtered here instead, and that needs
   // the value in hand. See `dropOutOfScopeHits`.

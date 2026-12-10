@@ -31,7 +31,7 @@ import { carouselImages, applyRehosted } from '#root/server/utils/socialImages';
 import type { BookmarkImage } from '#root/server/utils/bookmarkImages';
 import { resolveSocialUrl, hasSocialResolver } from '#root/server/utils/socialResolvers';
 import { applyAppListing } from '#root/server/utils/appListing';
-import { productFromHtml } from '#root/server/utils/productPage';
+import { productCardOf, productFromHtml } from '#root/server/utils/productPage';
 import { log, errorLog } from '#root/server/utils/bookmarkLogger';
 import { BROWSER_HEADERS } from '#root/server/utils/contentExtraction';
 import { enrichmentContext, immediateMessages } from '#root/server/utils/enrichmentMessages';
@@ -1538,6 +1538,7 @@ class SaveBookmark {
                         website.set("containsAdultContent", existingWebsite.get("containsAdultContent"));
                         website.set("metaData", existingWebsite.get("metaData") ? existingWebsite.get("metaData") : undefined);
                         website.set("product", existingWebsite.get("product"));
+                        website.set("productCard", existingWebsite.get("productCard"));
                         website.set("articleAudio", existingWebsite.get("articleAudio"));
                         website.set("fromCache", true);
                         website.set("serverExtracted", true);
@@ -1755,6 +1756,7 @@ class SaveBookmark {
                     const product = html ? productFromHtml(html, url) : null;
                     if (product) {
                         website.set("product", product);
+                        website.set("productCard", productCardOf(product));
                         // `product` stays out of list queries; this is how a
                         // client knows to offer its Product view up front.
                         website.set("subType", [...new Set([...(website.get("subType") || []), "shopping"])]);

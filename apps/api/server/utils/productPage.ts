@@ -45,6 +45,31 @@ export interface Product {
   url: string
 }
 
+/**
+ * What a product card draws: the first picture, the name and the price. Rides
+ * in list queries and search documents (`productCard`); the full `product` is
+ * fetched when the modal opens.
+ */
+export interface ProductCard {
+  image: string
+  name: string
+  price: number | null
+  currency: string
+  priceText: string
+  rating: number | null
+  ratingCount: number | null
+}
+
+export const productCardOf = (p: Product): ProductCard => ({
+  image: p.images[0] || '',
+  name: p.name,
+  price: p.price,
+  currency: p.currency,
+  priceText: p.priceText,
+  rating: p.rating,
+  ratingCount: p.ratingCount,
+})
+
 export const PRODUCT_LIMITS = { images: 20, features: 20, details: 20, reviews: 10, description: 5000, reviewBody: 2000, text: 300 }
 
 const cap = (value: string, max = PRODUCT_LIMITS.text) => (value.length > max ? `${value.slice(0, max - 1).trimEnd()}…` : value)

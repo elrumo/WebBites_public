@@ -1,4 +1,5 @@
 import { computed, unref } from 'vue'
+import { productThumbnail } from './useProductPage'
 
 /**
  * Multi-image bookmarks.
@@ -62,6 +63,10 @@ export function bookmarkImageSources(site, preferScreenshot = false) {
   const list = []
   if (preferScreenshot && screenshot) list.push(['siteScreenshot', screenshot])
   if (site.type === 'image') list.push(['file', bookmarkCoverUrl(site)])
+  // A shop page's first product picture, at card size: a page's og:image is
+  // often the shop's logo or a banner.
+  const productImage = site.productCard?.image || null
+  if (productImage) list.push(['productCard', productThumbnail(productImage, 640)])
   list.push(
     ['OGImage', cleanUrl(site.OGImage)],
     // A recipe's own picture, when the page's og:image was missing or failed.

@@ -63,6 +63,8 @@ export default defineHandler(async (event) => {
         siteLogo: website.get('siteLogo') || null,
         type: website.get('type'),
         tags: website.get('tags'),
+        // A shop page's picture, name and price, for its product card.
+        productCard: website.get('productCard') || null,
       } : null,
     };
   });

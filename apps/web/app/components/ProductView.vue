@@ -1,11 +1,16 @@
 <template>
-  <div class="product-view mx-auto w-full max-w-[1000px] px-4 py-8">
-    <div class="grid grid-cols-1 gap-8 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
-      <!-- Gallery: product shots are cut out on white, so they sit on white -->
-      <div v-if="product.images.length" class="flex flex-col gap-3">
+  <!-- Container queries, not viewport ones: the pane narrows when the details
+       panel opens, and on a small window, whatever the screen is. -->
+  <div class="product-view @container mx-auto w-full max-w-[1040px] px-5 pt-8 pb-24">
+    <header class="grid grid-cols-1 gap-6 @2xl:grid-cols-[14rem_minmax(0,1fr)] @2xl:gap-8">
+      <!-- Gallery. Product shots are cut out on white, so they sit on white in
+           dark mode too. Nothing here may be `overflow: hidden`: that makes a
+           scroll container, and a wheel over the picture then scrolls it
+           instead of the pane. `overflow: clip` clips without one. -->
+      <div v-if="product.images.length" class="mx-auto flex w-full max-w-[18rem] flex-col gap-2 @2xl:max-w-none">
         <button
           type="button"
-          class="flex aspect-square w-full items-center justify-center overflow-hidden rounded-2xl bg-white p-6"
+          class="flex aspect-square w-full cursor-zoom-in items-center justify-center overflow-clip rounded-2xl bg-white p-4 ring-1 ring-black/5"
           :aria-label="$t('website_modal.social.enlarge')"
           @click="enlarge(current)"
         >
@@ -17,37 +22,55 @@
             class="max-h-full max-w-full object-contain"
           >
         </button>
-        <div v-if="product.images.length > 1" class="flex gap-2 overflow-x-auto pb-1">
+        <div v-if="product.images.length > 1" class="grid grid-cols-5 gap-1.5">
           <button
-            v-for="(image, i) in product.images"
+            v-for="(image, i) in shownThumbs"
             :key="image"
             type="button"
-            class="size-16 shrink-0 overflow-hidden rounded-lg bg-white p-1 ring-2 transition"
-            :class="i === current ? 'ring-primary-500' : 'ring-transparent hover:ring-neutral-300 dark:hover:ring-neutral-600'"
+            class="relative aspect-square overflow-clip rounded-lg bg-white p-0.5 transition-shadow"
+            :class="i === current ? 'ring-2 ring-primary-500' : 'ring-1 ring-black/5 hover:ring-black/25 dark:hover:ring-white/40'"
             :aria-label="`${i + 1} / ${product.images.length}`"
             :aria-pressed="i === current"
-            @click="current = i"
+            @click="pick(i)"
           >
-            <img :src="thumbnail(image)" alt="" referrerpolicy="no-referrer" loading="lazy" class="size-full object-contain">
+            <img :src="thumbnail(image)" alt="" referrerpolicy="no-referrer" loading="lazy" draggable="false" class="size-full object-contain">
+            <span
+              v-if="i === shownThumbs.length - 1 && hiddenCount"
+              class="absolute inset-0 flex items-center justify-center bg-neutral-900/60 text-sm font-semibold text-white"
+            >+{{ hiddenCount }}</span>
           </button>
         </div>
       </div>
 
-      <header class="flex flex-col gap-2">
-        <p v-if="product.brand" class="text-sm font-semibold text-neutral-500 dark:text-neutral-400">{{ product.brand }}</p>
-        <h2 class="text-2xl font-bold leading-tight">{{ product.name }}</h2>
+      <div class="flex min-w-0 flex-col gap-3">
+        <div class="flex flex-col gap-1.5">
+          <p v-if="product.brand" class="text-sm font-medium text-neutral-500 dark:text-neutral-400">{{ product.brand }}</p>
+          <h2 class="text-xl font-semibold leading-snug text-balance text-neutral-900 @2xl:text-2xl dark:text-white">{{ product.name }}</h2>
+          <a
+            v-if="product.rating != null"
+            href="#product-reviews"
+            class="flex w-fit items-center gap-1.5 rounded text-sm hover:underline"
+            @click.prevent="scrollToReviews"
+          >
+            <span class="product-stars" :aria-label="$t('website_modal.product.stars', { rating: product.rating })">{{ stars(product.rating) }}</span>
+            <span class="font-semibold tabular-nums">{{ product.rating.toFixed(1) }}</span>
+            <span v-if="product.ratingCount" class="text-neutral-500 dark:text-neutral-400">{{ $t('website_modal.product.ratings', { count: compact(product.ratingCount) }) }}</span>
+          </a>
+        </div>
 
-        <a v-if="product.rating != null" href="#product-reviews" class="flex items-center gap-2 text-sm" @click.prevent="scrollToReviews">
-          <span class="product-stars" :aria-label="$t('website_modal.product.stars', { rating: product.rating })">{{ stars(product.rating) }}</span>
-          <span class="font-semibold">{{ product.rating.toFixed(1) }}</span>
-          <span v-if="product.ratingCount" class="text-neutral-500 dark:text-neutral-400">{{ $t('website_modal.product.ratings', { count: compact(product.ratingCount) }) }}</span>
-        </a>
+        <!-- The price as it was on the day it was saved: a shelf tag, not a
+             live price. Its punched hole is the view's one decorative touch. -->
+        <div
+          v-if="priceLabel || product.availability"
+          class="relative flex w-fit flex-col gap-0.5 rounded-xl bg-white py-3 pr-5 pl-8 ring-1 ring-black/5 dark:bg-neutral-900 dark:ring-white/10"
+        >
+          <span aria-hidden="true" class="absolute top-1/2 left-3 size-2 -translate-y-1/2 rounded-full bg-neutral-50 ring-1 ring-black/10 dark:bg-neutral-800 dark:ring-white/15" />
+          <p v-if="priceLabel" class="text-[1.75rem] leading-none font-semibold tracking-tight tabular-nums text-neutral-900 dark:text-white">{{ priceLabel }}</p>
+          <p v-if="product.availability" class="mt-1.5 text-sm text-neutral-700 dark:text-neutral-200">{{ product.availability }}</p>
+          <p v-if="priceLabel" class="text-xs text-neutral-500 dark:text-neutral-400">{{ $t('website_modal.product.price_when_saved') }}</p>
+        </div>
 
-        <p v-if="priceLabel" class="mt-2 text-3xl font-bold">{{ priceLabel }}</p>
-        <p v-if="product.availability" class="text-sm text-neutral-600 dark:text-neutral-300">{{ product.availability }}</p>
-        <p v-if="priceLabel" class="text-xs text-neutral-500 dark:text-neutral-400">{{ $t('website_modal.product.price_when_saved') }}</p>
-
-        <div v-if="shopUrl" class="mt-3">
+        <div v-if="shopUrl">
           <UButton
             :to="shopUrl"
             target="_blank"
@@ -57,64 +80,66 @@
             :label="$t('website_modal.product.view_on', { shop: shopName })"
           />
         </div>
+      </div>
+    </header>
 
-        <section v-if="product.features.length" class="mt-5">
-          <h3 class="text-lg font-bold">{{ $t('website_modal.product.about') }}</h3>
-          <ul class="mt-2 flex list-disc flex-col gap-1.5 pl-5 text-[15px] leading-snug">
-            <li v-for="(feature, i) in visibleFeatures" :key="i">{{ feature }}</li>
+    <div
+      v-if="hasBody"
+      class="mt-8 grid grid-cols-1 gap-8 border-t border-black/5 pt-8 dark:border-white/10"
+      :class="{ '@3xl:grid-cols-[minmax(0,1fr)_17rem] @3xl:gap-10': product.details.length }"
+    >
+      <div class="flex min-w-0 flex-col gap-8">
+        <section v-if="product.features.length">
+          <h3 class="section-title">{{ $t('website_modal.product.about') }}</h3>
+          <ul class="mt-3 flex flex-col gap-2.5">
+            <li v-for="(feature, i) in visibleFeatures" :key="i" class="feature text-[15px] leading-relaxed text-neutral-800 dark:text-neutral-200">{{ feature }}</li>
           </ul>
-          <button
-            v-if="product.features.length > visibleFeatures.length"
-            type="button"
-            class="mt-1 text-sm font-semibold text-primary-600 hover:underline dark:text-primary-400"
-            @click="allFeatures = true"
-          >{{ $t('website_modal.product.more') }}</button>
+          <button v-if="product.features.length > visibleFeatures.length" type="button" class="more-link" @click="allFeatures = true">
+            {{ $t('website_modal.product.more') }}
+          </button>
         </section>
-      </header>
-    </div>
 
-    <section v-if="product.description" class="mt-8">
-      <h3 class="text-lg font-bold">{{ $t('website_modal.product.description') }}</h3>
-      <p class="mt-2 whitespace-pre-line text-[15px] leading-relaxed" :class="expanded ? '' : 'line-clamp-6'">{{ product.description }}</p>
-      <button
-        v-if="!expanded && product.description.length > 400"
-        type="button"
-        class="mt-1 text-sm font-semibold text-primary-600 hover:underline dark:text-primary-400"
-        @click="expanded = true"
-      >{{ $t('website_modal.product.more') }}</button>
-    </section>
+        <section v-if="product.description">
+          <h3 class="section-title">{{ $t('website_modal.product.description') }}</h3>
+          <p class="mt-3 max-w-[68ch] whitespace-pre-line text-[15px] leading-relaxed text-neutral-800 dark:text-neutral-200" :class="expanded ? '' : 'line-clamp-5'">{{ product.description }}</p>
+          <button v-if="!expanded && product.description.length > 360" type="button" class="more-link" @click="expanded = true">
+            {{ $t('website_modal.product.more') }}
+          </button>
+        </section>
 
-    <section v-if="product.details.length" class="mt-8 rounded-2xl bg-white p-4 dark:bg-neutral-900">
-      <h3 class="text-lg font-bold">{{ $t('website_modal.product.details') }}</h3>
-      <dl class="mt-2 divide-y divide-black/5 dark:divide-white/10">
-        <div v-for="row in product.details" :key="row.label" class="flex items-baseline justify-between gap-6 py-3 text-sm">
-          <dt class="text-neutral-500 dark:text-neutral-400">{{ row.label }}</dt>
-          <dd class="m-0 text-right">{{ row.value }}</dd>
-        </div>
-      </dl>
-    </section>
+        <section v-if="product.reviews.length" id="product-reviews" ref="reviewsSection" class="scroll-mt-6">
+          <h3 class="section-title">{{ $t('website_modal.product.reviews') }}</h3>
+          <ul class="mt-3 gap-3 @3xl:columns-2">
+            <li
+              v-for="(review, i) in product.reviews"
+              :key="i"
+              class="mb-3 break-inside-avoid rounded-xl bg-white p-4 ring-1 ring-black/5 dark:bg-neutral-900 dark:ring-white/10"
+            >
+              <span v-if="review.rating != null" class="product-stars text-sm" :aria-label="$t('website_modal.product.stars', { rating: review.rating })">{{ stars(review.rating) }}</span>
+              <p v-if="review.title" class="mt-1 font-semibold leading-snug text-neutral-900 dark:text-white">{{ review.title }}</p>
+              <p class="mt-1.5 whitespace-pre-line text-sm leading-relaxed text-neutral-700 dark:text-neutral-300" :class="openReviews[i] ? '' : 'line-clamp-5'">{{ review.body }}</p>
+              <button v-if="!openReviews[i] && review.body.length > 280" type="button" class="more-link" @click="openReviews[i] = true">
+                {{ $t('website_modal.product.more') }}
+              </button>
+              <p v-if="review.author || review.date" class="mt-2 text-xs text-neutral-500 dark:text-neutral-400">
+                {{ [review.author, review.date].filter(Boolean).join(', ') }}
+              </p>
+            </li>
+          </ul>
+        </section>
+      </div>
 
-    <section v-if="product.reviews.length" id="product-reviews" ref="reviewsSection" class="mt-8">
-      <h3 class="text-lg font-bold">{{ $t('website_modal.product.reviews') }}</h3>
-      <ul class="mt-3 flex flex-col gap-3">
-        <li v-for="(review, i) in product.reviews" :key="i" class="rounded-2xl bg-white p-4 dark:bg-neutral-900">
-          <div class="flex flex-wrap items-baseline gap-x-2">
-            <span v-if="review.rating != null" class="product-stars text-sm" :aria-label="$t('website_modal.product.stars', { rating: review.rating })">{{ stars(review.rating) }}</span>
-            <span v-if="review.title" class="font-semibold">{{ review.title }}</span>
+      <!-- The spec sheet: label over value, so a long value never squeezes its label. -->
+      <aside v-if="product.details.length" class="min-w-0">
+        <h3 class="section-title">{{ $t('website_modal.product.details') }}</h3>
+        <dl class="mt-3 divide-y divide-black/5 rounded-xl bg-white px-4 ring-1 ring-black/5 dark:divide-white/10 dark:bg-neutral-900 dark:ring-white/10">
+          <div v-for="row in product.details" :key="row.label" class="py-2.5">
+            <dt class="text-xs text-neutral-500 dark:text-neutral-400">{{ row.label }}</dt>
+            <dd class="m-0 mt-0.5 text-sm break-words text-neutral-900 dark:text-neutral-100">{{ row.value }}</dd>
           </div>
-          <p v-if="review.author || review.date" class="mt-0.5 text-xs text-neutral-500 dark:text-neutral-400">
-            {{ [review.author, review.date].filter(Boolean).join(' · ') }}
-          </p>
-          <p class="mt-2 whitespace-pre-line text-sm leading-relaxed" :class="openReviews[i] ? '' : 'line-clamp-5'">{{ review.body }}</p>
-          <button
-            v-if="!openReviews[i] && review.body.length > 320"
-            type="button"
-            class="mt-1 text-sm font-semibold text-primary-600 hover:underline dark:text-primary-400"
-            @click="openReviews[i] = true"
-          >{{ $t('website_modal.product.more') }}</button>
-        </li>
-      </ul>
-    </section>
+        </dl>
+      </aside>
+    </div>
 
     <vue-easy-lightbox
       :visible="lightboxOpen"
@@ -131,6 +156,7 @@ import { ref, reactive, computed, watch } from 'vue'
 import VueEasyLightbox from 'vue-easy-lightbox'
 import { storeToRefs } from 'pinia'
 import { useStore } from '~/stores/myStore'
+import { productOf, productPriceLabel, productThumbnail } from '~/composables/useProductPage'
 
 const { locale } = useI18n()
 const { webToShow } = storeToRefs(useStore())
@@ -153,28 +179,28 @@ watch(() => webToShow.value?.objectId, () => {
   for (const key of Object.keys(openReviews)) delete openReviews[key]
 })
 
+// Five thumbnails at most; the last says how many more there are and opens them.
+const THUMBS = 5
+const shownThumbs = computed(() => product.value.images.slice(0, THUMBS))
+const hiddenCount = computed(() => Math.max(0, product.value.images.length - THUMBS))
+const pick = (i) => {
+  if (i === THUMBS - 1 && hiddenCount.value) enlarge(i)
+  else current.value = i
+}
+
 const enlarge = (i) => { lightboxIndex.value = i; lightboxOpen.value = true }
 const scrollToReviews = () => reviewsSection.value?.scrollIntoView({ behavior: 'smooth', block: 'start' })
 
 const visibleFeatures = computed(() => (allFeatures.value ? product.value.features : product.value.features.slice(0, 5)))
+const hasBody = computed(() => product.value.features.length || product.value.description || product.value.details.length || product.value.reviews.length)
 
 const shopUrl = computed(() => (/^https?:\/\//i.test(webToShow.value?.url || '') ? webToShow.value.url : null))
 const shopName = computed(() => {
   try { return new URL(shopUrl.value).hostname.replace(/^www\./, '') } catch { return '' }
 })
 
-// An ISO code is formatted in the reader's locale; a bare symbol ("€") is
-// shown the way the shop printed it.
-const priceLabel = computed(() => {
-  const { price, currency, priceText } = product.value
-  if (price != null && /^[A-Z]{3}$/.test(currency || '')) {
-    try { return new Intl.NumberFormat(locale.value, { style: 'currency', currency }).format(price) } catch { /* unknown code */ }
-  }
-  return priceText || null
-})
-
-// Amazon resizes on the URL: `…/I/<id>._AC_SL1500_.jpg` → `._AC_US128_.jpg`.
-const thumbnail = (url) => (/\.media-amazon\.com\//.test(url) ? url.replace(/\._[A-Z0-9,_]+_\.(jpe?g|png|webp)$/i, '._AC_US128_.$1') : url)
+const priceLabel = computed(() => productPriceLabel(product.value, locale.value))
+const thumbnail = (url) => productThumbnail(url, 128)
 
 const compact = (n) => new Intl.NumberFormat(locale.value, { notation: 'compact', maximumFractionDigits: 1 }).format(n)
 const stars = (rating) => {
@@ -185,7 +211,42 @@ const stars = (rating) => {
 
 <style scoped>
 .product-stars {
-  color: #f5a623;
+  color: #e8950f;
   letter-spacing: 0.05em;
+}
+
+.section-title {
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.more-link {
+  display: block;
+  margin-top: 0.375rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--ui-primary);
+}
+.more-link:hover {
+  text-decoration: underline;
+}
+
+/* Amazon's bullets lead with a shouted phrase; a hanging bullet keeps the
+   wrapped lines on one edge. */
+.feature {
+  position: relative;
+  padding-left: 1rem;
+}
+.feature::before {
+  content: '';
+  position: absolute;
+  left: 0.125rem;
+  top: 0.68em;
+  width: 0.3rem;
+  height: 0.3rem;
+  border-radius: 9999px;
+  background: currentColor;
+  opacity: 0.45;
 }
 </style>

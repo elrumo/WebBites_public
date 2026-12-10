@@ -59,6 +59,7 @@
                 'is-pinned': isPinned,
                 'readonly': readonly,
                 'shopping': isShopping,
+                'product': isProduct,
             }"
             :draggable="!readonly"
             @dragstart="!readonly && dragStart(website)"
@@ -105,7 +106,7 @@
                 <div class="games-bookmark-card">
                     <div class="games-bookmark-card-content">
                         <div class="title">
-                            {{ website.mediaTypeObject.name || website.mediaTypeObject.title }}
+                            {{ website.mediaTypeObject?.name || website.mediaTypeObject?.title || website.siteTitle }}
                         </div>
                         <p v-if="getMediaSummary" class="overview">
                             {{ getMediaSummary }}
@@ -414,9 +415,20 @@
                         >
                       </div>
 
-                      <h4 class="card-title" v-if="website.siteTitle && type != 'game'">
-                        {{ website.siteTitle }}
+                      <h4 class="card-title" v-if="(productCard?.name || website.siteTitle) && type != 'game'">
+                        {{ productCard?.name || website.siteTitle }}
                       </h4>
+
+                      <!-- A shop page: the price on the day it was saved, as a
+                           small tag, and the shop's rating. -->
+                      <p v-if="isProduct && (productPrice || productCard.rating != null)" class="card-product-meta">
+                        <span v-if="productPrice" class="card-product-price">{{ productPrice }}</span>
+                        <span
+                          v-if="productCard.rating != null"
+                          class="card-product-rating"
+                          :aria-label="$t('website_modal.product.stars', { rating: productCard.rating })"
+                        ><span aria-hidden="true">★</span> {{ productCard.rating.toFixed(1) }}</span>
+                      </p>
 
                       <!-- A recipe's facts at a glance: time, servings, how much there is to buy. -->
                       <p v-if="recipeMeta.length && !isCompact" class="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs opacity-70">
@@ -434,7 +446,7 @@
 
                       <Transition name="slide-up" >
                           <p
-                              v-if="website.siteDescription && (userOptions.showDescription || readonly)"
+                              v-if="website.siteDescription && (userOptions.showDescription || readonly) && !isProduct"
                               class="card-description"
                           >
                               {{ website.siteDescription }}
@@ -486,6 +498,7 @@ import { useI18n } from 'vue-i18n';
 import { useElementBounding, useMouse, useWindowSize } from '@vueuse/core';
 import { useImageCache } from '~/composables/useImageCache';
 import { bookmarkCoverUrl, bookmarkImageCount, bookmarkImageSources } from '~/composables/useBookmarkImages';
+import { productCardOf, productPriceLabel } from '~/composables/useProductPage';
 import { isAvatarURL, socialPlatformFromUrl, SOCIAL_BRANDS } from '~/composables/useSocialPost';
 import {
     audioDurationLabel,
@@ -984,6 +997,13 @@ const appRatingCount = computed(() => {
 });
 const appShots = computed(() => (Array.isArray(appCard.value?.screenshots) ? appCard.value.screenshots.filter(Boolean).slice(0, 3) : []));
 
+// ---- Product --------------------------------------------------------------
+// A shop page read into a product. `productCard` (picture, name, price) rides
+// in list queries and search documents; the full product loads in the modal.
+const productCard = computed(() => productCardOf(props.website));
+const isProduct = computed(() => !!productCard.value && !isApp.value && !['game', 'movie', 'recipe'].includes(props.website?.type));
+const productPrice = computed(() => (isProduct.value ? productPriceLabel(productCard.value, locale.value) : null));
+
 // ---- Recipe ---------------------------------------------------------------
 // The summary rides on `recipeCard` (search document and Parse row alike); the
 // full recipe is only fetched when the modal opens. Pure, so safe to render on the server.
@@ -1050,7 +1070,7 @@ const isMusic = computed(() => {
 
 const getGameDeveloper = computed(() => {
     try {
-        if (type.value == 'game' && props.website.mediaTypeObject.involved_companies) {
+        if (type.value == 'game' && props.website.mediaTypeObject?.involved_companies) {
             return props.website.mediaTypeObject.involved_companies.find(company => company.developer)?.company || false;
         } else {
             return false;
@@ -1309,6 +1329,35 @@ onMounted(() => {
             h-full w-full p-4
             bg-neutral-100 dark:bg-neutral-800
         ;
+    }
+
+    /* ---- Product --------------------------------------------------------
+       Product shots are cut out on white: the whole product, contained on
+       white with room around it, rather than cropped to fill the tile. */
+    .bookmark-card-base.product .card-image{
+        @apply object-contain bg-white p-[8%];
+    }
+
+    .card-product-meta{
+        @apply mt-1.5 flex items-center gap-2.5 text-xs;
+    }
+
+    /* The price as a small tag with a punched hole, the same mark the
+       product view uses for "price when you saved it". */
+    .card-product-price{
+        @apply relative inline-flex items-center rounded-md py-0.5 pr-2 pl-4 text-[13px] font-semibold tabular-nums;
+        @apply bg-neutral-100 text-neutral-900 dark:bg-neutral-800 dark:text-neutral-50;
+    }
+    .card-product-price::before{
+        content: '';
+        @apply absolute left-1.5 top-1/2 size-1.5 -translate-y-1/2 rounded-full bg-white dark:bg-neutral-900;
+    }
+
+    .card-product-rating{
+        @apply inline-flex items-center gap-0.5 font-medium tabular-nums text-neutral-500 dark:text-neutral-400;
+    }
+    .card-product-rating > span{
+        @apply text-amber-500;
     }
 
     /* ---- App ------------------------------------------------------------
