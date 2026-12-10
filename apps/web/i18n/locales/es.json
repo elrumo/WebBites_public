@@ -2452,7 +2452,8 @@
       "title": "iPhone, iPad, Mac y cualquier navegador",
       "description": "Apps nativas para iPhone, iPad y Mac, cada una con menú Compartir y extensión de Safari, y la app web completa en todo lo demás. Inicia sesión con tu cuenta de WebBites y tu biblioteca ya estará allí.",
       "mac_alt": "La app de WebBites para Mac, con tableros y feeds en la barra lateral junto a un muro de marcadores guardados",
-      "phone_alt": "La app de WebBites para iPhone, mostrando los mismos marcadores guardados en dos columnas"
+      "phone_alt": "La app de WebBites para iPhone, mostrando los mismos marcadores guardados en dos columnas",
+      "testflight": "Únete a la beta en TestFlight"
     },
     "features": {
       "ai": {

@@ -2452,7 +2452,8 @@
       "title": "iPhone, iPad, Mac and any browser",
       "description": "Native apps for iPhone, iPad and Mac, each with a share sheet and Safari extension, and the full web app everywhere else. Sign in with your WebBites account and your library is already there.",
       "mac_alt": "The WebBites Mac app, with boards and feeds in the sidebar beside a wall of saved bookmarks",
-      "phone_alt": "The WebBites iPhone app, showing the same saved bookmarks in two columns"
+      "phone_alt": "The WebBites iPhone app, showing the same saved bookmarks in two columns",
+      "testflight": "Join the beta on TestFlight"
     },
     "features": {
       "ai": {

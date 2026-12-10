@@ -2452,7 +2452,8 @@
       "title": "iPhone, iPad, Mac i qualsevol navegador",
       "description": "Apps natives per a iPhone, iPad i Mac, cadascuna amb full de compartir i extensió de Safari, i l'app web completa a tota la resta. Inicia la sessió amb el teu compte de WebBites i la teva biblioteca ja hi serà.",
       "mac_alt": "L’aplicació de WebBites per a Mac, amb taulers i canals a la barra lateral al costat d’un mur de marcadors desats",
-      "phone_alt": "L’aplicació de WebBites per a iPhone, mostrant els mateixos marcadors desats en dues columnes"
+      "phone_alt": "L’aplicació de WebBites per a iPhone, mostrant els mateixos marcadors desats en dues columnes",
+      "testflight": "Uneix-te a la beta a TestFlight"
     },
     "features": {
       "ai": {

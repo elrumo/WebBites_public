@@ -379,6 +379,17 @@
             <p class="hero-subtitle !max-w-xl">
               {{ $t('landing_page.native.description') }}
             </p>
+            <!-- One public TestFlight link carries the iPhone, iPad and Mac builds. -->
+            <UButton
+              to="https://testflight.apple.com/join/qnS3HhAr"
+              target="_blank"
+              color="neutral"
+              size="lg"
+              icon="i-fa6-brands-apple"
+              class="font-bold rounded-xl mt-2"
+            >
+              {{ $t('landing_page.native.testflight') }}
+            </UButton>
           </div>
 
           <div class="native-stage" ref="nativeStageRef">

@@ -2452,7 +2452,8 @@
       "title": "iPhone・iPad・Mac と、あらゆるブラウザで",
       "description": "iPhone・iPad・Mac 向けのネイティブアプリ。それぞれ共有シートと Safari 拡張機能を備え、それ以外ではウェブアプリをフル機能で使えます。WebBites アカウントでサインインすれば、ライブラリはもうそこにあります。",
       "mac_alt": "WebBites の Mac アプリ。サイドバーにボードとフィード、その隣に保存したブックマークのウォールが表示されています",
-      "phone_alt": "WebBites の iPhone アプリ。同じ保存済みブックマークが2列で表示されています"
+      "phone_alt": "WebBites の iPhone アプリ。同じ保存済みブックマークが2列で表示されています",
+      "testflight": "TestFlight でベータ版に参加"
     },
     "features": {
       "ai": {

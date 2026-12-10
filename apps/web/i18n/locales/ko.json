@@ -2452,7 +2452,8 @@
       "title": "iPhone, iPad, Mac 그리고 모든 브라우저",
       "description": "iPhone, iPad, Mac용 네이티브 앱은 각각 공유 시트와 Safari 확장 프로그램을 갖추고 있으며, 그 밖의 곳에서는 전체 기능의 웹 앱을 쓸 수 있습니다. WebBites 계정으로 로그인하면 라이브러리가 이미 그곳에 있습니다.",
       "mac_alt": "사이드바에 보드와 피드가 있고 옆으로 저장한 북마크가 펼쳐진 WebBites Mac 앱",
-      "phone_alt": "저장한 북마크를 두 열로 보여주는 WebBites iPhone 앱"
+      "phone_alt": "저장한 북마크를 두 열로 보여주는 WebBites iPhone 앱",
+      "testflight": "TestFlight에서 베타 참여하기"
     },
     "features": {
       "ai": {

@@ -2452,7 +2452,8 @@
       "title": "iPhone, iPad, Mac et tous les navigateurs",
       "description": "Des apps natives pour iPhone, iPad et Mac, chacune avec menu Partager et extension Safari, et l'app web complète partout ailleurs. Connectez-vous avec votre compte WebBites et votre bibliothèque est déjà là.",
       "mac_alt": "L’app WebBites pour Mac, avec les tableaux et les flux dans la barre latérale à côté d’un mur de signets enregistrés",
-      "phone_alt": "L’app WebBites pour iPhone, affichant les mêmes signets enregistrés sur deux colonnes"
+      "phone_alt": "L’app WebBites pour iPhone, affichant les mêmes signets enregistrés sur deux colonnes",
+      "testflight": "Rejoindre la bêta sur TestFlight"
     },
     "features": {
       "ai": {

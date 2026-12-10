@@ -2452,7 +2452,8 @@
       "title": "iPhone、iPad、Mac 和任意浏览器",
       "description": "适用于 iPhone、iPad 和 Mac 的原生应用，均带有共享菜单和 Safari 扩展；在其他地方则可使用功能完整的网页应用。用您的 WebBites 账户登录，资料库就已经在那里了。",
       "mac_alt": "WebBites Mac 应用，侧边栏显示看板和订阅源，旁边是已保存书签的墙",
-      "phone_alt": "WebBites iPhone 应用，以两列显示相同的已保存书签"
+      "phone_alt": "WebBites iPhone 应用，以两列显示相同的已保存书签",
+      "testflight": "在 TestFlight 上加入测试版"
     },
     "features": {
       "ai": {

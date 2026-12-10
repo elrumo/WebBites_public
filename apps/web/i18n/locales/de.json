@@ -2452,7 +2452,8 @@
       "title": "iPhone, iPad, Mac und jeder Browser",
       "description": "Native Apps für iPhone, iPad und Mac, jeweils mit Teilen-Menü und Safari-Erweiterung, und die vollständige Web-App überall sonst. Melde dich mit deinem WebBites-Konto an, und deine Bibliothek ist schon da.",
       "mac_alt": "Die WebBites-Mac-App mit Boards und Feeds in der Seitenleiste neben einer Wand aus gespeicherten Lesezeichen",
-      "phone_alt": "Die WebBites-iPhone-App, die dieselben gespeicherten Lesezeichen in zwei Spalten zeigt"
+      "phone_alt": "Die WebBites-iPhone-App, die dieselben gespeicherten Lesezeichen in zwei Spalten zeigt",
+      "testflight": "Tritt der Beta auf TestFlight bei"
     },
     "features": {
       "ai": {
