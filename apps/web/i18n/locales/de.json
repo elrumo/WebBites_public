@@ -962,10 +962,22 @@
         "figma": "Figma",
         "image": "Bild",
         "pdf": "PDF",
+        "product": "Produkt",
         "reader": "Reader",
         "screenshot": "Screenshot",
         "text_note": "Textnotiz"
       }
+    },
+    "product": {
+      "about": "Über diesen Artikel",
+      "description": "Beschreibung",
+      "details": "Details",
+      "reviews": "Rezensionen",
+      "more": "Mehr",
+      "ratings": "{count} Bewertungen",
+      "stars": "{rating} von 5 Sternen",
+      "price_when_saved": "Preis beim Speichern",
+      "view_on": "Auf {shop} ansehen"
     },
     "social": {
       "enlarge": "Bild vergrößern",

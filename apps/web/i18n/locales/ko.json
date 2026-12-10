@@ -962,10 +962,22 @@
         "figma": "피그마",
         "image": "이미지",
         "pdf": "PDF",
+        "product": "상품",
         "reader": "리더",
         "screenshot": "스크린샷",
         "text_note": "텍스트 메모"
       }
+    },
+    "product": {
+      "about": "이 상품 정보",
+      "description": "설명",
+      "details": "세부 정보",
+      "reviews": "리뷰",
+      "more": "더 보기",
+      "ratings": "평가 {count}개",
+      "stars": "별점 5점 중 {rating}점",
+      "price_when_saved": "저장 당시 가격",
+      "view_on": "{shop}에서 보기"
     },
     "social": {
       "enlarge": "사진 확대",

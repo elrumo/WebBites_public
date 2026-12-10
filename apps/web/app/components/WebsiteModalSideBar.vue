@@ -134,6 +134,8 @@
                 return webToShow.value.type === 'pdf' || Boolean(webToShow.value.pdf)
             } else if (item.key === 'audioView') {
                 return webToShow.value.type === 'audio'
+            } else if (item.key === 'productView') {
+                return Boolean(productOf(webToShow.value))
             }
             return true
         })
@@ -145,6 +147,11 @@
     const showTabs = computed(() => !isMobile.value || tabItemsToShow.value.length > 1)
 
     const tabItems = computed(() => [
+        {
+            key: 'productView',
+            icon: 'i-heroicons-shopping-bag',
+            label: t('website_modal.sidebar.tabs.product')
+        },
         {
             key: 'readerMode',
             icon: 'i-heroicons-newspaper',

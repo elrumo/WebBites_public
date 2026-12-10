@@ -52,6 +52,7 @@
     "test:jobs": "tsx server/utils/jobs/jobs.test.ts",
     "test:enrichmentMessages": "tsx server/utils/enrichmentMessages.test.ts",
     "test:recipe": "tsx server/utils/recipeJsonLd.test.ts",
+    "test:productPage": "tsx server/utils/productPage.test.ts",
     "test:recipeModel": "tsx server/utils/recipe.test.ts",
     "test:socialResolvers": "tsx server/utils/socialResolvers.test.ts",
     "test:socialImages": "tsx server/utils/socialImages.test.ts",

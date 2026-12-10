@@ -962,10 +962,22 @@
         "figma": "Figma",
         "image": "画像",
         "pdf": "PDF",
+        "product": "商品",
         "reader": "リーダー",
         "screenshot": "スクリーンショット",
         "text_note": "テキストメモ"
       }
+    },
+    "product": {
+      "about": "この商品について",
+      "description": "説明",
+      "details": "詳細",
+      "reviews": "レビュー",
+      "more": "もっと見る",
+      "ratings": "{count} 件の評価",
+      "stars": "5 つ星のうち {rating}",
+      "price_when_saved": "保存時の価格",
+      "view_on": "{shop} で見る"
     },
     "social": {
       "enlarge": "画像を拡大",

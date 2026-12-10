@@ -962,10 +962,22 @@
         "figma": "Figma",
         "image": "图片",
         "pdf": "PDF",
+        "product": "商品",
         "reader": "阅读视图",
         "screenshot": "截图",
         "text_note": "文字笔记"
       }
+    },
+    "product": {
+      "about": "关于此商品",
+      "description": "描述",
+      "details": "详情",
+      "reviews": "评价",
+      "more": "更多",
+      "ratings": "{count} 个评分",
+      "stars": "5 星中的 {rating} 星",
+      "price_when_saved": "保存时的价格",
+      "view_on": "在 {shop} 查看"
     },
     "social": {
       "enlarge": "放大图片",

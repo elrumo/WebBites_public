@@ -10,7 +10,7 @@ const SCRIPT = /<script\b[^>]*type\s*=\s*["']?application\/ld\+json["']?[^>]*>([
 const ENTITIES: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' }
 
 /** Tags out, entities decoded, whitespace folded. JSON-LD strings often carry both. */
-const plain = (value: string): string =>
+export const plain = (value: string): string =>
   value
     .replace(/<br\s*\/?>|<\/(p|li|div)>/gi, '\n')
     .replace(/<[^>]*>/g, '')
@@ -35,7 +35,7 @@ export function durationMinutes(value: unknown): number | null {
   return total > 0 ? total : null
 }
 
-const asArray = (value: unknown): unknown[] => (Array.isArray(value) ? value : value == null ? [] : [value])
+export const asArray = (value: unknown): unknown[] => (Array.isArray(value) ? value : value == null ? [] : [value])
 
 /** A name from a string, a `{ name }` object or a list of either. */
 const name = (value: unknown): string =>
@@ -101,33 +101,38 @@ function* nodes(value: unknown): Generator<Record<string, unknown>> {
   if (node['@graph']) yield* nodes(node['@graph'])
 }
 
-const isRecipeNode = (node: Record<string, unknown>) => asArray(node['@type']).some((t) => t === 'Recipe' || (typeof t === 'string' && /\/Recipe$/.test(t)))
-
-/** The page's first `Recipe` with enough in it to be one, or null. */
-export function recipeFromHtml(html: string, sourceUrl = ''): Recipe | null {
-  if (!html || !/ld\+json/i.test(html)) return null
+/** Every node of every JSON-LD block on the page; a block that does not parse is skipped. */
+export function* jsonLdNodes(html: string): Generator<Record<string, unknown>> {
+  if (!html || !/ld\+json/i.test(html)) return
   for (const match of html.matchAll(SCRIPT)) {
     let json: unknown
     try {
       json = JSON.parse(match[1].replace(/^\s*<!--|-->\s*$/g, '').replace(/^\s*\/\/<!\[CDATA\[|\/\/\]\]>\s*$/g, '').trim())
     } catch { continue }
-    for (const node of nodes(json)) {
-      if (!isRecipeNode(node)) continue
-      const recipe = normalizeRecipe({
-        title: plain(String(node.name ?? '')),
-        description: plain(String(node.description ?? '')),
-        image: image(node.image),
-        author: name(node.author),
-        yield: servings(node.recipeYield),
-        prepMinutes: durationMinutes(node.prepTime),
-        cookMinutes: durationMinutes(node.cookTime),
-        totalMinutes: durationMinutes(node.totalTime),
-        cuisine: name(node.recipeCuisine),
-        ingredients: asArray(node.recipeIngredient ?? node.ingredients).map((i) => plain(String(i ?? ''))),
-        steps: steps(node.recipeInstructions),
-      }, 'jsonld', sourceUrl)
-      if (recipe.ingredients.length || recipe.steps.length) return recipe
-    }
+    yield* nodes(json)
+  }
+}
+
+const isRecipeNode = (node: Record<string, unknown>) => asArray(node['@type']).some((t) => t === 'Recipe' || (typeof t === 'string' && /\/Recipe$/.test(t)))
+
+/** The page's first `Recipe` with enough in it to be one, or null. */
+export function recipeFromHtml(html: string, sourceUrl = ''): Recipe | null {
+  for (const node of jsonLdNodes(html)) {
+    if (!isRecipeNode(node)) continue
+    const recipe = normalizeRecipe({
+      title: plain(String(node.name ?? '')),
+      description: plain(String(node.description ?? '')),
+      image: image(node.image),
+      author: name(node.author),
+      yield: servings(node.recipeYield),
+      prepMinutes: durationMinutes(node.prepTime),
+      cookMinutes: durationMinutes(node.cookTime),
+      totalMinutes: durationMinutes(node.totalTime),
+      cuisine: name(node.recipeCuisine),
+      ingredients: asArray(node.recipeIngredient ?? node.ingredients).map((i) => plain(String(i ?? ''))),
+      steps: steps(node.recipeInstructions),
+    }, 'jsonld', sourceUrl)
+    if (recipe.ingredients.length || recipe.steps.length) return recipe
   }
   return null
 }

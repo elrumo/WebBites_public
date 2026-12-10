@@ -267,6 +267,8 @@ export const useStore = defineStore('websitesStore', {
       // An app page's listing: description, release notes and screenshot URLs.
       // Cards never need it; queryModalWebsite pulls it when the modal opens.
       'appListing',
+      // A shop page's price, gallery, details and reviews. Cards use OGImage.
+      'product',
       // A recipe's ingredients, steps and notes. Cards read the small `recipeCard`
       // that rides in the search hit; queryModalWebsite pulls this on open.
       'recipe',
@@ -1699,7 +1701,7 @@ export const useStore = defineStore('websitesStore', {
       // `images` was not, so the carousel of a multi-image bookmark only ever
       // had its cover to show — every other picture the user had just
       // uploaded was excluded on the way in and could not be seen at all.
-      const modalOnlyColumns = ['drawing', 'images', 'audioTranscript', 'appListing', 'recipe'];
+      const modalOnlyColumns = ['drawing', 'images', 'audioTranscript', 'appListing', 'recipe', 'product'];
       query.exclude(this.websiteColumnsToExclude.filter((column) => !modalOnlyColumns.includes(column)));
       return query.first();
     },

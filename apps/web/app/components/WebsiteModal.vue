@@ -155,6 +155,12 @@
                     :key="webToShow.objectId"
                   />
 
+                  <!-- Saved shop page: price, pictures, details and reviews -->
+                  <ProductView
+                    v-else-if="activeTab == 'productView' && product"
+                    :key="webToShow.objectId"
+                  />
+
                   <!-- Saved recipe: ingredients and method, laid out to cook from -->
                   <RecipeView
                     v-else-if="activeTab == 'readerMode' && showRecipe"
@@ -259,6 +265,20 @@ const canOpenExternally = computed(() =>
 
 const socialPost = computed(() => socialPostOf(webToShow.value))
 const appListing = computed(() => appListingOf(webToShow.value))
+const product = computed(() => productOf(webToShow.value))
+
+// A shop page opens on its Product tab, once per bite. The column often only
+// arrives with the full row, after setBookmarkViewType picked the reader, so
+// the watcher catches it then; after that the reader's own choice of tab wins.
+let productTabFor = null
+const preferProductTab = () => {
+  const id = webToShow.value?.objectId
+  if (product.value && id !== productTabFor && activeTab.value === 'readerMode') {
+    productTabFor = id
+    activeTab.value = 'productView'
+  }
+}
+watch(() => Boolean(product.value), preferProductTab)
 
 // A recipe row, even before the backend has read the page (RecipeView says so).
 // `recipeReader` is the way out to the saved page when it never does.
@@ -508,6 +528,8 @@ const setBookmarkViewType = () => {
   // Apply final values
   activeTab.value = activeTabValue
   showSideBarOptions.value = showSideBarOptionsValue
+  productTabFor = null
+  preferProductTab()
 }
 
 const onModalOpen = async () => {
