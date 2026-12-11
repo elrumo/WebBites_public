@@ -6,7 +6,7 @@
   <div class="product-view @container mx-auto w-full max-w-[1120px] px-5 pt-8 pb-24 @3xl:px-8">
     <div
       class="grid grid-cols-1 gap-8"
-      :class="{ '@3xl:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] @3xl:gap-10 @5xl:gap-14': product.images.length }"
+      :class="{ '@3xl:grid-cols-[35%_minmax(0,1fr)] @3xl:gap-10 @5xl:gap-14': product.images.length }"
     >
       <!-- Gallery. It stays in view while the facts beside it scroll. Product
            shots are cut out on white, so they sit on white in dark mode too.
