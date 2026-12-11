@@ -34,9 +34,11 @@
         :href="entry.item.link"
         target="_blank"
         rel="noopener noreferrer"
+        :data-story-id="entry.item.id"
         class="group relative overflow-hidden rounded-3xl p-5 flex flex-col justify-end min-h-[11rem] focus-visible:outline-2 outline-primary-500"
         :class="tileClass(n)"
         :style="entry.item.image ? undefined : { background: `linear-gradient(145deg, hsl(${digestHue(entry.item.id)} 70% 92%), hsl(${(digestHue(entry.item.id) + 40) % 360} 70% 84%))` }"
+        @click="onStory($event, entry.item)"
       >
         <img v-if="entry.item.image" :src="entry.item.image" alt="" loading="lazy" class="absolute inset-0 w-full h-full object-cover transition duration-500 group-hover:scale-105">
         <div v-if="entry.item.image" class="absolute inset-0 bg-gradient-to-t from-black/85 via-black/35 to-transparent" />
@@ -58,6 +60,7 @@ import type { DigestPayload } from '~/composables/useDigest'
 
 const props = defineProps<{ payload: DigestPayload }>()
 const { locale } = useI18n()
+const onStory = useDigestStoryClick()
 
 const flat = computed(() => digestFlatItems(props.payload))
 

@@ -1,7 +1,7 @@
 <template>
   <div class="digest-stories flex flex-col items-center py-4 sm:py-8 px-3">
     <div
-      class="relative w-full max-w-[26rem] aspect-[9/16] max-h-[calc(100dvh-9rem)] rounded-[2rem] overflow-hidden shadow-2xl text-white select-none touch-manipulation"
+      class="relative w-full max-w-[26rem] aspect-[9/16] max-h-[calc(100dvh-13rem)] rounded-[2rem] overflow-hidden shadow-2xl text-white select-none touch-manipulation"
       role="group"
       :aria-label="payload.title"
       tabindex="0"
@@ -16,6 +16,7 @@
         <div
           :key="index"
           class="absolute inset-0 flex flex-col justify-end p-7 pb-10"
+          :data-story-id="slide.kind === 'item' ? slide.item.id : undefined"
           :style="{ background: slide.background }"
         >
           <img v-if="slide.image" :src="slide.image" alt="" class="absolute inset-0 w-full h-full object-cover -z-10">
@@ -52,7 +53,7 @@
               target="_blank"
               rel="noopener noreferrer"
               class="mt-6 self-start inline-flex items-center gap-2 rounded-full bg-white text-neutral-900 px-5 py-2.5 text-sm font-semibold"
-              @click.stop
+              @click.stop="onStory($event, slide.item)"
               @pointerdown.stop
             >
               {{ $t('digest.open_article') }}
@@ -94,6 +95,7 @@ import type { DigestPayload, DigestItem } from '~/composables/useDigest'
 
 const props = defineProps<{ payload: DigestPayload }>()
 const { locale } = useI18n()
+const onStory = useDigestStoryClick()
 
 type Slide =
   | { kind: 'cover'; background: string; image: string | null }

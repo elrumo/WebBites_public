@@ -29,7 +29,7 @@
 
       <ol class="mt-5 divide-y divide-neutral-200 dark:divide-neutral-800">
         <li v-for="(item, ii) in section.items" :key="item.id" class="py-5 first:pt-0">
-          <a :href="item.link" target="_blank" rel="noopener noreferrer" class="group block">
+          <a :href="item.link" target="_blank" rel="noopener noreferrer" :data-story-id="item.id" class="group block" @click="onStory($event, item)">
             <img
               v-if="si === 0 && ii === 0 && item.image"
               :src="item.image"
@@ -63,6 +63,7 @@ import type { DigestPayload } from '~/composables/useDigest'
 
 defineProps<{ payload: DigestPayload }>()
 const { locale } = useI18n()
+const onStory = useDigestStoryClick()
 </script>
 
 <style>

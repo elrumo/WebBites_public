@@ -165,7 +165,8 @@ const { data: ssrData } = await useAsyncData('app-ssr', async () => {
             // library instead of painting an empty reader.
             const subsRes = await $fetch(`${baseUrl}v1/rss/subscriptions`, { headers })
             const subscriptions = subsRes?.subscriptions || []
-            const isPseudoScope = scope.value === 'all' || scope.value === 'unread'
+            const isDigest = scope.value === 'digest'
+            const isPseudoScope = isDigest || scope.value === 'all' || scope.value === 'unread'
             const known = isPseudoScope || subscriptions.some(sub => sub?.id === scope.value)
 
             if (known) {
@@ -173,7 +174,8 @@ const { data: ssrData } = await useAsyncData('app-ssr', async () => {
               if (!isPseudoScope) params.set('subscriptionId', scope.value)
               if (scope.value === 'unread') params.set('unreadOnly', 'true')
 
-              const itemsRes = await $fetch(`${baseUrl}v1/rss/items?${params}`, { headers })
+              // The digest pane loads its own list; only the sidebar's feeds come with the page.
+              const itemsRes = isDigest ? null : await $fetch(`${baseUrl}v1/rss/items?${params}`, { headers })
               rss = {
                 items: itemsRes?.items || [],
                 nextCursor: itemsRes?.nextCursor || null,

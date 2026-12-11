@@ -152,10 +152,17 @@ const publicFeedOpened = ref(false)
 watch(publicFeedOpen, (open) => { if (open) publicFeedOpened.value = true })
 
 /**
- * All Articles and Unread sit above the feeds as pseudo-rows, so the whole
- * group is one `UTabs` and the selection indicator can travel between them.
+ * Digest, All Articles and Unread sit above the feeds as pseudo-rows, so the
+ * whole group is one `UTabs` and the selection indicator can travel between them.
  */
 const feedTabItems = computed(() => [
+  {
+    value: 'digest',
+    label: t('digest.nav'),
+    glyph: 'i-tabler-news',
+    unreadCount: 0,
+    subscription: null
+  },
   {
     value: 'all',
     label: t('rss.sidebar.all_articles'),

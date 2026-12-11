@@ -17,7 +17,11 @@
       <!-- out-in: the reader leaves before the grid mounts, so a search from the
            top bar visibly swaps surfaces instead of stacking them. -->
       <Transition name="blur-in" mode="out-in">
-        <div v-if="isRssActive" class="bookmark-area-wrapper w-full">
+        <div v-if="rssScope === 'digest'" class="bookmark-area-wrapper w-full">
+            <DigestPane />
+        </div>
+
+        <div v-else-if="isRssActive" class="bookmark-area-wrapper w-full">
             <RssPane />
         </div>
 

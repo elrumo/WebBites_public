@@ -55,10 +55,6 @@
           />
           <span class="truncate">{{ $t('bookmarks.hide.private_section') }}</span>
         </button>
-        <NuxtLink to="/digest" class="sidebar-trash-button">
-          <UIcon name="i-tabler-news" class="w-4 h-4 flex-shrink-0" />
-          <span class="truncate">{{ $t('digest.nav') }}</span>
-        </NuxtLink>
         <button
           type="button"
           class="sidebar-trash-button"
@@ -159,13 +155,14 @@ const openPrivate = () => {
   @apply
     relative
     flex flex-col
-    /* The full height of the screen, from the top of the page down: the
-       negative margins take back the wrapper's `pt-2` and `pb-4`, so it is
-       the same at rest and once stuck, and never makes the page scroll. */
+    /* The full height of the screen, from the top of the page down, as the
+       Mac app's sidebar is: the negative margins take back the wrapper's
+       `pt-2` and `pb-4`, so it is the same at rest and once stuck, and never
+       makes the page scroll. `py-2` is the inset the panel floats in. */
     sticky top-0
     h-dvh
     -mt-2 -mb-4
-    pt-24
+    py-2
     gap-2
     rounded-xl
     transition-all
@@ -190,10 +187,24 @@ const openPrivate = () => {
   ;
 }
 
+/* Desktop: a panel of its own down the left edge, like the Mac app's
+   sidebar, rather than a list floating on the page. */
+@media screen and (min-width: 769px){
+  .bookmark-area-body{
+    @apply
+      px-2 pt-3
+      rounded-2xl
+      bg-neutral-100/80 dark:bg-neutral-800/50
+      ring-1 ring-black/[0.05] dark:ring-white/[0.06]
+      backdrop-blur-xl
+    ;
+  }
+}
+
 /* Fades in over the list's top or bottom edge while there is more that way. */
 .sidebar-scroll-shadow{
   @apply
-    absolute left-2 right-0 h-3
+    absolute left-2 right-2 h-3
     pointer-events-none
     opacity-0 transition-opacity duration-200
     z-[1]
@@ -207,12 +218,12 @@ const openPrivate = () => {
 /* Curved, and fading out at the sides, so it reads as a shadow cast over the
    list rather than a grey band across it. */
 .sidebar-scroll-shadow--top{
-  @apply top-24;
+  @apply top-2;
   background: radial-gradient(farthest-side at 50% 0, rgb(0 0 0 / 0.14), transparent);
 }
 
 .sidebar-scroll-shadow--bottom{
-  @apply bottom-0;
+  @apply bottom-2;
   background: radial-gradient(farthest-side at 50% 100%, rgb(0 0 0 / 0.14), transparent);
 }
 
@@ -239,7 +250,7 @@ const openPrivate = () => {
 }
 
 .bookmark-area-sidebar.sidebar-collapsed .bookmark-area-body{
-  @apply -translate-x-full opacity-0 w-0 pl-0;
+  @apply -translate-x-full opacity-0 w-0 px-0;
 }
 
 /* Mobile: the sidebar floats over the grid instead of squeezing it. */
@@ -248,7 +259,7 @@ const openPrivate = () => {
     @apply
       fixed left-0 top-0 bottom-0
       mt-0 mb-0
-      pt-0
+      py-0
       max-h-none
       z-[8]
       pointer-events-none
@@ -281,6 +292,10 @@ const openPrivate = () => {
 
   .sidebar-scroll-shadow--top{
     @apply top-0;
+  }
+
+  .sidebar-scroll-shadow--bottom{
+    @apply bottom-0;
   }
 }
 

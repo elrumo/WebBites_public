@@ -175,7 +175,7 @@
         </div>
       </div>
 
-      <UButton v-if="!onDigestPage" color="neutral" variant="soft" icon="i-heroicons-newspaper" class="w-fit" to="/digest">
+      <UButton v-if="!onDigestPage" color="neutral" variant="soft" icon="i-heroicons-newspaper" class="w-fit" to="/app?feed=digest" @click="store.showSettingsModal = false">
         {{ $t('digest.settings.view_all') }}
       </UButton>
     </template>
@@ -192,7 +192,6 @@ const emit = defineEmits<{ changed: [] }>()
 
 const { t, locale } = useI18n()
 const store = useStore()
-const route = useRoute()
 const { fetchSettings, updateSettings, rotateFeed, emailMe } = useDigest()
 
 // The settings modal's card styles are scoped to it, so they are spelled out here.
@@ -206,7 +205,7 @@ const loading = ref(true)
 const saving = ref(false)
 const busy = ref<string | null>(null)
 const copied = ref(false)
-const onDigestPage = computed(() => route.path === '/digest')
+const onDigestPage = computed(() => store.rssScope === 'digest')
 
 const frequencies = computed(() => [
   { label: t('digest.settings.morning'), value: 'morning' },

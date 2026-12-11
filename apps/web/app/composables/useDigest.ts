@@ -5,6 +5,8 @@
  * server/utils/digestCore.ts) and every design in components/digest renders
  * that same payload.
  */
+import type { InjectionKey } from 'vue'
+
 export type DigestStyle = 'classic' | 'magazine' | 'stories' | 'bento'
 export const DIGEST_STYLES: DigestStyle[] = ['classic', 'magazine', 'stories', 'bento']
 
@@ -127,23 +129,38 @@ export const useDigest = () => {
   }
 }
 
+/** Lets a design hand a tapped story to whatever shows the digest; the app's pane opens it beside the list. */
+export const DIGEST_OPEN_STORY: InjectionKey<(item: DigestItem) => void> = Symbol('digest-open-story')
+
 /**
- * The style the viewer opens in: the URL, else the last one picked, else the
- * saved default. `hasPreference` says whether the first two spoke, so a caller
- * that loads the saved default later knows whether it may apply it.
+ * Click handler for a story's link. A plain click opens the story in the app;
+ * a modified or middle click keeps the browser's own new-tab behaviour, and so
+ * does a design shown where nothing opens stories.
+ */
+export const useDigestStoryClick = () => {
+  const open = inject(DIGEST_OPEN_STORY, null)
+  return (event: MouseEvent, item: DigestItem) => {
+    if (!open || event.defaultPrevented || event.button !== 0) return
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+    event.preventDefault()
+    open(item)
+  }
+}
+
+/**
+ * The style the viewer opens in: the URL (old links carry `?style=`), else the
+ * last one picked, else the saved default. `hasPreference` says whether the
+ * first two spoke, so a caller that loads the saved default later knows
+ * whether it may apply it.
  */
 export const useDigestStyle = (fallback: DigestStyle = 'magazine') => {
   const route = useRoute()
-  const router = useRouter()
   const stored = useCookie<DigestStyle | null>('digest.style', { default: () => null, maxAge: 60 * 60 * 24 * 365 })
   const fromUrl = String(route.query.style || '')
   const hasUrl = (DIGEST_STYLES as string[]).includes(fromUrl)
   const hasStored = !!stored.value && DIGEST_STYLES.includes(stored.value)
   const hasPreference = hasUrl || hasStored
   const style = ref<DigestStyle>(hasUrl ? (fromUrl as DigestStyle) : hasStored ? (stored.value as DigestStyle) : fallback)
-  watch(style, (next) => {
-    stored.value = next
-    router.replace({ query: { ...route.query, style: next } })
-  })
+  watch(style, (next) => { stored.value = next })
   return { style, hasPreference }
 }

@@ -5,7 +5,7 @@
  * Query shape on /app (at most one scope param live at a time):
  *   ?type=<value>                  bookmark type filter
  *   ?board=<boardId>               board scope
- *   ?feed=all|unread|<subId>       RSS reader scope
+ *   ?feed=all|unread|digest|<subId> RSS reader scope (`digest` adds ?digest=<id>&story=<itemId>)
  *   ?private=1                     Private section
  *
  * Unrelated params (`bookmarkId`, modal flags, …) are preserved. Some modals
@@ -17,6 +17,8 @@ import { storeToRefs } from 'pinia'
 import { useStore } from '~/stores/myStore'
 
 const SCOPE_PARAMS = ['feed', 'board', 'type', 'private'] as const
+// The digest pane's own place inside its scope; meaningless anywhere else.
+const DIGEST_PARAMS = ['digest', 'story', 'style']
 
 export type ScopeKind = 'feed' | 'board' | 'private' | 'type' | 'none'
 export type ParsedScope = { kind: ScopeKind; value: string }
@@ -130,6 +132,8 @@ export const useScopeUrlSync = () => {
     const query = readUrlQuery()
     for (const key of SCOPE_PARAMS) delete query[key]
 
+    if (rssScope.value !== 'digest') for (const key of DIGEST_PARAMS) delete query[key]
+
     if (rssScope.value !== null) query.feed = String(rssScope.value)
     else if (activeBoard.value?.id) query.board = activeBoard.value.id
     else if (privateScope.value) query.private = '1'
@@ -161,7 +165,7 @@ export const useScopeUrlSync = () => {
   const applyFeed = async (feed: string): Promise<'ok' | 'invalid'> => {
     if (rssScope.value === feed) return 'ok'
 
-    const isPseudoScope = feed === 'all' || feed === 'unread'
+    const isPseudoScope = feed === 'all' || feed === 'unread' || feed === 'digest'
     if (!isPseudoScope) {
       if (!rssSubscriptionsLoaded.value && !rssSubscriptionsLoading.value) {
         await store.fetchRssSubscriptions()

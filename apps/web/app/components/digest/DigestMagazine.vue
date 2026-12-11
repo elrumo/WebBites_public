@@ -60,8 +60,10 @@
           :href="item.link"
           target="_blank"
           rel="noopener noreferrer"
+          :data-story-id="item.id"
           class="group block"
           :class="ii === 0 ? 'md:col-span-2 md:grid md:grid-cols-[1.3fr_1fr] md:gap-8 md:items-center' : ''"
+          @click="onStory($event, item)"
         >
           <div
             v-if="item.image"
@@ -93,6 +95,7 @@ import type { DigestPayload } from '~/composables/useDigest'
 
 const props = defineProps<{ payload: DigestPayload }>()
 const { locale } = useI18n()
+const onStory = useDigestStoryClick()
 
 /** The first article with a picture is the cover; an issue without any gets a colour field. */
 const cover = computed(() => props.payload.sections.flatMap((s) => s.items).find((i) => i.image) ?? null)

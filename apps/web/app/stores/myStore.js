@@ -216,7 +216,7 @@ export const useStore = defineStore('websitesStore', {
     rssSubscriptionsLoaded: false,
     rssSubscriptionsLoading: false,
     rssTotalUnread: 0,
-    rssScope: null,              // null | 'all' | 'unread' | subscription id
+    rssScope: null,              // null | 'all' | 'unread' | 'digest' | subscription id
     rssItems: [],
     rssCursor: null,
     rssAllLoaded: false,
@@ -503,7 +503,7 @@ export const useStore = defineStore('websitesStore', {
      * 'all' and 'unread' scopes which span every feed.
      */
     rssSubscriptionId() {
-      if (!this.rssScope || this.rssScope === 'all' || this.rssScope === 'unread') return null
+      if (!this.rssScope || this.rssScope === 'all' || this.rssScope === 'unread' || this.rssScope === 'digest') return null
       return this.rssScope
     },
 
@@ -534,6 +534,7 @@ export const useStore = defineStore('websitesStore', {
     rssScopeTitle() {
       if (this.rssScope === 'all') return 'All Articles'
       if (this.rssScope === 'unread') return 'Unread'
+      if (this.rssScope === 'digest') return 'Digest'
       return this.rssActiveSubscription?.title || 'Feed'
     },
 
@@ -1418,6 +1419,11 @@ export const useStore = defineStore('websitesStore', {
       // would otherwise silently hide articles in the next feed opened.
       this.rssUnreadOnly = scope === 'unread'
       this.activeRssItem = null
+      // The digest pane loads its own digests; it only borrows the reader.
+      if (scope === 'digest') {
+        this.rssItems = []
+        return
+      }
       await this.loadRssItems()
     },
 
@@ -1575,7 +1581,7 @@ export const useStore = defineStore('websitesStore', {
         const response = await subscribeToFeed(url)
         if (response?.subscription) this.applyRssSubscription(response.subscription)
         // The first poll ran server-side, so there is already something to read.
-        if (this.rssScope) await this.loadRssItems()
+        if (this.rssScope && this.rssScope !== 'digest') await this.loadRssItems()
         return response.subscription
       } catch (error) {
         console.error('[MYSTORE] Error subscribing to feed:', error)
