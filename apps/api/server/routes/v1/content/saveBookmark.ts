@@ -1539,6 +1539,8 @@ class SaveBookmark {
                         website.set("metaData", existingWebsite.get("metaData") ? existingWebsite.get("metaData") : undefined);
                         website.set("product", existingWebsite.get("product"));
                         website.set("productCard", existingWebsite.get("productCard"));
+                        // As a fresh read would: the type is how clients offer the Product view.
+                        if (existingWebsite.get("product")) website.set("subType", [...new Set([...(website.get("subType") || []), "shopping"])]);
                         website.set("articleAudio", existingWebsite.get("articleAudio"));
                         website.set("fromCache", true);
                         website.set("serverExtracted", true);
