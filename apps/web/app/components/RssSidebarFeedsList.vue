@@ -65,14 +65,20 @@
             <span class="flex items-center justify-between gap-0.5 w-full text-sm p-0.5 group/feed">
               <span class="flex items-center gap-2 min-w-0 truncate w-full">
                 <img
-                  v-if="item.iconUrl"
+                  v-if="item.iconUrl && !brokenIcons.has(item.value)"
                   :src="item.iconUrl"
                   class="w-3.5 h-3.5 rounded-sm flex-shrink-0"
                   :class="selected ? 'opacity-100' : 'opacity-70'"
                   alt=""
                   loading="lazy"
-                  @error="onIconError"
+                  @error="brokenIcons.add(item.value)"
                 />
+                <span
+                  v-else-if="item.subscription"
+                  class="w-3.5 h-3.5 rounded-sm flex-shrink-0 flex items-center justify-center text-[7px] font-semibold leading-none text-white"
+                  :style="{ backgroundColor: item.initialsColor }"
+                  aria-hidden="true"
+                >{{ item.initials }}</span>
                 <UIcon
                   v-else
                   :name="item.glyph || 'i-tabler-rss'"
@@ -124,7 +130,7 @@
 </template>
 
 <script setup>
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { storeToRefs } from 'pinia'
 import { useStore } from '~/stores/myStore'
 
@@ -181,6 +187,8 @@ const feedTabItems = computed(() => [
     value: sub.id,
     label: sub.title,
     iconUrl: sub.feed?.iconUrl,
+    initials: feedInitials(sub.title),
+    initialsColor: feedColor(sub.feed?.id || sub.id),
     unreadCount: sub.unreadCount ?? 0,
     subscription: sub
   }))
@@ -207,13 +215,20 @@ const openFeedSettings = (subscription) => {
   showFeedSettingsModal.value = true
 }
 
-/**
- * A feed icon that 404s should fall back to the generic glyph rather than
- * leave a broken-image box in the sidebar — third-party favicons disappear
- * all the time.
- */
-const onIconError = (event) => {
-  event.target.style.display = 'none'
+// Feed icons that failed to load: third-party favicons disappear all the
+// time, and those rows fall back to the initials badge.
+const brokenIcons = reactive(new Set())
+
+const feedInitials = (title) => {
+  const chars = Array.from((title || '').replace(/^https?:\/\/(www\.)?/i, '').replace(/[^\p{L}\p{N}]/gu, ''))
+  return (chars[0] ?? '?').toUpperCase() + (chars[1] ?? '')
+}
+
+// The same feed always gets the same colour: the hue comes from a hash of its id.
+const feedColor = (id = '') => {
+  let hash = 0
+  for (const c of id) hash = (hash * 31 + c.codePointAt(0)) | 0
+  return `hsl(${Math.abs(hash) % 360} 55% 50%)`
 }
 
 const onOpmlPicked = async (event) => {
