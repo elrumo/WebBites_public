@@ -64,21 +64,26 @@
           <template #default="{ item, selected }">
             <span class="flex items-center justify-between gap-0.5 w-full text-sm p-0.5 group/feed">
               <span class="flex items-center gap-2 min-w-0 truncate w-full">
-                <img
-                  v-if="item.iconUrl && !brokenIcons.has(item.value)"
-                  :src="item.iconUrl"
-                  class="w-3.5 h-3.5 rounded-sm flex-shrink-0"
-                  :class="selected ? 'opacity-100' : 'opacity-70'"
-                  alt=""
-                  loading="lazy"
-                  @error="brokenIcons.add(item.value)"
-                />
-                <span
-                  v-else-if="item.subscription"
-                  class="w-3.5 h-3.5 rounded-sm flex-shrink-0 flex items-center justify-center text-[7px] font-semibold leading-none text-white"
-                  :style="{ backgroundColor: item.initialsColor }"
-                  aria-hidden="true"
-                >{{ item.initials }}</span>
+                <!-- Initials show until the feed's icon has loaded, so a missing,
+                     broken or never-answering icon still leaves a badge. -->
+                <span v-if="item.subscription" class="relative w-3.5 h-3.5 flex-shrink-0">
+                  <span
+                    v-if="!loadedIcons.has(item.value)"
+                    class="absolute inset-0 rounded-sm flex items-center justify-center text-[7px] font-semibold leading-none text-white"
+                    :style="{ backgroundColor: item.initialsColor }"
+                    aria-hidden="true"
+                  >{{ item.initials }}</span>
+                  <img
+                    v-if="item.iconUrl && !brokenIcons.has(item.value)"
+                    :src="item.iconUrl"
+                    class="absolute inset-0 w-3.5 h-3.5 rounded-sm"
+                    :class="!loadedIcons.has(item.value) ? 'opacity-0' : selected ? 'opacity-100' : 'opacity-70'"
+                    alt=""
+                    loading="lazy"
+                    @load="loadedIcons.add(item.value)"
+                    @error="brokenIcons.add(item.value)"
+                  />
+                </span>
                 <UIcon
                   v-else
                   :name="item.glyph || 'i-tabler-rss'"
@@ -215,8 +220,9 @@ const openFeedSettings = (subscription) => {
   showFeedSettingsModal.value = true
 }
 
-// Feed icons that failed to load: third-party favicons disappear all the
-// time, and those rows fall back to the initials badge.
+// Feed icons that loaded or failed: third-party favicons disappear or hang
+// all the time, and until one loads its row shows the initials badge.
+const loadedIcons = reactive(new Set())
 const brokenIcons = reactive(new Set())
 
 const feedInitials = (title) => {
