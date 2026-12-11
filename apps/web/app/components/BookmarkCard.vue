@@ -140,6 +140,9 @@
 
                     <div v-if="isTweet" class="x-logo"> 𝕏 </div>
 
+                    <!-- A product's price on the day it was saved, stuck on its picture. -->
+                    <span v-if="productPrice && isGridView" class="card-product-sticker">{{ productPrice }}</span>
+
                     <!-- A multi-image bookmark shows how many pictures it holds.
                          No carousel here: the grid is virtualised masonry and a
                          horizontal swipe would fight the scroll container. -->
@@ -419,15 +422,20 @@
                         {{ productCard?.name || website.siteTitle }}
                       </h4>
 
-                      <!-- A shop page: the price on the day it was saved, as a
-                           small tag, and the shop's rating. -->
-                      <p v-if="isProduct && (productPrice || productCard.rating != null)" class="card-product-meta">
-                        <span v-if="productPrice" class="card-product-price">{{ productPrice }}</span>
+                      <!-- A shop page: its rating and the shop. In the grid the
+                           price is a sticker on the picture; in a list it leads here. -->
+                      <p v-if="isProduct" class="card-product-meta">
+                        <span v-if="productPrice && !isGridView" class="card-product-price">{{ productPrice }}</span>
                         <span
                           v-if="productCard.rating != null"
                           class="card-product-rating"
                           :aria-label="$t('website_modal.product.stars', { rating: productCard.rating })"
-                        ><span aria-hidden="true">★</span> {{ productCard.rating.toFixed(1) }}</span>
+                        >
+                          <span aria-hidden="true" class="card-product-star">★</span>
+                          <span class="card-product-score">{{ productCard.rating.toFixed(1) }}</span>
+                          <span v-if="productCard.ratingCount" aria-hidden="true">({{ productRatingCount }})</span>
+                        </span>
+                        <span v-if="productShop" class="card-product-shop">{{ productShop }}</span>
                       </p>
 
                       <!-- A recipe's facts at a glance: time, servings, how much there is to buy. -->
@@ -1003,6 +1011,13 @@ const appShots = computed(() => (Array.isArray(appCard.value?.screenshots) ? app
 const productCard = computed(() => productCardOf(props.website));
 const isProduct = computed(() => !!productCard.value && !isApp.value && !['game', 'movie', 'recipe'].includes(props.website?.type));
 const productPrice = computed(() => (isProduct.value ? productPriceLabel(productCard.value, locale.value) : null));
+const productRatingCount = computed(() => (productCard.value?.ratingCount
+    ? new Intl.NumberFormat(locale.value, { notation: 'compact', maximumFractionDigits: 1 }).format(productCard.value.ratingCount)
+    : ''));
+const productShop = computed(() => {
+    if (!isProduct.value) return '';
+    try { return new URL(props.website.url).hostname.replace(/^www\./, ''); } catch { return ''; }
+});
 
 // ---- Recipe ---------------------------------------------------------------
 // The summary rides on `recipeCard` (search document and Parse row alike); the
@@ -1332,32 +1347,40 @@ onMounted(() => {
     }
 
     /* ---- Product --------------------------------------------------------
-       Product shots are cut out on white: the whole product, contained on
-       white with room around it, rather than cropped to fill the tile. */
+       Product shots are cut out on white. On a soft grey tile, multiplied in,
+       that white disappears and the product stands on the tile, whole and
+       uncropped, the way a shop's grid shows it. The tile stays light in dark
+       mode: multiply needs a light ground, and a shop tile is light anyway. */
+    .bookmark-card-base.product .card-image-stage{
+        @apply relative bg-[#f2f2f0] dark:bg-neutral-200;
+    }
     .bookmark-card-base.product .card-image{
-        @apply object-contain bg-white p-[8%];
+        @apply object-contain bg-transparent p-3.5 mix-blend-multiply;
+    }
+
+    .card-product-sticker{
+        @apply absolute bottom-2.5 left-2.5 z-[2] rounded-full bg-white px-2.5 py-1;
+        @apply text-[13px] leading-none font-semibold tabular-nums text-neutral-900;
+        @apply shadow-sm shadow-black/10 ring-1 ring-black/5;
     }
 
     .card-product-meta{
-        @apply mt-1.5 flex items-center gap-2.5 text-xs;
+        @apply mt-1 flex min-w-0 items-center gap-2 text-xs text-neutral-500 dark:text-neutral-400;
     }
-
-    /* The price as a small tag with a punched hole, the same mark the
-       product view uses for "price when you saved it". */
     .card-product-price{
-        @apply relative inline-flex items-center rounded-md py-0.5 pr-2 pl-4 text-[13px] font-semibold tabular-nums;
-        @apply bg-neutral-100 text-neutral-900 dark:bg-neutral-800 dark:text-neutral-50;
+        @apply shrink-0 font-semibold tabular-nums text-neutral-900 dark:text-white;
     }
-    .card-product-price::before{
-        content: '';
-        @apply absolute left-1.5 top-1/2 size-1.5 -translate-y-1/2 rounded-full bg-white dark:bg-neutral-900;
-    }
-
     .card-product-rating{
-        @apply inline-flex items-center gap-0.5 font-medium tabular-nums text-neutral-500 dark:text-neutral-400;
+        @apply inline-flex shrink-0 items-center gap-1 tabular-nums;
     }
-    .card-product-rating > span{
+    .card-product-star{
         @apply text-amber-500;
+    }
+    .card-product-score{
+        @apply font-semibold text-neutral-800 dark:text-neutral-100;
+    }
+    .card-product-shop{
+        @apply ml-auto min-w-0 truncate;
     }
 
     /* ---- App ------------------------------------------------------------
