@@ -5,9 +5,9 @@
  * Amazon pages saved before that existed have a blank card: Amazon ships no
  * og:image, so the gallery is the only picture.
  *
- *   bun run scripts/backfill-amazon-products.ts --dry
- *   bun run scripts/backfill-amazon-products.ts
- *   bun run scripts/backfill-amazon-products.ts --delay=5000 --limit=200
+ *   bun --env-file=.env run scripts/backfill-amazon-products.ts --dry
+ *   bun --env-file=.env run scripts/backfill-amazon-products.ts
+ *   bun --env-file=.env run scripts/backfill-amazon-products.ts --delay=5000 --limit=200
  *
  * Each row's stored page (`siteHtmlFile`) is read first, so most rows need no
  * request to Amazon. Only when that copy holds no product (a bot check, a page
@@ -27,6 +27,10 @@ import { productCardOf, productFromHtml } from '../server/utils/productPage'
 import { safeFetch, readCappedBody } from '../server/utils/safeUrl'
 import { BROWSER_HEADERS } from '../server/utils/contentExtraction'
 
+if (!process.env.VITE_PARSE_URL || !process.env.VITE_PARSE_MASTER_KEY) {
+  console.error('VITE_PARSE_URL and VITE_PARSE_MASTER_KEY are not set: run it with --env-file=<path to the API .env>')
+  process.exit(1)
+}
 Parse.initialize(process.env.VITE_PARSE_ID as string, process.env.VITE_PARSE_JS_KEY as string, process.env.VITE_PARSE_MASTER_KEY as string)
 Parse.serverURL = process.env.VITE_PARSE_URL as string
 
