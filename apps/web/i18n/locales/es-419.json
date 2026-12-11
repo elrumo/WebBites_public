@@ -2570,19 +2570,10 @@
     },
     "kobo": {
       "title": "Lee donde quieras, incluso en un Kobo",
-      "description": "Tus feeds y artículos guardados te acompañan en cada pantalla. Con la app de WebBites para Cobalt, también están en tu lector Kobo: sin distracciones, en tinta electrónica y disponibles sin conexión.",
-      "point_feeds": "Sigue cualquier feed RSS o Atom, blog o newsletter, e importa tus suscripciones desde otro lector con OPML.",
-      "point_kobo": "En un Kobo: tus feeds, No leídos, Leer más tarde y marcadores guardados, cada artículo con su resumen de IA y el texto completo.",
-      "point_signin": "Inicia sesión escaneando un código QR con el celular. No hay nada que escribir en el lector.",
-      "point_offline": "La última sincronización se queda en el lector, y lo que leas sin conexión se sincroniza cuando vuelvas a tener wifi.",
+      "description": "Tus feeds y artículos guardados en tinta electrónica, disponibles sin conexión.",
       "install": "Obtén Cobalt para Kobo",
       "install_note": "Instala Cobalt una vez y agrega WebBites desde su App Store.",
-      "mock_alt": "La app de WebBites en un lector Kobo, con la lista de feeds y sus artículos sin leer",
-      "mock_feeds": "Feeds",
-      "mock_unread": "No leídos",
-      "mock_later": "Después",
-      "mock_saved": "Guardados",
-      "mock_unread_total": "{count} sin leer"
+      "image_alt": "La app de WebBites en un lector Kobo, con la lista de feeds y sus artículos sin leer"
     },
     "where": {
       "title": "Dónde vive tu biblioteca",

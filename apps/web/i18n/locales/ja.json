@@ -2570,19 +2570,10 @@
     },
     "kobo": {
       "title": "どこでも読める。Kobo でも。",
-      "description": "フィードや保存した記事は、どの画面でもあなたと一緒です。Cobalt 用 WebBites アプリなら、Kobo の電子書籍リーダーでも読めます。集中しやすい E Ink で、オフラインでも読めます。",
-      "point_feeds": "RSS や Atom のフィード、ブログ、ニュースレターをフォローでき、ほかのリーダーの購読は OPML で取り込めます。",
-      "point_kobo": "Kobo では、フィード、未読、あとで読む、保存したブックマークを表示。各記事は AI 要約と全文付きです。",
-      "point_signin": "スマートフォンで QR コードを読み取ってサインイン。リーダーで文字を入力する必要はありません。",
-      "point_offline": "最後に同期した内容はリーダーに残り、オフラインで読んだ記録は Wi-Fi に戻ったときに同期されます。",
+      "description": "フィードや保存した記事を E Ink で。オフラインでも読めます。",
       "install": "Kobo 用 Cobalt を入手",
       "install_note": "Cobalt を一度インストールしたら、その App Store から WebBites を追加します。",
-      "mock_alt": "Kobo の電子書籍リーダーで、フィードと未読数を一覧表示している WebBites アプリ",
-      "mock_feeds": "フィード",
-      "mock_unread": "未読",
-      "mock_later": "あとで",
-      "mock_saved": "保存済み",
-      "mock_unread_total": "未読 {count} 件"
+      "image_alt": "Kobo の電子書籍リーダーで、フィードと未読数を一覧表示している WebBites アプリ"
     },
     "where": {
       "title": "ライブラリの保存場所",

@@ -2570,19 +2570,10 @@
     },
     "kobo": {
       "title": "Lisez partout, même sur une Kobo",
-      "description": "Vos flux et articles enregistrés vous suivent sur chaque écran. Avec l'app WebBites pour Cobalt, ils sont aussi sur votre liseuse Kobo : sans distraction, sur encre électronique et lisibles hors ligne.",
-      "point_feeds": "Suivez n'importe quel flux RSS ou Atom, blog ou newsletter, et importez vos abonnements depuis un autre lecteur avec OPML.",
-      "point_kobo": "Sur une Kobo : vos flux, Non lus, À lire plus tard et vos favoris, chaque article avec son résumé IA et son texte intégral.",
-      "point_signin": "Connectez-vous en scannant un QR code avec votre téléphone. Rien à saisir sur la liseuse.",
-      "point_offline": "La dernière synchronisation reste sur la liseuse, et ce que vous lisez hors ligne se synchronise dès le retour du Wi-Fi.",
+      "description": "Vos flux et articles enregistrés sur encre électronique, lisibles hors ligne.",
       "install": "Obtenir Cobalt pour Kobo",
       "install_note": "Installez Cobalt une fois, puis ajoutez WebBites depuis son App Store.",
-      "mock_alt": "L'app WebBites sur une liseuse Kobo, avec la liste des flux et leurs articles non lus",
-      "mock_feeds": "Flux",
-      "mock_unread": "Non lus",
-      "mock_later": "Plus tard",
-      "mock_saved": "Favoris",
-      "mock_unread_total": "{count} non lus"
+      "image_alt": "L'app WebBites sur une liseuse Kobo, avec la liste des flux et leurs articles non lus"
     },
     "where": {
       "title": "Où vit votre bibliothèque",
