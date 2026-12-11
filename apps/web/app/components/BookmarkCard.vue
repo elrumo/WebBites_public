@@ -142,6 +142,10 @@
 
                     <!-- A product's price on the day it was saved, stuck on its picture. -->
                     <span v-if="productPrice && isGridView" class="card-product-sticker">{{ productPrice }}</span>
+                    <!-- And which shop it is from, in the opposite corner. -->
+                    <span v-if="isProduct && isGridView && website.siteLogo" class="card-product-favicon" aria-hidden="true">
+                        <img :src="website.siteLogo" alt="" @error="onFaviconError($event)">
+                    </span>
 
                     <!-- A multi-image bookmark shows how many pictures it holds.
                          No carousel here: the grid is virtualised masonry and a
@@ -422,20 +426,9 @@
                         {{ productCard?.name || website.siteTitle }}
                       </h4>
 
-                      <!-- A shop page: its rating and the shop. In the grid the
-                           price is a sticker on the picture; in a list it leads here. -->
-                      <p v-if="isProduct" class="card-product-meta">
-                        <span v-if="productPrice && !isGridView" class="card-product-price">{{ productPrice }}</span>
-                        <span
-                          v-if="productCard.rating != null"
-                          class="card-product-rating"
-                          :aria-label="$t('website_modal.product.stars', { rating: productCard.rating })"
-                        >
-                          <span aria-hidden="true" class="card-product-star">★</span>
-                          <span class="card-product-score">{{ productCard.rating.toFixed(1) }}</span>
-                          <span v-if="productCard.ratingCount" aria-hidden="true">({{ productRatingCount }})</span>
-                        </span>
-                        <span v-if="productShop" class="card-product-shop">{{ productShop }}</span>
+                      <!-- In the grid a product's price is a sticker on the picture; in a list it leads here. -->
+                      <p v-if="isProduct && productPrice && !isGridView" class="card-product-meta">
+                        <span class="card-product-price">{{ productPrice }}</span>
                       </p>
 
                       <!-- A recipe's facts at a glance: time, servings, how much there is to buy. -->
@@ -472,6 +465,16 @@
                             class="link-card-wrpapper"
                             v-if="type != 'image' && type != 'dribble' && type != 'tweet' && type != 'textNote' && !isMusic"
                         >
+                            <!-- A product's rating rides with its link, so in the grid both wait for the hover. -->
+                            <span
+                              v-if="isProduct && productCard.rating != null"
+                              class="card-product-rating"
+                              :aria-label="$t('website_modal.product.stars', { rating: productCard.rating })"
+                            >
+                              <span aria-hidden="true" class="card-product-star">★</span>
+                              <span class="card-product-score">{{ productCard.rating.toFixed(1) }}</span>
+                              <span v-if="productCard.ratingCount" aria-hidden="true">({{ productRatingCount }})</span>
+                            </span>
                             <img
                                 v-if="website.siteLogo"
                                 :src="website.siteLogo"
@@ -1014,10 +1017,6 @@ const productPrice = computed(() => (isProduct.value ? productPriceLabel(product
 const productRatingCount = computed(() => (productCard.value?.ratingCount
     ? new Intl.NumberFormat(locale.value, { notation: 'compact', maximumFractionDigits: 1 }).format(productCard.value.ratingCount)
     : ''));
-const productShop = computed(() => {
-    if (!isProduct.value) return '';
-    try { return new URL(props.website.url).hostname.replace(/^www\./, ''); } catch { return ''; }
-});
 
 // ---- Recipe ---------------------------------------------------------------
 // The summary rides on `recipeCard` (search document and Parse row alike); the
@@ -1358,6 +1357,19 @@ onMounted(() => {
         @apply object-contain bg-transparent p-3.5 mix-blend-multiply;
     }
 
+    .card-product-favicon{
+        @apply absolute bottom-2.5 right-2.5 z-[2] grid size-6 place-items-center rounded-full bg-white;
+        @apply shadow-sm shadow-black/10 ring-1 ring-black/5 pointer-events-none;
+    }
+    .card-product-favicon img{
+        @apply size-4 rounded-[3px];
+    }
+
+    /* The hover's tag row sits on the bottom-left corner, where the price is. */
+    .bookmark-card-base.product .tags-wrapper-card{
+        @apply bottom-8;
+    }
+
     .card-product-sticker{
         @apply absolute bottom-2.5 left-2.5 z-[2] rounded-full bg-white px-2.5 py-1;
         @apply text-[13px] leading-none font-semibold tabular-nums text-neutral-900;
@@ -1371,16 +1383,13 @@ onMounted(() => {
         @apply shrink-0 font-semibold tabular-nums text-neutral-900 dark:text-white;
     }
     .card-product-rating{
-        @apply inline-flex shrink-0 items-center gap-1 tabular-nums;
+        @apply mr-1.5 inline-flex shrink-0 items-center gap-1 text-xs tabular-nums;
     }
     .card-product-star{
         @apply text-amber-500;
     }
     .card-product-score{
         @apply font-semibold text-neutral-800 dark:text-neutral-100;
-    }
-    .card-product-shop{
-        @apply ml-auto min-w-0 truncate;
     }
 
     /* ---- App ------------------------------------------------------------
@@ -1592,7 +1601,7 @@ onMounted(() => {
 
     .footer-bookmark-card{
         @apply  
-            flex flex-row justify-between items-center
+            flex flex-row justify-between items-center gap-2
             font-light
             transition-all
             opacity-70
@@ -1622,10 +1631,10 @@ onMounted(() => {
        the image. With tags switched off there is nothing to clear, so the
        whole movement is held: lifting the title without the image would
        drop it straight onto the picture, and the footer has no room to
-       surface into. Website cards skip the hold: the URL in the footer is
-       what their hover is for.
+       surface into. Website and product cards skip the hold: the URL in the
+       footer (and a product's rating) is what their hover is for.
        ---------------------------------------------------------------- */
-    .bookmark-card-base.grid-item.no-preview-tags:not(.website):hover{
+    .bookmark-card-base.grid-item.no-preview-tags:not(.website):not(.product):hover{
         .card-content,
         .card-body-content{
             @apply translate-y-0;
