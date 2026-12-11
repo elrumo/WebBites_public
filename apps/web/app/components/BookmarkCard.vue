@@ -1828,7 +1828,7 @@ onMounted(() => {
             absolute
             bottom-0 left-0
             w-full h-full
-            z-2
+            z-1
             overflow-hidden
         ;
 
@@ -1898,7 +1898,9 @@ onMounted(() => {
         .game-movie-thumbnail{ @apply scale-105; }
         .games-bookmark-card-overview::after{ @apply opacity-100; }
         .games-bookmark-card{ @apply translate-y-0 opacity-100; }
-        .media-type-tab{ @apply -translate-y-24; }
+        /* The icon stays in its corner; the text leaves it room instead of
+           the icon climbing out of the text's way. */
+        .games-bookmark-card-content{ @apply pr-9; }
     }
 
     /* ----------------------------------------------------------------
