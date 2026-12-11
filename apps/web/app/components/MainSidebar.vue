@@ -160,11 +160,11 @@ const openPrivate = () => {
     relative
     flex flex-col
     /* The full height of the screen, from the top of the page down: the
-       negative margin takes back the wrapper's `pt-2`, so it is the same at
-       rest and once stuck. */
+       negative margins take back the wrapper's `pt-2` and `pb-4`, so it is
+       the same at rest and once stuck, and never makes the page scroll. */
     sticky top-0
     h-dvh
-    -mt-2
+    -mt-2 -mb-4
     pt-24
     gap-2
     rounded-xl
@@ -193,7 +193,7 @@ const openPrivate = () => {
 /* Fades in over the list's top or bottom edge while there is more that way. */
 .sidebar-scroll-shadow{
   @apply
-    absolute left-2 right-0 h-5
+    absolute left-2 right-0 h-3
     pointer-events-none
     opacity-0 transition-opacity duration-200
     z-[1]
@@ -204,12 +204,24 @@ const openPrivate = () => {
   @apply opacity-100;
 }
 
+/* Curved, and fading out at the sides, so it reads as a shadow cast over the
+   list rather than a grey band across it. */
 .sidebar-scroll-shadow--top{
-  @apply top-24 bg-linear-to-b from-neutral-900/10 to-transparent dark:from-black/50;
+  @apply top-24;
+  background: radial-gradient(farthest-side at 50% 0, rgb(0 0 0 / 0.14), transparent);
 }
 
 .sidebar-scroll-shadow--bottom{
-  @apply bottom-0 bg-linear-to-t from-neutral-900/10 to-transparent dark:from-black/50;
+  @apply bottom-0;
+  background: radial-gradient(farthest-side at 50% 100%, rgb(0 0 0 / 0.14), transparent);
+}
+
+.dark .sidebar-scroll-shadow--top{
+  background: radial-gradient(farthest-side at 50% 0, rgb(0 0 0 / 0.6), transparent);
+}
+
+.dark .sidebar-scroll-shadow--bottom{
+  background: radial-gradient(farthest-side at 50% 100%, rgb(0 0 0 / 0.6), transparent);
 }
 
 .bookmark-area-sidebar.sidebar-collapsed .sidebar-scroll-shadow{
@@ -235,7 +247,7 @@ const openPrivate = () => {
   .bookmark-area-sidebar{
     @apply
       fixed left-0 top-0 bottom-0
-      mt-0
+      mt-0 mb-0
       pt-0
       max-h-none
       z-[8]

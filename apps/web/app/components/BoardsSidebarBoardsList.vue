@@ -125,6 +125,11 @@
                   {{ item.bookmarkCount ?? 0 }}
                 </span>
 
+                <!-- Client only: the row is itself a <button>, and a browser
+                     parsing the server HTML closes it at the first button
+                     inside, which leaves Vue hydrating rows onto the wrong
+                     elements. -->
+                <ClientOnly>
                 <!-- Collapsed to nothing until the row is hovered, so the count
                      keeps the right edge. -->
                 <span class="flex items-center overflow-hidden max-w-0 opacity-0 group-hover/board:max-w-12 group-hover/board:opacity-100 focus-within:max-w-12 focus-within:opacity-100 transition-all">
@@ -152,6 +157,7 @@
                     @click.stop="openEditBoard(item)"
                   />
                 </span>
+                </ClientOnly>
               </span>
             </span>
             </UContextMenu>

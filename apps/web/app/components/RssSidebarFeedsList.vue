@@ -89,6 +89,9 @@
                   {{ item.unreadCount }}
                 </span>
 
+                <!-- Client only: a button inside the row's button breaks the
+                     server HTML (see BoardsSidebarBoardsList). -->
+                <ClientOnly>
                 <UButton
                   v-if="item.subscription"
                   size="2xs"
@@ -99,6 +102,7 @@
                   :class="selected ? 'text-white dark:text-white' : ''"
                   @click.stop="openFeedSettings(item.subscription)"
                 />
+                </ClientOnly>
               </span>
             </span>
           </template>
