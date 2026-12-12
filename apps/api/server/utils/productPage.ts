@@ -128,8 +128,14 @@ const imagesOf = (value: unknown): string[] =>
 const availabilityOf = (value: unknown) =>
   typeof value === 'string' ? value.replace(/^.*\//, '').replace(/([a-z])([A-Z])/g, '$1 $2').replace(/^(\w)(.*)$/, (_, a, b) => a + b.toLowerCase()) : ''
 
+// News posts, reviews and app sites mark up a Product only to get stars or a price in search results.
+const isNotAShopNode = (node: Record<string, unknown>) =>
+  asArray(node['@type']).some((t) => typeof t === 'string' && /(^|\/)(\w*Article|BlogPosting|SoftwareApplication|WebApplication|MobileApplication)$/.test(t))
+
 function fromJsonLd(html: string, url: string): Product | null {
-  for (const node of jsonLdNodes(html)) {
+  const nodes = [...jsonLdNodes(html)]
+  if (nodes.some(isNotAShopNode)) return null
+  for (const node of nodes) {
     if (!isProductNode(node)) continue
     // A ProductGroup carries its variants under hasVariant; the first one has the offer.
     const variant = asArray(node.hasVariant)[0] as Record<string, unknown> | undefined
@@ -162,7 +168,8 @@ function fromJsonLd(html: string, url: string): Product | null {
       })).filter((r) => r.body || r.title),
       url,
     }
-    if (product.name) return product
+    // Something for sale has a price; a Product with only stars is a site asking for them in search.
+    if (product.name && price) return product
   }
   return null
 }

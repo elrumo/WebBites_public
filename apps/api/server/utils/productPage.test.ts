@@ -102,5 +102,15 @@ check('bare product name', productFromHtml(`<script type="application/ld+json">{
 // An article is not a product
 check('article', productFromHtml(`<script type="application/ld+json">{"@type":"NewsArticle","headline":"X","image":"https://x/y.jpg"}</script>`, '') === null);
 
+// Product markup that is not a shop page
+const ld = (...nodes: object[]) => nodes.map((n) => `<script type="application/ld+json">${JSON.stringify(n)}</script>`).join('');
+const offer = { '@type': 'Offer', price: '219.99', priceCurrency: 'USD' };
+check('review article with a product', productFromHtml(ld({ '@type': 'NewsArticle', headline: 'Deal' }, { '@type': 'Product', name: 'Kindle', image: 'https://x/k.jpg', offers: offer }), '') === null);
+check('app site with a product', productFromHtml(ld({ '@type': 'SoftwareApplication', name: 'App' }, { '@type': 'Product', name: 'App', offers: offer }), '') === null);
+check('stars, no price', productFromHtml(ld({ '@type': 'Product', name: 'SaaS', image: 'https://x/s.jpg', aggregateRating: { ratingValue: 5 } }), '') === null);
+check('free product', productFromHtml(ld({ '@type': 'Product', name: 'Free', image: 'https://x/f.jpg', offers: { price: '0' } }), '') === null);
+// Dell: the first Product has no price, a later one does
+check('later product with the price', productFromHtml(ld({ '@type': 'Product', name: 'Monitor', offers: { '@type': 'Offer' } }, { '@type': 'Product', name: 'Monitor', offers: { price: '843.37', priceCurrency: 'EUR' } }), '')?.price === 843.37);
+
 console.log(`${pass} passed, ${fail} failed`);
 if (fail) process.exit(1);
