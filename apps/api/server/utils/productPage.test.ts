@@ -161,6 +161,9 @@ check('later product with the price', productFromHtml(ld({ '@type': 'Product', n
   const meta = pageFacts(page('<meta property="og:title" content="Mug"><meta property="product:price:amount" content="49.90"><meta property="product:price:currency" content="EUR">', '<h1>Mug</h1>'), 'https://s.example/mug')
   check('facts: a price in meta tags', meta?.metaPrice?.price === 49.9 && meta.metaPrice.currency === 'EUR' && meta.metaPrice.text === '€49.90', meta?.metaPrice)
   check('facts: no heading falls back to the title without the shop', pageFacts(page('<title>Blue Mug – Shop</title>', '<p>hi</p>'))?.name === 'Blue Mug')
+  check('facts: a banner heading the title does not repeat loses to the title', pageFacts(page('<title>Alt Video - Retro Store on Steam</title>', '<h1>Coming soon</h1>'))?.name === 'Alt Video')
+  check('facts: no title, the heading', pageFacts(page('', '<h1>Blue Mug</h1>'))?.name === 'Blue Mug')
+  check('facts: no title and no heading is an empty name', pageFacts(page('', '<p>hi</p>'))?.name === '')
 
   const product = productFromPage(facts, 'https://shop.example/p/ad-e1', facts.prices[1])
   check('page product: picked price', product?.source === 'page' && product.price === 91 && product.currency === 'EUR' && product.priceText === '91,00 €', product)

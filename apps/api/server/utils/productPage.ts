@@ -402,9 +402,10 @@ export function pageFacts(html: string, url = ''): PageFacts | null {
 
     const title = attr('meta[property="og:title"], meta[name="twitter:title"]')[0] || fold(doc.title)
     // The page's own heading: the longest one its title repeats (a logo can be an h1 too, and is in the title as the shop's name).
+    // A heading the title doesn't repeat is as likely a banner ("Coming soon") as the name, so the title comes first then.
     const headings = [...doc.querySelectorAll('h1')].map((h) => fold(h.textContent)).filter((h) => h.length >= 3 && h.length <= 300)
     const inTitle = headings.filter((h) => title.toLowerCase().includes(h.toLowerCase())).sort((a, b) => b.length - a.length)
-    const name = inTitle[0] || headings[0] || withoutSiteName(title)
+    const name = inTitle[0] || withoutSiteName(title) || headings[0] || ''
 
     // Text nodes joined with spaces: textContent would glue "Antes" to "120,00 €".
     const parts: string[] = []
