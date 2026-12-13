@@ -61,10 +61,13 @@ async function extractProduct(savedSite: Parse.Object) {
   if (!jevOn('JEV_PRODUCT')) return skip('jev off')
   const facts = pageFacts(html, url)
   if (!facts?.name) return skip('no name')
+  // Only what this page says: the row's title and body can come from another
+  // copy (the device's, or a rendered fetch), and a bot check stored here must
+  // not borrow a real page's text to pass as a product.
   const response = await askJev(productRequest({
     url,
-    title: savedSite.get('siteTitle') || facts.name,
-    text: savedSite.get('siteBody') || facts.description,
+    title: facts.name,
+    text: facts.description,
     nearName: facts.nearName,
     // A price in the page's meta tags needs no choosing.
     prices: facts.metaPrice ? [] : facts.prices.map((p) => p.text),
