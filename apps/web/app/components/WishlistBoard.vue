@@ -51,10 +51,6 @@
             class="relative isolate flex overflow-hidden rounded-[28px] bg-default p-4 xl:p-5 shadow-[0_2px_4px_rgba(0,0,0,0.04)] ring-1 ring-black/[0.08] transition-shadow hover:shadow-[0_10px_30px_rgba(0,0,0,0.08)] dark:ring-white/10"
           >
             <div class="flex min-w-0 flex-col gap-2" :class="sizeOf(index) === 'wide' && 'w-1/2 shrink-0'">
-              <span class="flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-[10px] bg-default ring-1 ring-black/[0.08] dark:ring-white/10">
-                <img v-if="logoOf(item)" :src="logoOf(item)" alt="" data-fallback="logo" :data-id="item.website.id" class="size-6 object-contain" loading="lazy" referrerpolicy="no-referrer" @error="brokenLogos.add(item.website.id)" />
-                <UIcon v-else name="i-tabler-link" class="size-5 text-muted" />
-              </span>
               <a
                 v-if="hrefOf(item)"
                 :href="hrefOf(item)"
@@ -98,7 +94,8 @@
               <!-- A product's price on the day it was saved, stuck on its picture. -->
               <span v-if="priceOf(item)" class="pill absolute left-2 top-2 z-10 bg-white text-sm tabular-nums text-neutral-900 xl:left-3 xl:top-3">{{ priceOf(item) }}</span>
 
-              <div class="absolute inset-x-2 bottom-2 z-10 flex flex-wrap items-center gap-1.5 xl:inset-x-3 xl:bottom-3">
+              <div class="absolute inset-x-2 bottom-2 z-10 flex items-end gap-1.5 xl:inset-x-3 xl:bottom-3">
+                <div class="flex min-w-0 flex-1 flex-wrap items-center gap-1.5">
                 <template v-if="stateOf(item) === 'mine'">
                   <span class="pill bg-emerald-600 text-white">
                     <UIcon name="i-tabler-check" class="size-3.5 shrink-0" /><span class="truncate">{{ $t('wishlist.yours') }}</span>
@@ -120,6 +117,11 @@
                 >
                   <UIcon name="i-tabler-gift" class="size-3.5 shrink-0" /><span class="truncate">{{ $t('wishlist.get_this') }}</span>
                 </button>
+                </div>
+                <!-- Which shop it is from, small, in the corner: as on a product card. -->
+                <span v-if="logoOf(item)" class="grid size-6 shrink-0 place-items-center rounded-full bg-white shadow-sm shadow-black/10 ring-1 ring-black/5" aria-hidden="true">
+                  <img :src="logoOf(item)" alt="" data-fallback="logo" :data-id="item.website.id" class="size-4 rounded-[3px] object-contain" loading="lazy" referrerpolicy="no-referrer" @error="brokenLogos.add(item.website.id)" />
+                </span>
               </div>
             </div>
           </article>
@@ -201,7 +203,9 @@ const web = url => (/^https?:\/\//i.test(url || '') ? url : '')
 const brokenLogos = reactive(new Set())
 const brokenImages = reactive(new Set())
 const hrefOf = item => web(item.website.url)
-const logoOf = item => (brokenLogos.has(item.website.id) ? '' : web(item.website.siteLogo))
+// A saved favicon that is missing or fails to load falls back to Google's, as the API does when saving.
+const logoOf = item => (!brokenLogos.has(item.website.id) && web(item.website.siteLogo))
+  || (domainOf(item) ? `https://www.google.com/s2/favicons?domain=${encodeURIComponent(domainOf(item))}&sz=64` : '')
 // A shop page read into a product: its own photo, name, price and rating.
 const products = computed(() => new Map(props.items.map(item => [item.website.id, productCardOf(item.website)])))
 const productOf = item => products.value.get(item.website.id)

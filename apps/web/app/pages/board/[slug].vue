@@ -158,11 +158,11 @@ useSeoMeta({
   ogDescription: () => (board.value ? previewText.value : undefined),
   twitterTitle: () => board.value?.name || t('boards.public.title_default'),
   twitterDescription: () => (board.value ? previewText.value : undefined),
-  // An empty board has nothing to picture: it keeps the site's own.
-  ogImage: () => (items.value.length ? previewImage : undefined),
-  twitterImage: () => (items.value.length ? previewImage : undefined),
-  ogImageWidth: () => (items.value.length ? 1200 : undefined),
-  ogImageHeight: () => (items.value.length ? 630 : undefined)
+  // Always the board's own: an empty board gets the WebBites mark alone.
+  ogImage: () => (board.value ? previewImage : undefined),
+  twitterImage: () => (board.value ? previewImage : undefined),
+  ogImageWidth: () => (board.value ? 1200 : undefined),
+  ogImageHeight: () => (board.value ? 630 : undefined)
 })
 
 const errorCopy = computed(() => {
