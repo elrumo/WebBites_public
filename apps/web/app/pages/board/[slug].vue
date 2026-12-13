@@ -83,9 +83,12 @@
         </div>
 
         <footer class="mt-20 flex flex-col gap-4 border-t border-white/10 pt-8 sm:flex-row sm:items-center sm:justify-between">
-          <p class="max-w-md text-neutral-400">
-            {{ $t('boards.public.footer') }}
-          </p>
+          <div class="flex flex-col items-start gap-3">
+            <p class="max-w-md text-neutral-400">
+              {{ $t('boards.public.footer') }}
+            </p>
+            <LanguagePicker />
+          </div>
           <UButton
             :to="loggedIn ? '/app' : '/'"
             color="neutral"

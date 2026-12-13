@@ -128,6 +128,10 @@
         <div v-if="canLoadMore" class="mt-10 flex justify-center xl:justify-start">
           <UButton color="neutral" variant="outline" class="rounded-full font-semibold" :label="$t('wishlist.show_more')" :loading="loadingMore" @click="$emit('loadMore')" />
         </div>
+
+        <div class="mt-16 flex justify-center xl:justify-start">
+          <LanguagePicker />
+        </div>
       </main>
     </div>
 

@@ -45,7 +45,9 @@ const smartBannerMeta = computed(() => {
   }];
 });
 
-useHead({ meta: smartBannerMeta });
+// The page's language, for screen readers and so the browser doesn't offer to translate it.
+const { locale } = useI18n();
+useHead({ meta: smartBannerMeta, htmlAttrs: { lang: locale } });
 
 if (import.meta.client) {
   Parse.initialize(config.public.parseAppId, config.public.parseJsKey);
