@@ -4,7 +4,7 @@
  * Jev outside smart boards: the page check, picking from the user's tags,
  * merging tags, and reranking search hits. No network.
  */
-import { jevOn, pageCheckRequest, readPageCheck, tagRequest, pickTags, mergeTags, rerankRequest, rerankBy, recipeRequest, readRecipeCheck } from './jevJudgments';
+import { jevOn, pageCheckRequest, readPageCheck, tagRequest, pickTags, mergeTags, rerankRequest, rerankBy, recipeRequest, readRecipeCheck, productRequest, readProductCheck, pickPrice } from './jevJudgments';
 import type { JevResponse } from '../types/jev.types';
 
 let pass = 0;
@@ -110,6 +110,29 @@ const reply = (answers: JevResponse['answers']): JevResponse => ({ model: 'jev-1
   check('recipe: reads the probability', readRecipeCheck(reply({ recipe: noul(0.9) })) === 0.9);
   check('recipe: missing or malformed is undefined', readRecipeCheck(reply({})) === undefined && readRecipeCheck(reply({ recipe: noul(2) })) === undefined);
   check('recipe: flag on by default', jevOn('JEV_RECIPE'));
+}
+
+
+// Product
+{
+  const prices = [{ text: '91,00 €', price: 91 }, { text: '130,74 €', price: 130.74 }];
+  const page = { url: 'https://shop.example/p', title: 'Canon AD-E1', text: 'y'.repeat(9000), nearName: 'Canon AD-E1 91,00 € 130,74 €', prices: prices.map((p) => p.text) };
+  const request = productRequest(page);
+  check('product: a noul and a price choice', Object.keys(request.questions).join() === 'product,price'
+    && request.questions.product.type === 'noul' && request.questions.price.type === 'choice');
+  const options = Object.keys((request.questions.price as any).criteria);
+  check('product: options are the printed amounts plus none', options.join('|') === '91,00 €|130,74 €|none');
+  check('product: text capped', (request.state as any).page.text.length <= 2501);
+  check('product: no amounts, no price question', Object.keys(productRequest({ ...page, prices: [] }).questions).join() === 'product');
+
+  const choice = (c: string, p: number) => ({ type: 'choice' as const, choice: c, probabilities: { [c]: p }, confidence: p });
+  check('product: noul read', readProductCheck(reply({ product: noul(0.83) })) === 0.83);
+  check('product: missing noul is undefined', readProductCheck(reply({})) === undefined);
+  check('price: a sure pick', pickPrice(reply({ price: choice('91,00 €', 0.8) }), prices)?.price === 91);
+  check('price: none', pickPrice(reply({ price: choice('none', 0.9) }), prices) === null);
+  check('price: a weak pick is no price', pickPrice(reply({ price: choice('91,00 €', 0.3) }), prices) === null);
+  check('price: an option not offered is no price', pickPrice(reply({ price: choice('1 €', 0.9) }), prices) === null);
+  check('price: no question, no price', pickPrice(reply({ product: noul(0.9) }), prices) === null);
 }
 
 console.log(`\n${pass} passed, ${fail} failed`);

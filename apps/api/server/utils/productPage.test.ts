@@ -4,7 +4,7 @@
  * A shop page becomes the stored product: Amazon's own markup (no JSON-LD, no
  * og:image), a schema.org Product elsewhere, and pages that are not products.
  */
-import { applyProduct, parseCount, parsePrice, parseRating, productCardOf, productFromHtml } from './productPage';
+import { applyProduct, pageFacts, parseCount, parsePrice, parseRating, priceCandidates, productCardOf, productFromHtml, productFromPage } from './productPage';
 
 let pass = 0, fail = 0;
 const check = (name: string, cond: boolean, detail?: unknown) => {
@@ -134,6 +134,41 @@ check('stars, no price', productFromHtml(ld({ '@type': 'Product', name: 'SaaS', 
 check('free product', productFromHtml(ld({ '@type': 'Product', name: 'Free', image: 'https://x/f.jpg', offers: { price: '0' } }), '') === null);
 // Dell: the first Product has no price, a later one does
 check('later product with the price', productFromHtml(ld({ '@type': 'Product', name: 'Monitor', offers: { '@type': 'Offer' } }, { '@type': 'Product', name: 'Monitor', offers: { price: '843.37', priceCurrency: 'EUR' } }), '')?.price === 843.37);
+
+// ── Any other shop page: amounts, facts, and the product Jev's pick makes ──
+{
+  const texts = (t: string) => priceCandidates(t).map((p) => `${p.text}=${p.price}${p.currency}`).join(' | ')
+  check('amounts: euro after, in order, zero dropped, each once',
+    texts('Antes 120,00 € Ahora 91,00 € Envío 0,00 € 91,00 € 3 plazos de 30,33 €') === '120,00 €=120EUR | 91,00 €=91EUR | 30,33 €=30.33EUR',
+    texts('Antes 120,00 € Ahora 91,00 € Envío 0,00 € 91,00 € 3 plazos de 30,33 €'))
+  check('amounts: dollar before, thousands', texts('Now $1,299.99 was $1,499') === '$1,299.99=1299.99$ | $1,499=1499$', texts('Now $1,299.99 was $1,499'))
+  check('amounts: codes and prefixed dollars', texts('US$ 45 or EUR 12.50, CHF 9') === 'US$ 45=45USD | EUR 12.50=12.5EUR | CHF 9=9CHF', texts('US$ 45 or EUR 12.50, CHF 9'))
+  check('amounts: a no-break space groups thousands, a plain one does not',
+    texts('1 299,00 € · Pack of 3 19,99 €') === '1 299,00 €=1299EUR | 19,99 €=19.99EUR', texts('1 299,00 € · Pack of 3 19,99 €'))
+  check('amounts: model numbers and words are not prices', texts('Speedlite EL-1 600EX 580EX II, 5 years, EURO 2024') === '')
+
+  const page = (head: string, body: string) => `<html><head>${head}</head><body>${body}</body></html>`
+  const shop = page(
+    '<title>Canon AD-E1 | Shop.com</title><meta property="og:title" content="Canon AD-E1 | Shop.com"><meta property="og:image" content="/img/a.jpg"><meta name="description" content="Flash adapter">',
+    `<header><h1>Shop.com</h1><a>Cart 0,00 €</a></header><main><h1>Canon AD-E1</h1><s>120,00 €</s> <b>91</b><i>,</i><i>00</i><b>\u00a0€</b><p>Envío gratis</p></main><footer>${'x '.repeat(2000)}Gift card 25,00 €</footer>`)
+  const facts = pageFacts(shop, 'https://shop.example/p/ad-e1')!
+  check('facts: the heading the title repeats, not the logo', facts?.name === 'Canon AD-E1', facts?.name)
+  check('facts: pictures made absolute', facts?.images.join() === 'https://shop.example/img/a.jpg', facts?.images)
+  check('facts: description', facts?.description === 'Flash adapter')
+  check('facts: amounts near the name only (split elements joined)', facts?.prices.map((p) => p.text).join() === '120,00 €,91,00 €', facts?.prices)
+  check('facts: no meta price', facts?.metaPrice === null)
+
+  const meta = pageFacts(page('<meta property="og:title" content="Mug"><meta property="product:price:amount" content="49.90"><meta property="product:price:currency" content="EUR">', '<h1>Mug</h1>'), 'https://s.example/mug')
+  check('facts: a price in meta tags', meta?.metaPrice?.price === 49.9 && meta.metaPrice.currency === 'EUR' && meta.metaPrice.text === '€49.90', meta?.metaPrice)
+  check('facts: no heading falls back to the title without the shop', pageFacts(page('<title>Blue Mug – Shop</title>', '<p>hi</p>'))?.name === 'Blue Mug')
+
+  const product = productFromPage(facts, 'https://shop.example/p/ad-e1', facts.prices[1])
+  check('page product: picked price', product?.source === 'page' && product.price === 91 && product.currency === 'EUR' && product.priceText === '91,00 €', product)
+  check('page product: card', productCardOf(product!)?.image === 'https://shop.example/img/a.jpg')
+  check('page product: no price but a picture', productFromPage(facts, '', null)?.price === null)
+  check('page product: no price and no picture is none', productFromPage({ ...facts, images: [] }, '', null) === null)
+  check('page product: no name is none', productFromPage({ ...facts, name: '' }, '', facts.prices[0]) === null)
+}
 
 console.log(`${pass} passed, ${fail} failed`);
 if (fail) process.exit(1);

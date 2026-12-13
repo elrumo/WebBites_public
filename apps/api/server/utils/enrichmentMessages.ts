@@ -71,6 +71,8 @@ export function aiMessages(ctx: EnrichmentContext): QstashMessage[] {
         ...(hasDeviceSummary ? [] : [{ body: { type: TYPE, subType: 'getAiSummary', data: { websiteData } } }]),
         // Turns a recipe page into a recipe bookmark. Most pages are no recipe and it ends at a text check.
         { body: { type: TYPE, subType: 'extractRecipe', data: { savedSiteId, websiteData } } },
+        // Turns a shop page into a product bookmark: its markup, or else Jev on any page.
+        { body: { type: TYPE, subType: 'extractProduct', data: { savedSiteId, websiteData } } },
     ];
 }
 

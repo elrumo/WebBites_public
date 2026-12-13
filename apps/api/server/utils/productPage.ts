@@ -1,12 +1,15 @@
 /**
  * A shop page's product: price, pictures, description, rating and reviews.
  *
- * Two sources, best first:
+ * Three sources, best first:
  *  - Amazon's own markup. Amazon ships no schema.org JSON-LD and no `og:image`,
  *    which is why its bookmarks used to save with a blank card: the pictures
  *    are only in the gallery script (`'colorImages'`) and `#landingImage`.
  *  - A schema.org `Product` in the page's JSON-LD, which most other shops
  *    (Shopify, WooCommerce, big retailers) publish for search engines.
+ *  - Any other page (`pageFacts` + `productFromPage`): its heading, pictures
+ *    and the amounts it prints. Only once Jev has called the page a product
+ *    and picked which amount is the price (extractProduct).
  *
  * Pure: HTML in, a `Product` (or null) out. Stored as `websites.product` and
  * shown by the web modal's ProductView.
@@ -25,7 +28,8 @@ export interface ProductReview {
 }
 
 export interface Product {
-  source: 'amazon' | 'jsonld'
+  /** `page`: any other shop page, read by `pageFacts` once Jev called it a product. */
+  source: 'amazon' | 'jsonld' | 'page'
   name: string
   brand: string
   price: number | null
@@ -316,6 +320,144 @@ function clamp(p: Product): Product {
       date: cap(r.date, 120),
     })),
   }
+}
+
+// ── Any other shop page ─────────────────────────────────────────────────
+
+/** An amount the page prints, as it prints it. */
+export interface PriceCandidate {
+  /** The page's own text ("91,00 €"): a Jev option, and the priceText once picked. */
+  text: string
+  price: number
+  /** ISO code where the symbol says it ("€" → EUR), else the symbol ("$"). */
+  currency: string
+}
+
+/** What a shop page says about its product outside any schema.org markup. */
+export interface PageFacts {
+  name: string
+  brand: string
+  description: string
+  images: string[]
+  /** A price the page states in meta tags (`product:price:amount`, `itemprop="price"`): no need to ask. */
+  metaPrice: PriceCandidate | null
+  /** Amounts printed around the name, in page order, deduplicated. */
+  prices: PriceCandidate[]
+  /** The visible text around the name, which `prices` were read from. */
+  nearName: string
+}
+
+const CURRENCIES: Record<string, string> = {
+  '€': 'EUR', '£': 'GBP', '¥': 'JPY', '₹': 'INR', '₩': 'KRW', 'zł': 'PLN',
+  'US$': 'USD', 'C$': 'CAD', 'A$': 'AUD', 'R$': 'BRL', 'MX$': 'MXN', '$': '$',
+}
+const CODES = ['EUR', 'USD', 'GBP', 'CAD', 'AUD', 'BRL', 'MXN', 'JPY', 'INR', 'KRW', 'PLN', 'CHF', 'SEK', 'NOK', 'DKK']
+const SYMBOL = `(?<!\\p{L})(${[...CODES, 'US\\$', 'C\\$', 'A\\$', 'R\\$', 'MX\\$', 'zł', '€', '£', '¥', '₹', '₩', '\\$'].join('|')})(?!\\p{L})`
+// 1.299,00 · 1 299,00 (no-break spaces only: a plain space joins unrelated numbers) · 91.00 · 91
+const AMOUNT = '(?<![\\d.,])(\\d{1,3}(?:[.,\\u00a0\\u202f]\\d{3})+(?:[.,]\\d{1,2})?|\\d+(?:[.,]\\d{1,2})?)(?!\\d)'
+const GAP = '[\\s\\u00a0\\u202f]?'
+const MONEY = new RegExp(`${SYMBOL}${GAP}${AMOUNT}|${AMOUNT}${GAP}${SYMBOL}`, 'gu')
+const GLUED_PRICE = new RegExp(`(\\d) ?([.,]) ?(\\d{1,2})(?=${GAP}${SYMBOL})`, 'gu')
+
+/** How many amounts Jev chooses between, and how much text it reads them in. */
+const MAX_PRICES = 20
+const NEAR_BEFORE = 300
+const NEAR_AFTER = 3000
+
+/** Every amount with a currency in `text`, in order, each printed form once. Zero (free shipping) is never a price. */
+export function priceCandidates(text: string): PriceCandidate[] {
+  const seen = new Set<string>()
+  const found: PriceCandidate[] = []
+  for (const m of text.matchAll(MONEY)) {
+    const symbol = m[1] ?? m[4]
+    const price = parsePrice(m[2] ?? m[3])
+    const printed = fold(m[0])
+    if (!price || seen.has(printed)) continue
+    seen.add(printed)
+    found.push({ text: printed, price, currency: CURRENCIES[symbol] ?? symbol })
+    if (found.length === MAX_PRICES) break
+  }
+  return found
+}
+
+/** "Name | Shop.com", "Name – Shop" → "Name". */
+const withoutSiteName = (title: string) => fold(title.split(/\s+[|–—]\s+|\s+-\s+/)[0])
+
+/**
+ * The product facts any shop page carries: the heading, the share pictures,
+ * meta tags, and the amounts printed around the heading. Null when the page
+ * cannot be read. Never throws.
+ */
+export function pageFacts(html: string, url = ''): PageFacts | null {
+  if (!html) return null
+  try {
+    const doc = new JSDOM(
+      html.replace(/<script\b[\s\S]*?<\/script>|<style\b[\s\S]*?<\/style>|<noscript\b[\s\S]*?<\/noscript>|<svg\b[\s\S]*?<\/svg>|<template\b[\s\S]*?<\/template>|<!--[\s\S]*?-->/gi, ''),
+      { virtualConsole: new VirtualConsole() },
+    ).window.document
+    const attr = (selector: string) => [...doc.querySelectorAll(selector)]
+      .map((el) => el.getAttribute('content') || el.getAttribute('href') || el.getAttribute('src') || fold(el.textContent))
+      .filter(Boolean)
+    const absolute = (value: string) => { try { return new URL(value.trim(), url || undefined).href } catch { return '' } }
+
+    const title = attr('meta[property="og:title"], meta[name="twitter:title"]')[0] || fold(doc.title)
+    // The page's own heading: the longest one its title repeats (a logo can be an h1 too, and is in the title as the shop's name).
+    const headings = [...doc.querySelectorAll('h1')].map((h) => fold(h.textContent)).filter((h) => h.length >= 3 && h.length <= 300)
+    const inTitle = headings.filter((h) => title.toLowerCase().includes(h.toLowerCase())).sort((a, b) => b.length - a.length)
+    const name = inTitle[0] || headings[0] || withoutSiteName(title)
+
+    // Text nodes joined with spaces: textContent would glue "Antes" to "120,00 €".
+    const parts: string[] = []
+    const walker = doc.createTreeWalker(doc.body ?? doc.documentElement, 4 /* NodeFilter.SHOW_TEXT */)
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+      const value = node.nodeValue?.trim()
+      if (value) parts.push(value)
+    }
+    // ASCII whitespace only: a no-break space is a thousands separator ("1 299,00 €").
+    // Shops print a price in pieces (<span>91</span><span>,</span><span>00</span>),
+    // which the join turns into "91 , 00 €": put it back together.
+    const text = parts.join(' ').replace(/[ \t\n\r\f\v]+/g, ' ').replace(GLUED_PRICE, '$1$2$3')
+    const at = name ? text.indexOf(name) : -1
+    const nearName = at >= 0 ? text.slice(Math.max(0, at - NEAR_BEFORE), at + name.length + NEAR_AFTER) : text.slice(0, NEAR_BEFORE + NEAR_AFTER)
+
+    const metaAmount = parsePrice(attr('meta[property="product:price:amount"], meta[property="og:price:amount"], [itemprop="price"]')[0])
+    const metaCurrency = attr('meta[property="product:price:currency"], meta[property="og:price:currency"], [itemprop="priceCurrency"]')[0] || ''
+
+    return {
+      name,
+      brand: attr('meta[property="product:brand"], meta[property="og:brand"], [itemprop="brand"] [itemprop="name"], [itemprop="brand"]')[0] || '',
+      description: attr('meta[name="description"], meta[property="og:description"]')[0] || '',
+      images: unique(attr('meta[property="og:image"], meta[property="og:image:secure_url"], meta[name="twitter:image"], meta[property="twitter:image"], [itemprop="image"], link[rel="image_src"]').map(absolute).filter(isHttp)),
+      metaPrice: metaAmount ? { text: formatPrice(metaAmount, metaCurrency), price: metaAmount, currency: metaCurrency } : null,
+      prices: priceCandidates(nearName),
+      nearName,
+    }
+  } catch (error: any) {
+    console.warn(`[productPage] facts for ${url} failed: ${error?.message || error}`)
+    return null
+  }
+}
+
+/** A product from page facts and the price Jev picked. The same bar as markup: a name, and a price or a picture. */
+export function productFromPage(facts: PageFacts, url: string, price: PriceCandidate | null): Product | null {
+  if (!facts.name || (!price && !facts.images.length)) return null
+  return clamp({
+    source: 'page',
+    name: facts.name,
+    brand: facts.brand,
+    price: price?.price ?? null,
+    currency: price?.currency ?? '',
+    priceText: price?.text ?? '',
+    availability: '',
+    images: facts.images,
+    description: facts.description,
+    features: [],
+    details: [],
+    rating: null,
+    ratingCount: null,
+    reviews: [],
+    url,
+  })
 }
 
 /**

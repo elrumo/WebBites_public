@@ -4,11 +4,11 @@
  * search hits answer a query. Pure: builds requests and reads answers;
  * askJev (aiClients.ts) makes the call.
  */
-import type { JevImages, JevRequest, JevResponse } from '../types/jev.types';
+import type { JevImages, JevQuestion, JevRequest, JevResponse } from '../types/jev.types';
 import { CONTENT_LANGUAGES, contentLanguageName } from './aiLanguage';
 
 /** Every feature here is on unless its flag is set to `false`. */
-export const jevOn = (flag: 'JEV_PAGE_CHECK' | 'JEV_TAGS' | 'JEV_SEARCH_RERANK' | 'JEV_IMAGES' | 'JEV_RECIPE') =>
+export const jevOn = (flag: 'JEV_PAGE_CHECK' | 'JEV_TAGS' | 'JEV_SEARCH_RERANK' | 'JEV_IMAGES' | 'JEV_RECIPE' | 'JEV_PRODUCT') =>
   process.env[flag]?.trim().toLowerCase() !== 'false';
 
 /** How many of the user's own tags Jev weighs for one page. */
@@ -101,6 +101,67 @@ export function recipeRequest(url: string, title: string | null | undefined, tex
 
 /** P(recipe), or undefined when Jev's answer is missing or malformed. */
 export const readRecipeCheck = (response: JevResponse): number | undefined => noul(response, 'recipe');
+
+// ─── Product ──────────────────────────────────────────────────────────────────
+
+/** At or above this, the page is treated as one product for sale. */
+export const PRODUCT_AT = 0.6;
+/** Jev's share on one printed amount needed to take it as the price. */
+export const PRICE_AT = 0.5;
+const NO_PRICE = 'none';
+
+/**
+ * A noul (is the page one product for sale?) and, when the page prints any
+ * amounts, a choice of which one is its price. Asked together; the price is
+ * read only when the noul says yes. The options are the amounts exactly as
+ * printed, so the answer is copied from the page, never written.
+ */
+export function productRequest(page: { url: string; title: string; text: string; nearName: string; prices: string[] }): JevRequest {
+  const questions: Record<string, JevQuestion> = {
+    product: {
+      type: 'noul',
+      instructions: 'Is this page (`page.title`, `page.text`, `page.nearName`) the page of one specific product that a shop or brand sells, which a visitor could buy here?',
+      criteria: {
+        true: 'One item with its own name: a physical good, or a digital one sold like one (an e-book, a game, a gift card). '
+          + 'It usually shows a price, stock or delivery details and a way to buy it or add it to a basket. Sizes or colours of the same item still make one product.',
+        false: 'Many products (a category, search results, a comparison or a deals list), a homepage, an article, review or news story about a product, '
+          + 'a recipe, a video, an app in an app store, a service, booking, trip, property, job or event, a social post, or anything else that is not one item for sale.',
+      },
+    },
+  };
+  if (page.prices.length) {
+    questions.price = {
+      type: 'choice',
+      instructions: 'Which of these amounts, as printed in `page.nearName`, is the price this product sells for right now?',
+      criteria: {
+        ...Object.fromEntries(page.prices.map((p) => [p, null])),
+        [NO_PRICE]: "None of these is what the product costs now: they are old or crossed-out prices, savings, shipping, monthly instalments or other products' prices.",
+      },
+    };
+  }
+  return {
+    state: {
+      page: {
+        url: clip(page.url, 500),
+        title: clip(page.title, 300),
+        text: clip(page.text, 2500),
+        nearName: clip(page.nearName, 3300),
+      },
+    },
+    questions,
+  };
+}
+
+/** P(one product for sale), or undefined when Jev's answer is missing or malformed. */
+export const readProductCheck = (response: JevResponse): number | undefined => noul(response, 'product');
+
+/** The printed amount Jev picked as the price, or null for `none`, a weak pick or no question. */
+export function pickPrice<T extends { text: string }>(response: JevResponse, prices: T[]): T | null {
+  const answer = response.answers.price;
+  if (answer?.type !== 'choice' || answer.choice === NO_PRICE) return null;
+  if (!(Number(answer.probabilities?.[answer.choice]) >= PRICE_AT)) return null;
+  return prices.find((p) => p.text === answer.choice) ?? null;
+}
 
 // ─── Tags ─────────────────────────────────────────────────────────────────────
 

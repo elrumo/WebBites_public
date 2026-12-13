@@ -8,6 +8,7 @@ import { fetchRenderedHtml } from '#root/server/utils/renderService';
 import { askJev } from '#root/server/utils/aiClients';
 import { jevOn, pageCheckRequest, readPageCheck, type PageCheck } from '#root/server/utils/jevJudgments';
 import { log } from '../../../utils/bookmarkLogger'
+import { htmlSourceManager } from '../../../utils/htmlSourceManager.js'
 import { createFileName } from '../../../utils/serverUtils'
 import { defineRouteMeta } from 'nitro'
 import { defineHandler, readBody } from 'nitro/h3'
@@ -247,6 +248,7 @@ export async function getUnifiedPageContent({
             !e || e.strategy === 'none' || e.strategy === 'metadata' || e.text.length < MIN_CONTENT_LENGTH
             || ((await check(e))?.barrier ?? 0) >= BARRIER_AT;
 
+        const wallTitles = new Set<string>();
         const consider = async (candidateHtml: string | null, method: string) => {
             if (!candidateHtml) return;
             const candidate = extractContent(candidateHtml, targetUrl);
@@ -257,6 +259,8 @@ export async function getUnifiedPageContent({
                 const [weakNow, weakNew] = await Promise.all([isWeak(extracted), isWeak(candidate)]);
                 better = weakNow !== weakNew ? !weakNew : candidate.text.length > extracted.text.length;
             }
+            // A wall's title ("Just a moment...") may already be the row's.
+            if (candidate.title && await isWeak(candidate)) wallTitles.add(candidate.title);
             if (better) {
                 html = candidateHtml;
                 extracted = candidate;
@@ -269,8 +273,11 @@ export async function getUnifiedPageContent({
         // with the real content on it.
         // Rows hydrated from cache carry the file pointer without its URL column.
         const clientHtmlUrl = savedSite?.get('siteHtmlFileUrl') || savedSite?.get('siteHtmlFile')?.url?.();
+        // Whether the row's stored page is worth replacing with what wins here.
+        let storedWeak = !clientHtmlUrl;
         if (clientHtmlUrl && !preferRendered) {
             await consider(await fetchPageHtml(toInternalUrl(clientHtmlUrl), 'client'), 'client');
+            storedWeak = await isWeak(extracted);
         }
 
         // Strategy 1: direct fetch. Browser headers matter: without a User-Agent
@@ -307,9 +314,23 @@ export async function getUnifiedPageContent({
             return { error: 'No HTML content to process' };
         }
 
+        const pageCheck = extracted.text ? await check(extracted) : null;
+        // The stored page was missing or a wall, and a later fetch got the real
+        // one: keep it, so the later steps (recipe, product, tags) read the page
+        // and not the bot check, and drop the wall's title.
+        if (savedSite && !returnContent && extractionMethod !== 'client' && storedWeak
+            && (pageCheck?.barrier ?? 0) < BARRIER_AT) {
+            if (extracted.title && wallTitles.has(savedSite.get('siteTitle'))) savedSite.set('siteTitle', extracted.title);
+            try {
+                await htmlSourceManager.storeHtmlFile(savedSite, html, savedSite.id);
+            } catch (error) {
+                console.error('[getPageContent] Keeping the page failed:', error?.message);
+            }
+        }
+
         return await saveExtractedContent({
             extracted,
-            pageCheck: extracted.text ? await check(extracted) : null,
+            pageCheck,
             savedSite,
             savedSiteId,
             url: targetUrl,

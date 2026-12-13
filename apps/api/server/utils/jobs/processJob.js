@@ -497,6 +497,10 @@ const processPageContent = async (data) => {
       // Recipe pages become recipe bookmarks. Redelivery is harmless: a row that has its recipe is skipped.
       result = await callBackendEndpoint('v1/content/extractRecipe', body, { timeout: 120000, retries: 3 });
       break;
+    case 'extractProduct':
+      // Shop pages become product bookmarks. Redelivery is harmless: a row that has its product is skipped.
+      result = await callBackendEndpoint('v1/content/extractProduct', body, { timeout: 120000, retries: 3 });
+      break;
     case 'checkForAdultContent':
       // Not enqueued any more (it was a no-op message per bookmark). Handler
       // kept so in-flight messages and a future re-enable still route here.
