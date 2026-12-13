@@ -713,6 +713,7 @@ export async function softDeleteBoardMembershipsForWebsites(websiteIds: string[]
       entry.set('deletedWithBookmark', true);
     }
     await Parse.Object.saveAll(entries, { useMasterKey: true });
+    await moveBoardCounts(entries, -1);
     total += entries.length;
     if (entries.length < batchSize) break;
   }
@@ -745,11 +746,38 @@ export async function restoreBoardMembershipsForWebsites(websiteIds: string[]): 
       entry.unset('deletedWithBookmark');
     }
     await Parse.Object.saveAll(entries, { useMasterKey: true });
+    await moveBoardCounts(entries, 1);
     total += entries.length;
     if (entries.length < batchSize) break;
   }
 
   return total;
+}
+
+/**
+ * Moves each board's `bookmarkCount` (the number the sidebars show) by one per
+ * membership in `entries`. Trashing a bookmark used to take it off its boards
+ * without this, so a board kept counting bites it no longer listed.
+ */
+async function moveBoardCounts(entries: Parse.Object[], sign: 1 | -1): Promise<void> {
+  const perBoard = new Map<string, number>();
+  for (const entry of entries) {
+    const boardId = entry.get('board')?.id;
+    if (boardId) perBoard.set(boardId, (perBoard.get(boardId) ?? 0) + 1);
+  }
+  await Promise.all([...perBoard].map(([boardId, n]) => updateBoardBookmarkCount(boardId, sign * n)));
+}
+
+/**
+ * Corrects a board's `bookmarkCount` to `total`, its real membership count,
+ * when they disagree. The column is a running tally and drifted (see
+ * `moveBoardCounts`); the routes that count anyway mend it in passing.
+ */
+export function syncBoardBookmarkCount(board: Parse.Object, total: number): void {
+  if (board.get('bookmarkCount') === total) return;
+  board.set('bookmarkCount', total);
+  board.save(null, { useMasterKey: true })
+    .catch((error: any) => console.error('[boards] bookmarkCount sync failed:', error?.message || error));
 }
 
 /**

@@ -1,7 +1,7 @@
 import { defineHandler, getRouterParam, getQuery } from 'nitro/h3';
 import {
   initParseForBoards, requireAuthOrKey, getBoardAccessOrThrow, serializeBoardItems,
-  getBoardBookmarkEntries, countBoardBookmarks, sanitizeBoard,
+  getBoardBookmarkEntries, countBoardBookmarks, sanitizeBoard, syncBoardBookmarkCount,
 } from '#root/server/utils/boardUtils';
 import { canSeeGifts, giftsOnBoard } from '#root/server/utils/boardGifts';
 import { defineRouteMeta } from 'nitro'
@@ -38,6 +38,7 @@ export default defineHandler(async (event) => {
     getBoardBookmarkEntries(boardId, limit, skip),
     countBoardBookmarks(boardId),
   ]);
+  syncBoardBookmarkCount(board, total);
 
   const items: any[] = await serializeBoardItems(entries, auth.user);
   if (canSeeGifts(board, auth.userId)) {

@@ -1,7 +1,7 @@
 import { defineHandler, getRouterParam, getQuery } from 'nitro/h3';
 import {
   initParseForBoards, requireAuth, getBoardAccessOrThrow, serializeBoardItems,
-  getBoardBookmarkEntries, countBoardBookmarks,
+  getBoardBookmarkEntries, countBoardBookmarks, syncBoardBookmarkCount,
 } from '#root/server/utils/boardUtils';
 import { defineRouteMeta } from 'nitro'
 
@@ -30,11 +30,12 @@ export default defineHandler(async (event) => {
   const limit = Math.min(parseInt(query.limit as string) || 50, 500);
   const skip = parseInt(query.skip as string) || 0;
 
-  const [, entries, total] = await Promise.all([
+  const [{ board }, entries, total] = await Promise.all([
     getBoardAccessOrThrow(auth.user, boardId),
     getBoardBookmarkEntries(boardId, limit, skip),
     countBoardBookmarks(boardId),
   ]);
+  syncBoardBookmarkCount(board, total);
 
   const items = await serializeBoardItems(entries, auth.user);
 
