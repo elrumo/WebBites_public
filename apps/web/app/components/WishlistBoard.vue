@@ -64,18 +64,25 @@
                 :class="sizeOf(index) === 'lg' ? 'line-clamp-2 text-lg' : 'line-clamp-3 text-sm'"
               >{{ titleOf(item) }}</a>
               <span v-else class="line-clamp-3 text-sm font-medium text-highlighted">{{ titleOf(item) }}</span>
-              <span class="truncate text-xs text-muted">{{ domainOf(item) }}</span>
+              <span class="flex min-w-0 items-center gap-1.5 text-xs text-muted">
+                <span
+                  v-if="productOf(item)?.rating != null"
+                  class="flex shrink-0 items-center gap-0.5 font-semibold tabular-nums text-default"
+                  :aria-label="$t('website_modal.product.stars', { rating: productOf(item).rating })"
+                ><span aria-hidden="true" class="text-amber-500">★</span><span aria-hidden="true">{{ productOf(item).rating.toFixed(1) }}</span></span>
+                <span class="truncate">{{ domainOf(item) }}</span>
+              </span>
             </div>
 
-            <div class="relative min-h-0 flex-1 overflow-hidden rounded-[16px] bg-elevated ring-1 ring-black/[0.06] dark:ring-white/10">
+            <div class="relative min-h-0 flex-1 overflow-hidden rounded-[16px] ring-1 ring-black/[0.06] dark:ring-white/10" :class="productOf(item) ? 'bg-white' : 'bg-elevated'">
               <img
                 v-if="imageOf(item)"
                 :src="imageOf(item)"
                 alt=""
                 data-fallback="image"
                 :data-id="item.website.id"
-                class="size-full object-cover transition"
-                :class="stateOf(item) === 'gifted' && 'opacity-40 grayscale'"
+                class="size-full transition"
+                :class="[productOf(item) ? 'object-contain p-3 xl:p-4' : 'object-cover', stateOf(item) === 'gifted' && 'opacity-40 grayscale']"
                 loading="lazy"
                 referrerpolicy="no-referrer"
                 @error="brokenImages.add(item.website.id)"
@@ -87,6 +94,9 @@
               >
                 <UIcon name="i-tabler-gift" class="size-10 opacity-60" :style="{ color: accent }" />
               </div>
+
+              <!-- A product's price on the day it was saved, stuck on its picture. -->
+              <span v-if="priceOf(item)" class="pill absolute left-2 top-2 z-10 bg-white text-sm tabular-nums text-neutral-900 xl:left-3 xl:top-3">{{ priceOf(item) }}</span>
 
               <div class="absolute inset-x-2 bottom-2 z-10 flex flex-wrap items-center gap-1.5 xl:inset-x-3 xl:bottom-3">
                 <template v-if="stateOf(item) === 'mine'">
@@ -153,6 +163,7 @@
 
 <script setup>
 import { ref, reactive, computed, onMounted } from 'vue'
+import { productCardOf, productPriceLabel, productThumbnail } from '~/composables/useProductPage'
 
 const props = defineProps({
   board: { type: Object, required: true },
@@ -187,11 +198,19 @@ const brokenLogos = reactive(new Set())
 const brokenImages = reactive(new Set())
 const hrefOf = item => web(item.website.url)
 const logoOf = item => (brokenLogos.has(item.website.id) ? '' : web(item.website.siteLogo))
-const imageOf = item => (brokenImages.has(item.website.id) ? '' : web(item.website.OGImage))
+// A shop page read into a product: its own photo, name, price and rating.
+const products = computed(() => new Map(props.items.map(item => [item.website.id, productCardOf(item.website)])))
+const productOf = item => products.value.get(item.website.id)
+const priceOf = item => (productOf(item) ? productPriceLabel(productOf(item), locale.value) : null)
+const imageOf = (item) => {
+  if (brokenImages.has(item.website.id)) return ''
+  const photo = productOf(item)?.image
+  return web(photo ? productThumbnail(photo, 640) : item.website.OGImage)
+}
 const domainOf = (item) => {
   try { return new URL(item.website.url).hostname.replace(/^www\./, '') } catch { return '' }
 }
-const titleOf = item => item.website.siteTitle || domainOf(item) || item.website.url
+const titleOf = item => productOf(item)?.name || item.website.siteTitle || domainOf(item) || item.website.url
 
 // The reveal date reads in the visitor's own time zone, so it is drawn only
 // once mounted: the server's zone would not match and fail hydration.
