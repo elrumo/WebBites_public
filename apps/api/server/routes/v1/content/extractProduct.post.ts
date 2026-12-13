@@ -6,6 +6,7 @@ import { validateInternalApiKey } from '../../../utils/api-keys'
 import { askJev } from '../../../utils/aiClients'
 import { jevOn, pickPrice, productRequest, readProductCheck, PRODUCT_AT } from '../../../utils/jevJudgments'
 import { applyProduct, pageFacts, productFromHtml, productFromPage, type Product } from '../../../utils/productPage'
+import { parseAppUrl } from '../../../utils/appListing'
 import { defineRouteMeta } from 'nitro'
 
 Parse.initialize(process.env.VITE_PARSE_ID as string, process.env.VITE_PARSE_JS_KEY as string, process.env.VITE_PARSE_MASTER_KEY as string)
@@ -47,6 +48,8 @@ async function extractProduct(savedSite: Parse.Object) {
   if (savedSite.get('contentWalled')) return skip('content walled')
 
   const url: string = savedSite.get('url') || ''
+  // App Store and Google Play links get their own app card.
+  if (parseAppUrl(url)) return skip('app store')
   // The stored page: the device's or the extension's copy, or the real page
   // getPageContent kept when the first fetch only got a bot check.
   const html = await htmlSourceManager.getSharedHtmlContent(savedSite.id, { removeHtml: false, funcName: 'extractProduct' })

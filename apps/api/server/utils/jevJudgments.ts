@@ -104,8 +104,12 @@ export const readRecipeCheck = (response: JevResponse): number | undefined => no
 
 // ─── Product ──────────────────────────────────────────────────────────────────
 
-/** At or above this, the page is treated as one product for sale. */
-export const PRODUCT_AT = 0.6;
+/**
+ * At or above this, the page is treated as one product for sale. 0.6 let
+ * through what Jev is unsure of: an app's homepage, a devlog about a game.
+ * Every physical good in a 1,300-bookmark backfill scored 0.73 or more.
+ */
+export const PRODUCT_AT = 0.7;
 /** Jev's share on one printed amount needed to take it as the price. */
 export const PRICE_AT = 0.5;
 const NO_PRICE = 'none';
