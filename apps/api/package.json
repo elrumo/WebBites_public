@@ -30,6 +30,7 @@
     "create-api-key": "bun run scripts/create-api-key.ts",
     "backfill-app-listings": "bun run scripts/backfill-app-listings.ts",
     "test:appListing": "tsx server/utils/appListing.test.ts",
+    "test:boardPreview": "tsx server/utils/boardPreview.test.ts",
     "test:clientMetadata": "tsx server/utils/clientMetadata.test.ts",
     "test:contentExtraction": "tsx server/utils/contentExtraction.test.ts",
     "test:rssParser": "tsx server/utils/rssParser.test.ts",

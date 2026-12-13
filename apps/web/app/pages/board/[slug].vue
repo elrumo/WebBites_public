@@ -144,6 +144,27 @@ useHead(() => ({
   meta: [{ name: 'robots', content: 'noindex' }]
 }))
 
+// What a chat app or social site shows when the link is pasted: the board's
+// own name, who shared it, and a picture of what is on it. The URL keeps its
+// token, or a crawler that re-reads og:url gets the 403 page instead.
+const base = (useRuntimeConfig().public.appUrl || useRequestURL().origin).replace(/\/$/, '')
+const previewImage = `${base}/api/v1/public/boards/${encodeURIComponent(slug)}/preview.jpg${token ? `?token=${encodeURIComponent(token)}` : ''}`
+const previewText = computed(() => board.value?.description || (board.value?.wishlist
+  ? `${t('wishlist.by', { name: ownerName.value })} · ${t('wishlist.item_count', total.value)}`
+  : `${t('boards.public.shared_by', { name: ownerName.value })} · ${t('boards.public.bookmark_count', total.value)}`))
+useSeoMeta({
+  ogUrl: () => `${base}${route.fullPath}`,
+  ogTitle: () => board.value?.name || t('boards.public.title_default'),
+  ogDescription: () => (board.value ? previewText.value : undefined),
+  twitterTitle: () => board.value?.name || t('boards.public.title_default'),
+  twitterDescription: () => (board.value ? previewText.value : undefined),
+  // An empty board has nothing to picture: it keeps the site's own.
+  ogImage: () => (items.value.length ? previewImage : undefined),
+  twitterImage: () => (items.value.length ? previewImage : undefined),
+  ogImageWidth: () => (items.value.length ? 1200 : undefined),
+  ogImageHeight: () => (items.value.length ? 630 : undefined)
+})
+
 const errorCopy = computed(() => {
   if (!error.value) return null
   const status = error.value.statusCode ?? error.value.status

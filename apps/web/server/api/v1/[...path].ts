@@ -31,6 +31,16 @@ export default defineEventHandler(async (event) => {
   const publicMethod = getMethod(event)
   if (path.startsWith('public/') && ['GET', 'POST', 'DELETE'].includes(publicMethod) && !path.split('/').includes('..')) {
     try {
+      // A shared board's link preview is a JPEG, not JSON: pass its bytes and
+      // its caching through, so the CDN keeps it for the next link unfurl.
+      if (publicMethod === 'GET' && /^public\/boards\/[^/]+\/preview\.jpg$/.test(path)) {
+        const image = await $fetch.raw(joinURL(backendBaseUrl(), 'v1', path), { query: getQuery(event), responseType: 'arrayBuffer' })
+        setResponseHeaders(event, {
+          'content-type': 'image/jpeg',
+          'cache-control': image.headers.get('cache-control') || 'public, max-age=600'
+        })
+        return Buffer.from(image._data as ArrayBuffer)
+      }
       return await $fetch(joinURL(backendBaseUrl(), 'v1', path), {
         method: publicMethod as 'GET' | 'POST' | 'DELETE',
         headers: {
