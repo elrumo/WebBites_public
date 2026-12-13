@@ -25,6 +25,7 @@ import { sanitizeDeviceEnrichment, applyDeviceEnrichment, rehostCarousel } from 
 import type { BookmarkImage } from '#root/server/utils/bookmarkImages';
 import { captureException } from '#root/server/utils/sentry.js';
 import { sanitizePageHtml } from '#root/server/utils/clientMetadata';
+import { applyProduct, productFromHtml } from '#root/server/utils/productPage';
 import { htmlSourceManager } from '#root/server/utils/htmlSourceManager.js';
 import { sendToQstash, getPartitionedQueue } from '#root/server/utils/serverUtils.js';
 import { enrichmentContext, immediateMessages, queueBase } from '#root/server/utils/enrichmentMessages';
@@ -121,6 +122,10 @@ export default defineHandler(async (event) => {
       // The device's copy, never handed to another saver of the URL.
       website.set('serverExtracted', false);
       website.set('deviceEnrichedAt', new Date());
+      // A shop page our own fetch got a robot check for (Amazon) is a product
+      // in the device's copy. The save would have read it; this is that read.
+      const product = productFromHtml(pageHtml, website.get('url'));
+      if (product) applyProduct(website, product);
     }
     // The row already exists and its card is on screen; this is the content
     // arriving, which is exactly what `metadata` means elsewhere in the save

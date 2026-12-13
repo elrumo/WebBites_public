@@ -70,6 +70,21 @@ export const productCardOf = (p: Product): ProductCard => ({
   ratingCount: p.ratingCount,
 })
 
+/**
+ * What a product sets on its bookmark row, for a writer that has no save's
+ * metadata to go through (enrichBookmark's late device page, the backfill).
+ */
+export function applyProduct(row: { get(key: string): any; set(key: string, value: any): unknown }, product: Product) {
+  row.set('product', product)
+  row.set('productCard', productCardOf(product))
+  // `product` stays out of list queries; this is how a client knows to offer its Product view.
+  row.set('subType', [...new Set([...(row.get('subType') || []), 'shopping'])])
+  if (!row.get('OGImage') && product.images[0]) row.set('OGImage', product.images[0])
+  if (!row.get('siteDescription') && product.description) row.set('siteDescription', product.description.slice(0, 1200))
+  // Amazon's <title> is "Amazon.com: <name> : Electronics".
+  if (product.source === 'amazon') row.set('siteTitle', product.name)
+}
+
 export const PRODUCT_LIMITS = { images: 20, features: 20, details: 20, reviews: 10, description: 5000, reviewBody: 2000, text: 300 }
 
 const cap = (value: string, max = PRODUCT_LIMITS.text) => (value.length > max ? `${value.slice(0, max - 1).trimEnd()}…` : value)
@@ -201,9 +216,9 @@ function amazonGallery(html: string): string[] {
 
 /** `#landingImage`'s biggest rendition, for a page whose gallery script moved. */
 function amazonLandingImage(doc: Document): string[] {
-  const img = doc.querySelector('#landingImage, #imgBlkFront, #ebooksImgBlkFront')
+  const img = doc.querySelector('#landingImage, #imgBlkFront, #ebooksImgBlkFront, #main-image')
   if (!img) return []
-  const hires = img.getAttribute('data-old-hires')
+  const hires = img.getAttribute('data-old-hires') || img.getAttribute('data-a-hires')
   if (isHttp(hires)) return [hires]
   try {
     const sizes = JSON.parse(img.getAttribute('data-a-dynamic-image') || '{}') as Record<string, [number, number]>
@@ -220,7 +235,9 @@ const bylineBrand = (byline: string) => byline.replace(/^Visit the (.+) Store$/i
 const text = (root: ParentNode, selector: string) => fold(root.querySelector(selector)?.textContent)
 
 function fromAmazon(html: string, url: string): Product | null {
-  if (!html.includes('id="productTitle"')) return null
+  // The desktop page names the product in #productTitle; the phone layout, which
+  // is what the iPhone app renders and sends, in #title.
+  if (!html.includes('id="productTitle"') && !(html.includes('id="title"') && html.includes('media-amazon.com'))) return null
   const gallery = amazonGallery(html)
   // Scripts, styles, comments and the site footer out: they are most of the
   // page and most of the parse time (jsdom blocks the event loop), and scripts
@@ -230,13 +247,14 @@ function fromAmazon(html: string, url: string): Product | null {
     .replace(/<script\b[\s\S]*?<\/script>|<style\b[\s\S]*?<\/style>|<noscript\b[\s\S]*?<\/noscript>|<!--[\s\S]*?-->/gi, '')
   const doc = new JSDOM(stripped, { virtualConsole: new VirtualConsole() }).window.document
 
-  const name = text(doc, '#productTitle')
+  const name = text(doc, '#productTitle') || text(doc, '#title')
   if (!name) return null
 
   const priceValue = (doc.querySelector('#twister-plus-price-data-price') as HTMLInputElement | null)?.value
   const priceText = ['#corePrice_feature_div .a-price .a-offscreen', '#apex_offerDisplay_desktop .a-price .a-offscreen',
     '#tp_price_block_total_price_ww .a-offscreen', '#corePriceDisplay_desktop_feature_div .a-price .a-offscreen',
-    '#priceblock_ourprice', '#priceblock_dealprice', '#kindle-price', '#price']
+    '#priceblock_ourprice', '#priceblock_dealprice', '#kindle-price', '#price',
+    '#corePriceDisplay_mobile_feature_div .a-price span[aria-hidden="true"]']
     .map((s) => text(doc, s)).find(Boolean) || ''
   const currency = fold((doc.querySelector('#twister-plus-price-data-price-unit') as HTMLInputElement | null)?.value)
     || priceText.replace(/[\d.,\s]/g, '')
@@ -248,7 +266,7 @@ function fromAmazon(html: string, url: string): Product | null {
     if (label && value && label !== value && !details.some((d) => d.label === label)) details.push({ label: cap(label, 80), value: cap(value) })
   }
 
-  const reviews: ProductReview[] = [...doc.querySelectorAll('[data-hook="review"]')].map((r) => ({
+  const reviews: ProductReview[] = [...doc.querySelectorAll('[data-hook="review"], [data-hook="mobley-review-content"]')].map((r) => ({
     author: text(r, '.a-profile-name'),
     rating: parseRating(text(r, '[data-hook="review-star-rating"] .a-icon-alt, [data-hook="cmps-review-star-rating"] .a-icon-alt')),
     // The old layout put the star text inside the title link; the last span is the title itself.
@@ -260,17 +278,17 @@ function fromAmazon(html: string, url: string): Product | null {
   return {
     source: 'amazon',
     name,
-    brand: text(doc, '#productOverview_feature_div tr.po-brand td:last-child, tr.po-brand td.po-break-word') || bylineBrand(text(doc, '#bylineInfo')),
+    brand: text(doc, '#productOverview_feature_div tr.po-brand td:last-child, tr.po-brand td.po-break-word') || bylineBrand(text(doc, '#bylineInfo') || text(doc, '#bylineInfo_feature_div')),
     price: parsePrice(priceValue || priceText),
     currency,
     priceText,
     availability: text(doc, '#availability > span, #availability .a-color-success, #availability .a-color-price, #outOfStock .a-color-price'),
     images: gallery.length ? gallery : amazonLandingImage(doc),
-    description: text(doc, '#productDescription, #bookDescription_feature_div .a-expander-content'),
+    description: text(doc, '#productDescription, #bookDescription_feature_div .a-expander-content, #productDescription_fullView'),
     features: [...doc.querySelectorAll('#feature-bullets li:not(.aok-hidden) .a-list-item')].map((li) => fold(li.textContent)).filter(Boolean),
     details,
-    rating: parseRating(doc.querySelector('#acrPopover')?.getAttribute('title') || text(doc, '#acrPopover')),
-    ratingCount: parseCount(text(doc, '#acrCustomerReviewText')),
+    rating: parseRating(doc.querySelector('#acrPopover')?.getAttribute('title') || text(doc, '#acrPopover') || text(doc, '#acrCustomerReviewLink .a-icon-alt')),
+    ratingCount: parseCount(text(doc, '#acrCustomerReviewText') || text(doc, '#acrCustomerReviewLink span[aria-label]')),
     reviews,
     url,
   }

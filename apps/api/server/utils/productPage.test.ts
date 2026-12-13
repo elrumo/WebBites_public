@@ -4,7 +4,7 @@
  * A shop page becomes the stored product: Amazon's own markup (no JSON-LD, no
  * og:image), a schema.org Product elsewhere, and pages that are not products.
  */
-import { parseCount, parsePrice, parseRating, productCardOf, productFromHtml } from './productPage';
+import { applyProduct, parseCount, parsePrice, parseRating, productCardOf, productFromHtml } from './productPage';
 
 let pass = 0, fail = 0;
 const check = (name: string, cond: boolean, detail?: unknown) => {
@@ -60,6 +60,29 @@ check('price number', parsePrice(9.5) === 9.5);
     const p = productFromHtml(`<span id="productTitle">Thing</span><img id="landingImage" data-a-dynamic-image='{"https://m.media-amazon.com/s.jpg":[300,300],"https://m.media-amazon.com/l.jpg":[1000,1000]}'>`, '');
     check('landing image fallback', p?.images[0] === 'https://m.media-amazon.com/l.jpg', p?.images);
     check('byline brand', productFromHtml(`<span id="productTitle">T</span><a id="bylineInfo">Brand: Amazon</a><img id="landingImage" src="https://x/y.jpg">`, '')?.brand === 'Amazon');
+}
+
+// Amazon's phone layout, which the iPhone app renders and sends: #title, no gallery script
+{
+    const phone = `<div id="bylineInfo_feature_div">Marca: Bandai Namco</div>
+<h1 id="title"> Elden Ring Tarnished Edition </h1>
+<a id="acrCustomerReviewLink"><span aria-hidden="true">4,5</span><i class="a-icon-star-mini"><span class="a-icon-alt">4,5 de 5 estrellas</span></i><span aria-label="25 Reseñas"> (25) </span></a>
+<img id="main-image" src="https://m.media-amazon.com/images/I/s.jpg" data-a-hires="https://m.media-amazon.com/images/I/l.jpg">
+<input id="twister-plus-price-data-price" value="50.83"><input id="twister-plus-price-data-price-unit" value="€">
+<div id="corePriceDisplay_mobile_feature_div"><span class="a-price"><span class="a-offscreen"></span><span aria-hidden="true">50,83 €</span></span></div>
+<div data-hook="mobley-review-content"><span class="a-profile-name">Ana</span><i data-hook="review-star-rating"><span class="a-icon-alt">5,0 de 5 estrellas</span></i><span data-hook="reviewTitle">Bien</span><div data-hook="reviewRichContentContainer">Llegó rápido.</div></div>`;
+    const p = productFromHtml(phone, 'https://amzn.eu/d/06hPItHG');
+    check('phone name', p?.source === 'amazon' && p.name === 'Elden Ring Tarnished Edition', p);
+    check('phone price', p?.price === 50.83 && p.currency === '€' && p.priceText === '50,83 €', p);
+    check('phone picture', p?.images[0] === 'https://m.media-amazon.com/images/I/l.jpg', p?.images);
+    check('phone rating', p?.rating === 4.5 && p.ratingCount === 25, p);
+    check('phone brand', p?.brand === 'Bandai Namco', p?.brand);
+    check('phone review', p?.reviews[0]?.author === 'Ana' && p.reviews[0].rating === 5 && p.reviews[0].body === 'Llegó rápido.', p?.reviews);
+    const row = new Map<string, any>([['subType', ['article']], ['siteTitle', 'Elden Ring : Amazon.es: Videogames']]);
+    applyProduct({ get: (k) => row.get(k), set: (k, v) => row.set(k, v) }, p!);
+    check('applyProduct', row.get('productCard')?.price === 50.83 && row.get('subType').join() === 'article,shopping'
+        && row.get('siteTitle') === 'Elden Ring Tarnished Edition' && row.get('OGImage') === 'https://m.media-amazon.com/images/I/l.jpg', [...row]);
+    check('a page with #title is not Amazon', productFromHtml(`<h1 id="title">Post</h1><img id="main-image" data-a-hires="https://x/y.jpg">`, '') === null);
 }
 
 // A bot-check page is not a product

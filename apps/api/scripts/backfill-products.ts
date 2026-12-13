@@ -24,7 +24,7 @@
  * webhook fires again.
  */
 import Parse from 'parse/node.js'
-import { productCardOf, productFromHtml, type Product } from '../server/utils/productPage'
+import { applyProduct, productFromHtml, type Product } from '../server/utils/productPage'
 import { safeFetch, readCappedBody } from '../server/utils/safeUrl'
 import { BROWSER_HEADERS } from '../server/utils/contentExtraction'
 
@@ -80,13 +80,7 @@ let found = 0, fromStored = 0, fromLive = 0, noProduct = 0, failed = 0
 const attach = async (row: Row, product: Product) => {
   console.log(`${dry ? 'would attach' : 'attached'}  ${row.id}  ${product.source}  "${product.name.slice(0, 60)}"  ${product.priceText}  ${product.images.length} pictures`)
   if (dry) return
-  row.set('product', product)
-  row.set('productCard', productCardOf(product))
-  row.set('subType', [...new Set([...(row.get('subType') || []), 'shopping'])])
-  if (!row.get('OGImage') && product.images[0]) row.set('OGImage', product.images[0])
-  if (!row.get('siteDescription') && product.description) row.set('siteDescription', product.description.slice(0, 1200))
-  // Amazon's <title> is "Amazon.com: <name> : Electronics".
-  if (product.source === 'amazon') row.set('siteTitle', product.name)
+  applyProduct(row, product)
   await row.save(null, { useMasterKey: true })
 }
 
