@@ -1338,7 +1338,15 @@
       "create": "Create board",
       "updated": "Board updated",
       "created": "Board created",
-      "save_error": "Error saving board"
+      "save_error": "Error saving board",
+      "sharing": "Sharing",
+      "share_title": "Share this board",
+      "share_off": "Only you can see it. You can share it later too.",
+      "share_on": "Shared as soon as it’s created.",
+      "sharing_private": "Only you can see it.",
+      "sharing_people": "Shared with the people you invited.",
+      "manage_sharing": "Manage sharing",
+      "more": "More actions"
     },
     "folder": {
       "rename_title": "Rename folder",
@@ -1415,7 +1423,18 @@
       "link_copied": "Link copied",
       "link_copy_error": "Could not copy the link",
       "new_link": "New link ready",
-      "reset_error": "Could not reset the link"
+      "reset_error": "Could not reset the link",
+      "design": "Page design",
+      "style_classic": "Classic",
+      "style_modern": "Modern",
+      "style_wishlist": "A wishlist always uses the modern look.",
+      "page_title": "Title",
+      "page_description": "Description",
+      "page_texts_hint": "Shown on the shared page instead of the board’s own name and description. Leave them empty to use those.",
+      "show_tags": "Show tags on hover",
+      "show_tags_hint": "Visitors see a bookmark’s tags when they point at it.",
+      "open_page": "Open page",
+      "design_error": "Couldn’t save the page design"
     },
     "trash": {
       "title": "Trash",

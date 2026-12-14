@@ -1338,7 +1338,15 @@
       "create": "创建看板",
       "updated": "看板已更新",
       "created": "看板已创建",
-      "save_error": "保存看板时出错"
+      "save_error": "保存看板时出错",
+      "sharing": "分享",
+      "share_title": "分享此看板",
+      "share_off": "只有您能看到。您也可以稍后再分享。",
+      "share_on": "创建后立即分享。",
+      "sharing_private": "只有您能看到。",
+      "sharing_people": "已与您邀请的人分享。",
+      "manage_sharing": "管理分享",
+      "more": "更多操作"
     },
     "folder": {
       "rename_title": "重命名文件夹",
@@ -1415,7 +1423,18 @@
       "link_copied": "链接已复制",
       "link_copy_error": "无法复制链接",
       "new_link": "新链接已就绪",
-      "reset_error": "无法重置链接"
+      "reset_error": "无法重置链接",
+      "design": "页面设计",
+      "style_classic": "经典",
+      "style_modern": "现代",
+      "style_wishlist": "心愿单始终使用现代外观。",
+      "page_title": "标题",
+      "page_description": "描述",
+      "page_texts_hint": "在分享页面上代替看板自身的名称和描述显示。留空则使用看板的名称和描述。",
+      "show_tags": "悬停时显示标签",
+      "show_tags_hint": "访客将指针移到书签上时会看到它的标签。",
+      "open_page": "打开页面",
+      "design_error": "无法保存页面设计"
     },
     "trash": {
       "title": "回收站",

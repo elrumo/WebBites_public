@@ -1338,7 +1338,15 @@
       "create": "Board erstellen",
       "updated": "Board aktualisiert",
       "created": "Board erstellt",
-      "save_error": "Fehler beim Speichern des Boards"
+      "save_error": "Fehler beim Speichern des Boards",
+      "sharing": "Teilen",
+      "share_title": "Dieses Board teilen",
+      "share_off": "Nur du kannst es sehen. Du kannst es auch später teilen.",
+      "share_on": "Es wird geteilt, sobald du es erstellst.",
+      "sharing_private": "Nur du kannst es sehen.",
+      "sharing_people": "Mit den Personen geteilt, die du eingeladen hast.",
+      "manage_sharing": "Freigabe verwalten",
+      "more": "Weitere Aktionen"
     },
     "folder": {
       "rename_title": "Ordner umbenennen",
@@ -1415,7 +1423,18 @@
       "link_copied": "Link kopiert",
       "link_copy_error": "Der Link konnte nicht kopiert werden",
       "new_link": "Neuer Link bereit",
-      "reset_error": "Der Link konnte nicht zurückgesetzt werden"
+      "reset_error": "Der Link konnte nicht zurückgesetzt werden",
+      "design": "Seitendesign",
+      "style_classic": "Klassisch",
+      "style_modern": "Modern",
+      "style_wishlist": "Eine Wunschliste nutzt immer das moderne Design.",
+      "page_title": "Titel",
+      "page_description": "Beschreibung",
+      "page_texts_hint": "Wird auf der geteilten Seite statt Name und Beschreibung des Boards angezeigt. Leer lassen, um diese zu verwenden.",
+      "show_tags": "Tags beim Darüberfahren zeigen",
+      "show_tags_hint": "Besucher sehen die Tags eines Lesezeichens, wenn sie mit der Maus darüberfahren.",
+      "open_page": "Seite öffnen",
+      "design_error": "Das Seitendesign konnte nicht gespeichert werden"
     },
     "trash": {
       "title": "Papierkorb",

@@ -9,7 +9,7 @@
           aria-hidden="true"
         >
           <span v-if="board.icon">{{ board.icon }}</span>
-          <UIcon v-else name="i-tabler-gift" class="size-14 xl:size-20" :style="{ color: accent }" />
+          <UIcon v-else :name="gifts ? 'i-tabler-gift' : 'i-tabler-bookmarks'" class="size-14 xl:size-20" :style="{ color: accent }" />
         </div>
 
         <div class="flex flex-col gap-3">
@@ -18,9 +18,10 @@
           </h1>
           <p v-if="board.description" class="max-w-prose text-lg leading-snug text-muted xl:text-xl">{{ board.description }}</p>
           <p class="text-sm text-muted">
-            {{ $t('wishlist.by', { name: ownerName }) }} · {{ $t('wishlist.item_count', total) }}
+            {{ gifts ? $t('wishlist.by', { name: ownerName }) : $t('boards.public.shared_by', { name: ownerName }) }}
+            · {{ gifts ? $t('wishlist.item_count', total) : $t('boards.public.bookmark_count', total) }}
           </p>
-          <p v-if="!isOwner && mounted" class="flex items-center gap-1.5 text-sm text-muted">
+          <p v-if="gifts && !isOwner && mounted" class="flex items-center gap-1.5 text-sm text-muted">
             <UIcon name="i-tabler-lock" class="size-4 shrink-0" />
             {{ revealDate ? $t('wishlist.reveal_on', { name: ownerName, date: revealDate }) : $t('wishlist.reveal_never', { name: ownerName }) }}
           </p>
@@ -31,7 +32,7 @@
           <UIcon name="i-tabler-eye-off" class="mt-0.5 size-5 shrink-0 text-muted" />
           <p>{{ revealDate ? $t('wishlist.owner_hidden', { date: revealDate }) : $t('wishlist.owner_hidden_no_date') }}</p>
         </div>
-        <template v-else>
+        <template v-else-if="gifts">
           <div class="rounded-full bg-default py-2.5 pl-4 pr-5 shadow-sm ring-1 ring-black/10 dark:ring-white/15">
             <USwitch v-model="showGifted" :label="$t('wishlist.show_gifted')" :ui="{ label: 'font-medium cursor-pointer' }" />
           </div>
@@ -41,7 +42,7 @@
 
       <!-- The wishes: Bento's grid -->
       <main class="bento-wrap w-full xl:w-[820px] xl:shrink-0">
-        <p v-if="!items.length" class="py-16 text-muted">{{ $t('wishlist.empty') }}</p>
+        <p v-if="!items.length" class="py-16 text-muted">{{ gifts ? $t('wishlist.empty') : $t('boards.public.empty') }}</p>
 
         <div class="bento mx-auto xl:mx-0">
           <article
@@ -88,14 +89,14 @@
                 class="flex size-full items-center justify-center"
                 :style="{ background: `color-mix(in srgb, ${accent} 14%, transparent)` }"
               >
-                <UIcon name="i-tabler-gift" class="size-10 opacity-60" :style="{ color: accent }" />
+                <UIcon :name="gifts ? 'i-tabler-gift' : 'i-tabler-photo'" class="size-10 opacity-60" :style="{ color: accent }" />
               </div>
 
               <!-- A product's price on the day it was saved, stuck on its picture. -->
               <span v-if="priceOf(item)" class="pill absolute left-2 top-2 z-10 bg-white text-sm tabular-nums text-neutral-900 xl:left-3 xl:top-3">{{ priceOf(item) }}</span>
 
               <div class="absolute inset-x-2 bottom-2 z-10 flex items-end gap-1.5 xl:inset-x-3 xl:bottom-3">
-                <div class="flex min-w-0 flex-1 flex-wrap items-center gap-1.5">
+                <div v-if="gifts" class="flex min-w-0 flex-1 flex-wrap items-center gap-1.5">
                 <template v-if="stateOf(item) === 'mine'">
                   <span class="pill bg-emerald-600 text-white">
                     <UIcon name="i-tabler-check" class="size-3.5 shrink-0" /><span class="truncate">{{ $t('wishlist.yours') }}</span>
@@ -119,7 +120,7 @@
                 </button>
                 </div>
                 <!-- Which shop it is from, small, in the corner: as on a product card. -->
-                <span v-if="logoOf(item)" class="grid size-6 shrink-0 place-items-center rounded-full bg-white shadow-sm shadow-black/10 ring-1 ring-black/5" aria-hidden="true">
+                <span v-if="logoOf(item)" class="ms-auto grid size-6 shrink-0 place-items-center rounded-full bg-white shadow-sm shadow-black/10 ring-1 ring-black/5" aria-hidden="true">
                   <img :src="logoOf(item)" alt="" data-fallback="logo" :data-id="item.website.id" class="size-4 rounded-[3px] object-contain" loading="lazy" referrerpolicy="no-referrer" @error="brokenLogos.add(item.website.id)" />
                 </span>
               </div>
@@ -144,7 +145,7 @@
       class="fixed bottom-6 left-1/2 z-20 flex -translate-x-1/2 items-center gap-2.5 whitespace-nowrap rounded-full bg-default py-2 pl-2 pr-5 text-sm font-semibold shadow-[0_8px_30px_rgba(0,0,0,0.12)] ring-1 ring-black/10 dark:ring-white/15"
     >
       <Logo :is-image="true" :is-text="false" image-size="sm" />
-      {{ $t('wishlist.make_your_own') }}
+      {{ gifts ? $t('wishlist.make_your_own') : loggedIn ? $t('boards.public.open_webbites') : $t('boards.public.save_your_own') }}
     </NuxtLink>
 
     <UModal v-model:open="claimOpen" :title="$t('wishlist.claim_title')" :ui="{ content: 'max-w-md' }">
@@ -193,6 +194,8 @@ const loggedIn = computed(() => Boolean(useCookie('parse.session').value))
 
 // Board colors are user content: only a plain hex ever reaches a style.
 const accent = computed(() => (/^#[0-9a-f]{6}$/i.test(props.board.color || '') ? props.board.color : '#f472b6'))
+// The same page draws a plain shared board's modern look: there are no gifts on it.
+const gifts = computed(() => !!props.board.wishlist)
 
 // Bento's sizes, in a run that packs with no holes in both 2 and 4 columns.
 const SIZES = ['lg', 'tall', 'tall', 'wide', 'wide']

@@ -1338,7 +1338,15 @@
       "create": "Crea el tauler",
       "updated": "Tauler actualitzat",
       "created": "Tauler creat",
-      "save_error": "Error en desar el tauler"
+      "save_error": "Error en desar el tauler",
+      "sharing": "Compartició",
+      "share_title": "Comparteix aquest tauler",
+      "share_off": "Només tu el pots veure. També el pots compartir més tard.",
+      "share_on": "Es comparteix tan bon punt el creïs.",
+      "sharing_private": "Només tu el pots veure.",
+      "sharing_people": "Compartit amb les persones que has convidat.",
+      "manage_sharing": "Gestiona la compartició",
+      "more": "Més accions"
     },
     "folder": {
       "rename_title": "Canvia el nom de la carpeta",
@@ -1415,7 +1423,18 @@
       "link_copied": "Enllaç copiat",
       "link_copy_error": "No s’ha pogut copiar l’enllaç",
       "new_link": "Enllaç nou a punt",
-      "reset_error": "No s’ha pogut restablir l’enllaç"
+      "reset_error": "No s’ha pogut restablir l’enllaç",
+      "design": "Disseny de la pàgina",
+      "style_classic": "Clàssic",
+      "style_modern": "Modern",
+      "style_wishlist": "Una llista de desitjos sempre fa servir el disseny modern.",
+      "page_title": "Títol",
+      "page_description": "Descripció",
+      "page_texts_hint": "Es mostren a la pàgina compartida en lloc del nom i la descripció del tauler. Deixa’ls buits per fer servir aquests.",
+      "show_tags": "Mostra les etiquetes en passar el cursor",
+      "show_tags_hint": "Qui visiti la pàgina veurà les etiquetes d’un marcador en passar-hi el cursor per sobre.",
+      "open_page": "Obre la pàgina",
+      "design_error": "No s’ha pogut desar el disseny de la pàgina"
     },
     "trash": {
       "title": "Paperera",

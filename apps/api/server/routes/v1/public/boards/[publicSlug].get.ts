@@ -1,7 +1,7 @@
 import { defineHandler, getRouterParam, getQuery } from 'nitro/h3';
 import Parse from 'parse/node.js';
 import {
-  initParseForBoards, openSharedBoard, getBoardBookmarkEntries, countBoardBookmarks, sanitizeBoard,
+  initParseForBoards, openSharedBoard, getBoardBookmarkEntries, countBoardBookmarks, publicBoard,
 } from '#root/server/utils/boardUtils';
 import { canSeeGifts, giftsOnBoard } from '#root/server/utils/boardGifts';
 import { displayNames } from '#root/server/utils/boardSharing';
@@ -64,7 +64,8 @@ export default defineHandler(async (event) => {
         OGImage: website.get('OGImageFile')?.url() || website.get('OGImage'),
         siteLogo: website.get('siteLogo') || null,
         type: website.get('type'),
-        tags: website.get('tags'),
+        // Only when the owner chose to show them: tags can be personal.
+        tags: board.get('shareShowTags') ? website.get('tags') : [],
         // A shop page's picture, name and price, for its product card.
         productCard: website.get('productCard') || null,
       } : null,
@@ -73,7 +74,7 @@ export default defineHandler(async (event) => {
 
   const ownerName = (await displayNames([ownerId])).get(ownerId) ?? 'Someone';
   return {
-    board: sanitizeBoard(board),
+    board: publicBoard(board),
     ownerName,
     items,
     totalBookmarks: total,

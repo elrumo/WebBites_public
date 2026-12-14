@@ -84,6 +84,13 @@ export interface BoardResponse {
   wishlist: boolean;
   /** When the owner gets to see what was gifted; null keeps it hidden from them. */
   giftRevealAt: string | null;
+  /** How the shared page looks: `classic` (the default), or `modern`, the wishlist page's look. */
+  shareStyle: 'classic' | 'modern';
+  /** Shown on the shared page in place of the board's name and description; null shows those. */
+  shareTitle: string | null;
+  shareDescription: string | null;
+  /** The shared page shows each bookmark's tags on hover. Off by default: tags can be personal. */
+  shareShowTags: boolean;
   /** The caller's role, when the route knows it. Absent means owner. */
   role?: 'owner' | 'editor' | 'viewer';
   /** Shared with people, or published by link (owner); always true for a board shared with you. */

@@ -1338,7 +1338,15 @@
       "create": "보드 만들기",
       "updated": "보드를 업데이트했습니다",
       "created": "보드를 만들었습니다",
-      "save_error": "보드 저장 중 오류"
+      "save_error": "보드 저장 중 오류",
+      "sharing": "공유",
+      "share_title": "이 보드 공유",
+      "share_off": "나만 볼 수 있습니다. 나중에 공유할 수도 있습니다.",
+      "share_on": "만들자마자 공유됩니다.",
+      "sharing_private": "나만 볼 수 있습니다.",
+      "sharing_people": "초대한 사람들과 공유 중입니다.",
+      "manage_sharing": "공유 관리",
+      "more": "추가 작업"
     },
     "folder": {
       "rename_title": "폴더 이름 변경",
@@ -1415,7 +1423,18 @@
       "link_copied": "링크를 복사했습니다",
       "link_copy_error": "링크를 복사할 수 없습니다",
       "new_link": "새 링크가 준비되었습니다",
-      "reset_error": "링크를 재설정할 수 없습니다"
+      "reset_error": "링크를 재설정할 수 없습니다",
+      "design": "페이지 디자인",
+      "style_classic": "클래식",
+      "style_modern": "모던",
+      "style_wishlist": "선물 위시리스트는 항상 모던 디자인을 사용합니다.",
+      "page_title": "제목",
+      "page_description": "설명",
+      "page_texts_hint": "공유 페이지에서 보드의 이름과 설명 대신 표시됩니다. 비워 두면 보드의 것을 사용합니다.",
+      "show_tags": "마우스를 올리면 태그 표시",
+      "show_tags_hint": "방문자가 북마크에 마우스를 올리면 태그를 볼 수 있습니다.",
+      "open_page": "페이지 열기",
+      "design_error": "페이지 디자인을 저장할 수 없습니다"
     },
     "trash": {
       "title": "휴지통",

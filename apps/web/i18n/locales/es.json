@@ -1338,7 +1338,15 @@
       "create": "Crear tablero",
       "updated": "Tablero actualizado",
       "created": "Tablero creado",
-      "save_error": "Error al guardar el tablero"
+      "save_error": "Error al guardar el tablero",
+      "sharing": "Compartir",
+      "share_title": "Compartir este tablero",
+      "share_off": "Solo tú puedes verlo. También puedes compartirlo más tarde.",
+      "share_on": "Se comparte en cuanto lo crees.",
+      "sharing_private": "Solo tú puedes verlo.",
+      "sharing_people": "Compartido con las personas que has invitado.",
+      "manage_sharing": "Gestionar cómo se comparte",
+      "more": "Más acciones"
     },
     "folder": {
       "rename_title": "Renombrar carpeta",
@@ -1415,7 +1423,18 @@
       "link_copied": "Enlace copiado",
       "link_copy_error": "No se ha podido copiar el enlace",
       "new_link": "Nuevo enlace listo",
-      "reset_error": "No se ha podido restablecer el enlace"
+      "reset_error": "No se ha podido restablecer el enlace",
+      "design": "Diseño de la página",
+      "style_classic": "Clásico",
+      "style_modern": "Moderno",
+      "style_wishlist": "Una lista de deseos siempre usa el diseño moderno.",
+      "page_title": "Título",
+      "page_description": "Descripción",
+      "page_texts_hint": "Se muestran en la página compartida en lugar del nombre y la descripción del tablero. Déjalos vacíos para usar esos.",
+      "show_tags": "Mostrar etiquetas al pasar el cursor",
+      "show_tags_hint": "Quien visite la página verá las etiquetas de un marcador al pasar el cursor por encima.",
+      "open_page": "Abrir página",
+      "design_error": "No se ha podido guardar el diseño de la página"
     },
     "trash": {
       "title": "Papelera",

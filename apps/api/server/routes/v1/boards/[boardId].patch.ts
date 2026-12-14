@@ -44,6 +44,14 @@ defineRouteMeta({
                 nullable: true,
                 description: 'When the owner gets to see what was gifted. null keeps it hidden.',
               },
+              shareStyle: {
+                type: 'string',
+                enum: ['classic', 'modern'],
+                description: 'How the shared page looks; modern is the wishlist page\'s look. A wishlist always uses modern.',
+              },
+              shareTitle: { type: 'string', nullable: true, description: 'Shown on the shared page in place of the name. Empty shows the name.' },
+              shareDescription: { type: 'string', nullable: true, description: 'Shown on the shared page in place of the description. Empty shows the description.' },
+              shareShowTags: { type: 'boolean', description: 'The shared page shows each bookmark\'s tags on hover. Off by default.' },
               archived: {
                 type: 'boolean',
                 description: 'Archive or restore. An archived collection keeps its contents and leaves the sidebar.',
@@ -70,7 +78,7 @@ export default defineHandler(async (event) => {
   const board = await getOwnedBoardOrThrow(auth.user, boardId, { allowFolder: true });
   const folder = isFolder(board);
   // A folder is only a name, colour, icon and place: nothing to smart-file or share.
-  if (folder) for (const key of ['mode', 'smartRules', 'rule', 'visibility', 'visibilityConfig', 'wishlist', 'giftRevealAt']) delete body[key];
+  if (folder) for (const key of ['mode', 'smartRules', 'rule', 'visibility', 'visibilityConfig', 'wishlist', 'giftRevealAt', 'shareStyle', 'shareTitle', 'shareDescription', 'shareShowTags']) delete body[key];
   const rule = body.rule ? parseBoardRule(body.rule) : undefined;
 
   if (body.name !== undefined) board.set('name', String(body.name).trim().substring(0, 100));
@@ -103,6 +111,15 @@ export default defineHandler(async (event) => {
     if (revealAt) board.set('giftRevealAt', revealAt);
     else board.unset('giftRevealAt');
   }
+  if (body.shareStyle !== undefined) {
+    if (body.shareStyle !== 'classic' && body.shareStyle !== 'modern') {
+      throw new HTTPError({ statusCode: 400, statusMessage: 'shareStyle must be classic or modern' });
+    }
+    board.set('shareStyle', body.shareStyle);
+  }
+  if (body.shareTitle !== undefined) board.set('shareTitle', String(body.shareTitle ?? '').trim().substring(0, 100));
+  if (body.shareDescription !== undefined) board.set('shareDescription', String(body.shareDescription ?? '').trim().substring(0, 1000));
+  if (body.shareShowTags !== undefined) board.set('shareShowTags', !!body.shareShowTags);
   if (body.archived !== undefined) {
     board.set('archivedAt', body.archived ? new Date() : null);
   }

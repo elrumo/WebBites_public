@@ -1,6 +1,6 @@
 <template>
   <WishlistBoard
-    v-if="board?.wishlist && !errorCopy"
+    v-if="(board?.wishlist || board?.shareStyle === 'modern') && !errorCopy"
     :board="board"
     :owner-name="ownerName"
     :items="items"
@@ -67,7 +67,7 @@
 
         <div class="grid w-full grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4">
           <div v-for="site in cards" :key="site.objectId" class="masonry-item" style="min-width: 0">
-            <BookmarkCard :website="site" readonly />
+            <BookmarkCard :website="site" readonly :hide-tags="!board.shareShowTags" />
           </div>
         </div>
 

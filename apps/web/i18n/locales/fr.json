@@ -1338,7 +1338,15 @@
       "create": "Créer le tableau",
       "updated": "Tableau mis à jour",
       "created": "Tableau créé",
-      "save_error": "Erreur lors de l’enregistrement du tableau"
+      "save_error": "Erreur lors de l’enregistrement du tableau",
+      "sharing": "Partage",
+      "share_title": "Partager ce tableau",
+      "share_off": "Vous seul pouvez le voir. Vous pourrez aussi le partager plus tard.",
+      "share_on": "Il est partagé dès sa création.",
+      "sharing_private": "Vous seul pouvez le voir.",
+      "sharing_people": "Partagé avec les personnes que vous avez invitées.",
+      "manage_sharing": "Gérer le partage",
+      "more": "Plus d’actions"
     },
     "folder": {
       "rename_title": "Renommer le dossier",
@@ -1415,7 +1423,18 @@
       "link_copied": "Lien copié",
       "link_copy_error": "Impossible de copier le lien",
       "new_link": "Nouveau lien prêt",
-      "reset_error": "Impossible de réinitialiser le lien"
+      "reset_error": "Impossible de réinitialiser le lien",
+      "design": "Apparence de la page",
+      "style_classic": "Classique",
+      "style_modern": "Moderne",
+      "style_wishlist": "Une liste de souhaits utilise toujours l’apparence moderne.",
+      "page_title": "Titre",
+      "page_description": "Description",
+      "page_texts_hint": "Affichés sur la page partagée à la place du nom et de la description du tableau. Laissez-les vides pour utiliser ceux-ci.",
+      "show_tags": "Afficher les tags au survol",
+      "show_tags_hint": "Les visiteurs voient les tags d’un signet en le survolant.",
+      "open_page": "Ouvrir la page",
+      "design_error": "Impossible d’enregistrer l’apparence de la page"
     },
     "trash": {
       "title": "Corbeille",

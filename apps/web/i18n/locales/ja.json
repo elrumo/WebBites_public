@@ -1338,7 +1338,15 @@
       "create": "ボードを作成",
       "updated": "ボードを更新しました",
       "created": "ボードを作成しました",
-      "save_error": "ボードの保存中にエラーが発生しました"
+      "save_error": "ボードの保存中にエラーが発生しました",
+      "sharing": "共有",
+      "share_title": "このボードを共有",
+      "share_off": "自分だけが見られます。あとから共有することもできます。",
+      "share_on": "作成するとすぐに共有されます。",
+      "sharing_private": "自分だけが見られます。",
+      "sharing_people": "招待したユーザーと共有しています。",
+      "manage_sharing": "共有を管理",
+      "more": "その他の操作"
     },
     "folder": {
       "rename_title": "フォルダ名を変更",
@@ -1415,7 +1423,18 @@
       "link_copied": "リンクをコピーしました",
       "link_copy_error": "リンクをコピーできませんでした",
       "new_link": "新しいリンクを作成しました",
-      "reset_error": "リンクをリセットできませんでした"
+      "reset_error": "リンクをリセットできませんでした",
+      "design": "ページのデザイン",
+      "style_classic": "クラシック",
+      "style_modern": "モダン",
+      "style_wishlist": "ほしい物リストは常にモダンのデザインを使います。",
+      "page_title": "タイトル",
+      "page_description": "説明",
+      "page_texts_hint": "共有ページで、ボードの名前と説明の代わりに表示されます。空欄にするとボードのものを使います。",
+      "show_tags": "ホバーでタグを表示",
+      "show_tags_hint": "訪問者がブックマークにポインタを合わせるとタグが表示されます。",
+      "open_page": "ページを開く",
+      "design_error": "ページのデザインを保存できませんでした"
     },
     "trash": {
       "title": "ゴミ箱",

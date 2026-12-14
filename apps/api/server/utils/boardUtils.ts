@@ -881,9 +881,22 @@ export function sanitizeBoard(
     archivedAt: archivedAt?.toISOString?.() || archivedAt || null,
     wishlist: !!board.get('wishlist'),
     giftRevealAt: board.get('giftRevealAt')?.toISOString?.() || null,
+    shareStyle: board.get('shareStyle') === 'modern' ? 'modern' : 'classic',
+    shareTitle: board.get('shareTitle') || null,
+    shareDescription: board.get('shareDescription') || null,
+    shareShowTags: !!board.get('shareShowTags'),
     createdAt: board.createdAt?.toISOString?.() || board.get('createdAt'),
     updatedAt: board.updatedAt?.toISOString?.() || board.get('updatedAt'),
   };
+}
+
+/**
+ * A board as its shared page shows it: the page's own title and description,
+ * when the owner set them, stand in for the board's, which stay private.
+ */
+export function publicBoard(board: Parse.Object): Omit<BoardResponse, 'shareTitle' | 'shareDescription'> {
+  const { shareTitle, shareDescription, ...rest } = sanitizeBoard(board);
+  return { ...rest, name: shareTitle || rest.name, description: shareDescription || rest.description };
 }
 
 /**

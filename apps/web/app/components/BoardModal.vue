@@ -2,20 +2,25 @@
   <UModal
     v-model:open="showBoardModal"
     :title="boardToEdit ? $t('boards.modal.edit_title') : $t('boards.modal.new_title')"
-    :ui="{ content: 'max-w-md', body: 'flex flex-col gap-5', footer: 'flex-wrap' }"
+    :ui="{ content: 'max-w-lg md:max-w-3xl divide-y-0', body: 'grid gap-5 md:grid-cols-[17rem_minmax(0,1fr)] md:gap-6 sm:pt-2 pt-2', footer: 'gap-2' }"
   >
     <template #body>
-      <!-- Identity: the emoji tile doubles as a live preview of icon + colour -->
-      <div class="flex items-stretch gap-2">
-        <UPopover v-model:open="emojiOpen" :ui="{ content: 'w-[19rem] max-h-[22rem] overflow-y-auto' }">
+      <!-- What the board is, beside how it behaves; stacked on a phone. -->
+      <div class="flex flex-col gap-4 md:sticky md:top-0 md:self-start md:rounded-2xl md:bg-neutral-100 md:p-5 md:dark:bg-neutral-800/60">
+      <!-- Identity, as on the native board sheet: the plate previews emoji and colour together. -->
+      <div class="flex flex-col items-center gap-4">
+        <UPopover v-model:open="emojiOpen" :ui="{ content: 'w-[19rem] max-h-[22rem] overflow-y-auto rounded-xl' }">
           <button
             type="button"
-            class="w-11 h-11 shrink-0 rounded-xl flex items-center justify-center text-2xl leading-none ring-1 ring-inset ring-default transition-all hover:ring-2 hover:ring-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-            :style="tileStyle"
+            class="group relative size-20 rounded-[1.375rem] flex items-center justify-center transition-transform duration-200 hover:scale-105 active:scale-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-primary"
+            :style="plateStyle"
             :aria-label="$t('boards.modal.choose_emoji')"
           >
-            <span v-if="form.icon">{{ form.icon }}</span>
-            <UIcon v-else name="i-tabler-mood-smile" class="w-5 h-5 text-muted" />
+            <span v-if="form.icon" class="text-[2.5rem] leading-none">{{ form.icon }}</span>
+            <UIcon v-else :name="isSmart ? 'i-tabler-sparkles' : 'i-tabler-folder-filled'" class="size-9 text-white" />
+            <span class="absolute -bottom-1.5 -end-1.5 size-7 rounded-full bg-default ring-1 ring-default shadow-sm flex items-center justify-center text-muted transition-colors group-hover:text-highlighted">
+              <UIcon name="i-tabler-mood-smile" class="size-4" />
+            </span>
           </button>
 
           <template #content>
@@ -26,6 +31,7 @@
                   size="sm"
                   class="flex-1"
                   :placeholder="$t('boards.modal.emoji_placeholder')"
+                  :ui="{ base: 'rounded-lg' }"
                   @update:model-value="pickEmoji"
                 />
                 <UButton
@@ -38,15 +44,15 @@
                 />
               </div>
               <div v-for="group in emojiGroups" :key="group.label">
-                <p class="text-[11px] font-medium uppercase tracking-wider text-muted px-1 mb-1 mt-1">
+                <div class="text-[11px] font-medium uppercase tracking-wider text-muted px-1 mb-1 mt-1">
                   {{ group.label }}
-                </p>
+                </div>
                 <div class="grid grid-cols-8">
                   <button
                     v-for="emoji in group.emojis"
                     :key="emoji"
                     type="button"
-                    class="h-9 rounded-md text-xl leading-none hover:bg-elevated transition-colors"
+                    class="h-9 rounded-lg text-xl leading-none hover:bg-elevated transition-colors"
                     :class="form.icon === emoji ? 'bg-elevated ring-1 ring-inset ring-primary' : ''"
                     @click="pickEmoji(emoji)"
                   >
@@ -60,52 +66,85 @@
 
         <UInput
           v-model="form.name"
-          class="flex-1"
+          class="w-full"
           size="xl"
           :placeholder="$t('boards.modal.name_placeholder')"
           :maxlength="100"
           autofocus
-          :ui="{ base: 'h-11 font-medium' }"
+          :ui="{ base: 'h-12 rounded-xl text-center text-lg font-semibold' }"
           @keydown.enter="save"
         />
+
+        <div class="grid grid-cols-7 gap-2" role="radiogroup" :aria-label="$t('boards.modal.colour')">
+          <button
+            v-for="color in presetColors"
+            :key="color"
+            type="button"
+            role="radio"
+            :aria-checked="form.color === color"
+            :aria-label="color"
+            class="size-6 rounded-full ring-offset-2 ring-offset-neutral-50 dark:ring-offset-neutral-700 transition-transform hover:scale-110 focus:outline-none focus-visible:ring-2"
+            :class="{ 'ring-2': form.color === color }"
+            :style="{ backgroundColor: color, color }"
+            @click="form.color = color"
+          />
+        </div>
       </div>
 
       <UTextarea
         v-model="form.description"
+        class="w-full"
         :placeholder="$t('boards.modal.description_placeholder')"
         :maxlength="1000"
         :rows="2"
         autoresize
+        :ui="{ base: 'rounded-xl bg-default dark:bg-default ring-accented dark:ring-accented md:text-sm' }"
       />
+      </div>
 
-      <UFormField
-        :label="$t('boards.modal.inside')"
-        :help="$t('boards.modal.inside_help')"
-      >
+      <div class="flex min-w-0 flex-col gap-5">
+
+      <!-- With no folders there is nowhere else to put it. -->
+      <section v-if="parentOptions.length > 1" class="flex flex-col gap-2">
+        <h3 class="sheet-label">{{ $t('boards.modal.inside') }}</h3>
         <USelectMenu
           v-model="form.parentId"
           :items="parentOptions"
           value-key="value"
           label-key="label"
+          icon="i-tabler-folder"
           class="w-full"
+          :ui="{ base: 'rounded-xl' }"
         />
-      </UFormField>
+      </section>
 
-      <UFormField :label="$t('boards.modal.how_added')">
-        <URadioGroup
-          v-model="form.mode"
-          variant="card"
-          size="sm"
-          :items="modeOptions"
-          :ui="{ fieldset: 'gap-2', item: 'bg-elevated/40 has-data-[state=checked]:bg-primary/5', base: 'dark:ring-neutral-500', description: 'text-xs' }"
-        />
-      </UFormField>
+      <section class="flex flex-col gap-2">
+        <h3 class="sheet-label">{{ $t('boards.modal.how_added') }}</h3>
+        <!-- Segmented, like the native sheet's filing picker. -->
+        <div
+          role="radiogroup"
+          :aria-label="$t('boards.modal.how_added')"
+          class="grid grid-cols-2 gap-1 p-1 rounded-xl bg-neutral-200/60 dark:bg-neutral-800"
+        >
+          <button
+            v-for="option in modeOptions"
+            :key="option.value"
+            type="button"
+            role="radio"
+            :aria-checked="form.mode === option.value"
+            class="flex items-center justify-center gap-1.5 h-9 rounded-lg text-sm font-medium transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+            :class="form.mode === option.value ? 'bg-white dark:bg-neutral-600 text-highlighted shadow-sm' : 'text-muted hover:text-default'"
+            @click="form.mode = option.value"
+          >
+            <UIcon :name="option.icon" class="size-4" />
+            {{ option.label }}
+          </button>
+        </div>
+        <div class="sheet-footnote">{{ isSmart ? $t('boards.modal.mode_smart_help') : $t('boards.modal.mode_manual_help') }}</div>
+      </section>
 
       <!-- Smart rules (shown when mode is smart) -->
-      <div
-        v-if="isSmart"
-        class="flex flex-col gap-4 p-4 rounded-xl bg-elevated/60 ring-1 ring-inset ring-default"
-      >
+      <div v-if="isSmart" class="sheet-card gap-4 p-4">
         <UFormField
           :label="$t('boards.modal.ai_topics')"
           :hint="$t('boards.modal.ai_topics_hint')"
@@ -115,6 +154,7 @@
             v-model="topicsInput"
             :placeholder="$t('boards.modal.topics_placeholder')"
             class="w-full"
+            :ui="{ base: 'rounded-xl' }"
           />
         </UFormField>
 
@@ -178,57 +218,130 @@
         />
       </div>
 
-      <UFormField :label="$t('boards.modal.colour')">
-        <div class="flex gap-2 flex-wrap">
-          <button
-            v-for="color in presetColors"
-            :key="color"
-            type="button"
-            class="w-7 h-7 rounded-full flex items-center justify-center transition-transform hover:scale-110 focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-primary"
-            :style="{ backgroundColor: color }"
-            :aria-pressed="form.color === color"
-            @click="form.color = color"
-          >
-            <UIcon v-if="form.color === color" name="i-tabler-check" class="w-4 h-4 text-white" />
-          </button>
+      <!-- Sharing: off until asked for, and applied once the board exists. -->
+      <section v-if="!boardToEdit" class="flex flex-col gap-2">
+        <h3 class="sheet-label">{{ $t('boards.modal.sharing') }}</h3>
+        <div class="sheet-card">
+          <div class="sheet-row">
+            <span class="sheet-tile" :class="{ 'sheet-tile--on': share.on }">
+              <UIcon :name="share.on ? 'i-tabler-users' : 'i-tabler-lock'" class="size-4" />
+            </span>
+            <USwitch
+              v-model="share.on"
+              class="flex-1 min-w-0"
+              :ui="SWITCH_ROW_UI"
+              :label="$t('boards.modal.share_title')"
+              :description="share.on ? $t('boards.modal.share_on') : $t('boards.modal.share_off')"
+            />
+          </div>
+
+          <template v-if="share.on">
+            <div class="sheet-row">
+              <span class="sheet-tile" :class="{ 'sheet-tile--on': share.visibility === 'link' }">
+                <UIcon :name="share.visibility === 'link' ? 'i-tabler-world' : 'i-tabler-lock'" class="size-4" />
+              </span>
+              <div class="min-w-0 flex-1">
+                <USelect
+                  v-model="share.visibility"
+                  :items="accessOptions"
+                  value-key="value"
+                  variant="ghost"
+                  size="sm"
+                  class="-ms-2.5 w-fit max-w-full"
+                  :ui="{ base: 'font-medium' }"
+                />
+                <div class="text-xs text-muted">
+                  {{ share.visibility === 'link' ? $t('boards.share.link_on') : $t('boards.share.link_off') }}
+                </div>
+              </div>
+            </div>
+
+            <div class="sheet-row sheet-row--stack">
+              <!-- One field for the addresses and their access, as in the share dialog. -->
+              <div
+                class="flex min-w-0 items-center rounded-xl bg-default ring-1 ring-inset transition-shadow focus-within:ring-2"
+                :class="invalidEmails.length ? 'ring-error' : 'ring-accented focus-within:ring-primary'"
+              >
+                <UInputTags
+                  v-model="share.emails"
+                  variant="none"
+                  size="lg"
+                  class="flex-1 min-w-0"
+                  icon="i-tabler-mail"
+                  :placeholder="$t('boards.share.add_emails')"
+                  :delimiter="/[,;\s]/"
+                  add-on-paste
+                  add-on-blur
+                  :max="MAX_PER_INVITE"
+                  :aria-label="$t('boards.share.invite_people')"
+                />
+                <USelect
+                  v-model="share.role"
+                  :items="roleOptions"
+                  value-key="value"
+                  variant="none"
+                  class="shrink-0 w-auto me-1"
+                  :ui="{ base: 'text-muted' }"
+                />
+              </div>
+              <div v-if="invalidEmails.length" class="px-1 text-xs text-error">
+                {{ $t('boards.share.invalid_emails', { emails: invalidEmails.join(', ') }, invalidEmails.length) }}
+              </div>
+              <div v-else class="px-1 text-xs text-muted">{{ $t('boards.share.invite_hint') }}</div>
+            </div>
+
+            <template v-if="share.visibility === 'link'">
+              <div class="sheet-row">
+                <span class="sheet-tile" :class="{ 'sheet-tile--on': share.wishlist }">
+                  <UIcon name="i-tabler-gift" class="size-4" />
+                </span>
+                <USwitch
+                  v-model="share.wishlist"
+                  class="flex-1 min-w-0"
+                  :ui="SWITCH_ROW_UI"
+                  :label="$t('wishlist.settings_toggle')"
+                  :description="$t('wishlist.settings_hint')"
+                />
+              </div>
+            </template>
+          </template>
         </div>
-      </UFormField>
+      </section>
+
+      <!-- An existing board is shared from its own dialog, opened over this one. -->
+      <section v-else-if="isOwner" class="flex flex-col gap-2">
+        <h3 class="sheet-label">{{ $t('boards.modal.sharing') }}</h3>
+        <button type="button" class="sheet-card sheet-row text-left transition-colors hover:bg-neutral-100/70 dark:hover:bg-neutral-700/40" @click="store.openShareBoard(liveBoard)">
+          <span class="sheet-tile" :class="{ 'sheet-tile--on': liveBoard.shared }">
+            <UIcon :name="liveBoard.visibility === 'link' ? 'i-tabler-world' : liveBoard.shared ? 'i-tabler-users' : 'i-tabler-lock'" class="size-4" />
+          </span>
+          <span class="min-w-0 flex-1">
+            <span class="block text-sm font-medium text-highlighted">{{ $t('boards.modal.manage_sharing') }}</span>
+            <span class="block text-xs text-muted">{{ sharingSummary }}</span>
+          </span>
+          <UIcon name="i-tabler-chevron-right" class="size-4 text-dimmed" />
+        </button>
+      </section>
+      </div>
     </template>
 
     <template #footer>
+      <!-- The rarer board actions wait behind one button. -->
+      <UDropdownMenu v-if="boardToEdit" :items="moreItems" :content="{ align: 'start' }">
+        <UButton
+          icon="i-tabler-dots"
+          color="neutral"
+          variant="ghost"
+          :loading="deleting || archiving || duplicating"
+          :aria-label="$t('boards.modal.more')"
+        />
+      </UDropdownMenu>
+      <UButton color="neutral" variant="ghost" class="ms-auto" :label="$t('common.cancel')" @click="showBoardModal = false" />
       <UButton
-        v-if="boardToEdit"
-        color="error"
-        variant="ghost"
-        class="mr-auto"
-        :loading="deleting"
-        :label="$t('boards.delete_board')"
-        @click="handleDelete"
-      />
-      <!-- Archiving is the gentler half of deleting: the board keeps its
-           bookmarks and only leaves the sidebar. -->
-      <UButton
-        v-if="boardToEdit"
         color="neutral"
-        variant="ghost"
-        icon="i-tabler-archive"
-        :loading="archiving"
-        :label="$t('boards.archive')"
-        @click="handleArchive"
-      />
-      <UButton
-        v-if="boardToEdit"
-        color="neutral"
-        variant="ghost"
-        icon="i-tabler-copy"
-        :loading="duplicating"
-        :label="$t('boards.duplicate')"
-        @click="handleDuplicate"
-      />
-      <UButton color="neutral" variant="ghost" :label="$t('common.cancel')" :class="boardToEdit ? '' : 'ml-auto'" @click="showBoardModal = false" />
-      <UButton
+        variant="solid"
         :loading="saving"
-        :disabled="!form.name.trim() || !smartRuleValid"
+        :disabled="!canSave"
         :label="boardToEdit ? $t('boards.modal.save_changes') : $t('boards.modal.create')"
         @click="save"
       />
@@ -241,18 +354,22 @@ import { ref, watch, computed } from 'vue'
 import { storeToRefs } from 'pinia'
 import { useStore } from '~/stores/myStore'
 import { MATCH_OPTIONS } from '~/components/AutomationConditions.vue'
+// Also brings the share dialog's sheet-* row styles.
+import { EMAIL, MAX_PER_INVITE, SWITCH_ROW_UI, boardPlateStyle, useShareOptions } from '~/components/ShareBoardModal.vue'
+import { suggestBoardEmoji } from '~/utils/boardEmoji'
 
 const store = useStore()
 const { t } = useI18n()
 const { showBoardModal, boardToEdit, boards } = storeToRefs(store)
+const { roleOptions, accessOptions } = useShareOptions()
 
 const saving = ref(false)
 const deleting = ref(false)
 const emojiOpen = ref(false)
 
 const modeOptions = computed(() => [
-  { value: 'manual', label: t('boards.modal.mode_manual'), description: t('boards.modal.mode_manual_help') },
-  { value: 'smart', label: t('boards.modal.mode_smart'), description: t('boards.modal.mode_smart_help') }
+  { value: 'manual', label: t('boards.modal.mode_manual'), icon: 'i-tabler-hand-finger' },
+  { value: 'smart', label: t('boards.modal.mode_smart'), icon: 'i-tabler-sparkles' }
 ])
 
 const presetColors = [
@@ -292,7 +409,35 @@ const defaultForm = () => ({
 const form = ref(defaultForm())
 const topicsInput = ref('')
 
+// Sharing a new board starts off; it is applied once the board exists.
+const defaultShare = () => ({ on: false, visibility: 'link', emails: [], role: 'viewer', wishlist: false })
+const share = ref(defaultShare())
+const validEmails = computed(() => [...new Set(share.value.emails.map(e => e.trim().toLowerCase()).filter(e => EMAIL.test(e)))])
+const invalidEmails = computed(() => share.value.emails.map(e => e.trim()).filter(e => e && !EMAIL.test(e)))
+
 const isSmart = computed(() => form.value.mode === 'smart')
+const canSave = computed(() => !!form.value.name.trim() && smartRuleValid.value && !(share.value.on && invalidEmails.value.length))
+
+// Until an emoji is picked by hand, a new board's emoji follows its name.
+const iconPicked = ref(false)
+watch(() => form.value.name, (name) => {
+  if (!boardToEdit.value && !iconPicked.value) form.value.icon = suggestBoardEmoji(name)
+})
+
+const isOwner = computed(() => (boardToEdit.value?.role ?? 'owner') === 'owner')
+// The share dialog updates the sidebar's copy, not boardToEdit.
+const liveBoard = computed(() => boards.value.find(b => b.id === boardToEdit.value?.id) ?? boardToEdit.value)
+const sharingSummary = computed(() => liveBoard.value?.visibility === 'link'
+  ? t('boards.share.link_on')
+  : liveBoard.value?.shared ? t('boards.modal.sharing_people') : t('boards.modal.sharing_private'))
+
+const moreItems = computed(() => [
+  [
+    { label: t('boards.duplicate'), icon: 'i-tabler-copy', onSelect: handleDuplicate },
+    { label: t('boards.archive'), icon: 'i-tabler-archive', onSelect: handleArchive }
+  ],
+  [{ label: t('boards.delete_board'), icon: 'i-tabler-trash', color: 'error', onSelect: handleDelete }]
+])
 
 // A smart board needs something to match on, and every condition needs a value.
 const smartRuleValid = computed(() => {
@@ -335,11 +480,7 @@ const handleArchive = async () => {
   archiving.value = false
 }
 
-// Tint the tile with the chosen colour so icon + colour are previewed together.
-const tileStyle = computed(() => form.value.color
-  ? { backgroundColor: form.value.color + '26' }
-  : undefined
-)
+const plateStyle = computed(() => boardPlateStyle(form.value.color))
 
 // Keep only the first grapheme so pasted text or a ZWJ sequence stays one emoji.
 const pickEmoji = (val) => {
@@ -347,6 +488,7 @@ const pickEmoji = (val) => {
     ? [...new Intl.Segmenter().segment(val)][0]?.segment
     : Array.from(val)[0]
   form.value.icon = (first || '').trim()
+  iconPicked.value = true
   emojiOpen.value = false
 }
 
@@ -367,6 +509,8 @@ watch(showBoardModal, (val) => {
     store.newBoardWebsiteIds = []
   }
   if (val) {
+    share.value = defaultShare()
+    iconPicked.value = false
     if (boardToEdit.value) {
       // Edit mode: populate from existing board
       form.value = {
@@ -412,7 +556,7 @@ async function loadRule(boardId) {
 }
 
 const save = async () => {
-  if (!form.value.name.trim() || !smartRuleValid.value || saving.value) return
+  if (!canSave.value || saving.value) return
 
   saving.value = true
   try {
@@ -462,8 +606,14 @@ const save = async () => {
           console.error('Error adding bookmarks to the new board:', error)
           store.showAlert({ message: t('bookmark_options.add_error'), type: 'danger' })
         }
-      } else {
+      } else if (!share.value.on) {
         store.showAlert({ message: t('boards.modal.created') })
+      }
+      if (share.value.on) {
+        const created = { ...response.board }
+        showBoardModal.value = false
+        await applySharing(created)
+        return
       }
     }
 
@@ -473,6 +623,44 @@ const save = async () => {
     store.showAlert({ message: t('boards.modal.save_error'), type: 'danger' })
   } finally {
     saving.value = false
+  }
+}
+
+/**
+ * Share a board that was just made, as the sharing section asked. A link, or
+ * invitations the server could not email, are shown in the share dialog.
+ */
+async function applySharing(board) {
+  const { visibility, role, wishlist } = share.value
+  const emails = validEmails.value
+  const { updateBoardSharing, inviteToBoard, updateBoard } = useBoards()
+  let unsentInvites = []
+  try {
+    if (visibility === 'link') {
+      const response = await updateBoardSharing(board.id, 'link')
+      store.replaceBoard({ ...response.board, visibility: 'link', shared: true })
+      if (wishlist) {
+        const { board: updated } = await updateBoard(board.id, { wishlist: true })
+        store.replaceBoard({ id: updated.id, wishlist: updated.wishlist })
+      }
+    }
+    if (emails.length) {
+      const { inviteLinks } = await inviteToBoard(board.id, emails.map(email => ({ email, role })))
+      unsentInvites = Array.isArray(inviteLinks) ? inviteLinks : []
+      store.replaceBoard({ id: board.id, shared: true })
+    }
+  } catch (error) {
+    console.error('Error sharing the new board:', error)
+    store.showAlert({ message: error?.data?.message || t('boards.share.access_error'), type: 'danger' })
+  }
+
+  const live = boards.value.find(b => b.id === board.id) ?? board
+  if (visibility === 'link' || unsentInvites.length) {
+    store.openShareBoard({ ...live, unsentInvites })
+  } else if (emails.length) {
+    store.showAlert({ message: t('boards.share.invited', emails.length) })
+  } else {
+    store.showAlert({ message: t('boards.modal.created') })
   }
 }
 
@@ -490,3 +678,4 @@ const handleDelete = async () => {
   deleting.value = false
 }
 </script>
+

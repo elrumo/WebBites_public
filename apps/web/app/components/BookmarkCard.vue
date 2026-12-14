@@ -447,7 +447,7 @@
 
                       <Transition name="slide-up" >
                           <p
-                              v-if="website.siteDescription && (userOptions.showDescription || readonly) && !isProduct"
+                              v-if="website.siteDescription && userOptions.showDescription && !isProduct"
                               class="card-description"
                           >
                               {{ website.siteDescription }}
@@ -571,6 +571,11 @@ const props = defineProps({
     // A card on a public shared board: no selection, pin, menu or drag (all of
     // them need the owner's session), and a click just opens the page.
     readonly: {
+        type: Boolean,
+        default: false
+    },
+    // A shared board whose owner keeps the tags to themselves.
+    hideTags: {
         type: Boolean,
         default: false
     }
@@ -931,6 +936,7 @@ const showPreviewTags = computed(() =>
     && type.value != 'textNote'
     && type.value != 'game'
     && !!userOptions.value.previewTags
+    && !props.hideTags
     && userOptions.value.displayMode != 'compact'
 );
 
@@ -1223,58 +1229,6 @@ onMounted(() => {
        A website card always lifts: its URL row needs the room. */
     .bookmark-card-base.grid-item:not(.media):not(.mobile):not(.no-preview-tags:not(.website)):hover > .card-header{
         @apply -translate-y-4;
-    }
-
-    /* ----------------------------------------------------------------
-       READONLY (public shared board) — the grid's hover choreography
-       (lift the image, raise the title, slide the footer up) is for the
-       owner's cards; here the card holds still. Tailwind v4 moves things
-       with the `translate` property, so `transform: none` alone would not
-       stop it. The URL row keeps exactly one line of room under the
-       description and fades in on hover, so nothing shifts. Touch screens
-       have no hover, so there it stays visible.
-       ---------------------------------------------------------------- */
-    .bookmark-card-base.readonly.grid-item{
-        aspect-ratio: auto !important;
-    }
-
-    .bookmark-card-base.readonly > .card-header{
-        height: auto !important;
-        aspect-ratio: 16 / 10;
-        transform: none !important;
-        translate: none !important;
-    }
-
-    .bookmark-card-base.readonly .card-body-content{
-        transform: none !important;
-        translate: none !important;
-    }
-
-    .bookmark-card-base.readonly .card-description{
-        -webkit-line-clamp: 2;
-    }
-
-    .bookmark-card-base.readonly .footer-bookmark-card{
-        position: static !important;
-        width: 100% !important;
-        height: 1rem;
-        padding-top: 0;
-        margin-top: 0.25rem;
-        transform: none !important;
-        translate: none !important;
-        opacity: 0 !important;
-    }
-
-    .bookmark-card-base.readonly:hover .footer-bookmark-card,
-    .bookmark-card-base.readonly:focus-within .footer-bookmark-card,
-    .bookmark-card-base.readonly.mobile .footer-bookmark-card{
-        opacity: 0.7 !important;
-    }
-
-    @media (hover: none){
-        .bookmark-card-base.readonly .footer-bookmark-card{
-            opacity: 0.7 !important;
-        }
     }
 
     /* The link glyph is a 24px icon in a 12px slot; unchecked it props the
