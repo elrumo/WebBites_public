@@ -1,4 +1,5 @@
 import { defineHandler, getRouterParam, getQuery } from 'nitro/h3';
+import Parse from 'parse/node.js';
 import {
   initParseForBoards, openSharedBoard, getBoardBookmarkEntries, countBoardBookmarks, sanitizeBoard,
 } from '#root/server/utils/boardUtils';
@@ -10,7 +11,7 @@ defineRouteMeta({
   openAPI: {
     tags: ['Board Sharing'],
     summary: 'Access a shared board (public)',
-    description: 'Retrieves a shared board via its publicSlug. Access depends on visibility: link (token in query param), email_list (auth + email check), email_domain (auth + domain check). Private boards always return 403. On a wishlist each item carries `gifted`, except for the signed-in owner before `giftRevealAt` (then `giftsHidden` is true); the owner also gets `gift` (who, when) once revealed.',
+    description: 'Retrieves a shared board via its publicSlug. Access depends on visibility: link (token in query param), email_list (auth + email check), email_domain (auth + domain check). Private boards always return 403. On a wishlist each item carries `gifted`, except for the signed-in owner before `giftRevealAt` (then `giftsHidden` is true); the owner also gets `gift` (who, when) once revealed. The first page (skip 0) carries `live`: ids of `boardPulses` rows to subscribe to over Parse LiveQuery (by objectId); one moves whenever the board or its bookmarks (`items`) or its gifts (`gifts`, only to those who may see gifts) change, and the page then refetches.',
     security: [],
     parameters: [
       { name: 'publicSlug', in: 'path', required: true, schema: { type: 'string' } },
@@ -37,10 +38,11 @@ export default defineHandler(async (event) => {
   const ownerId = board.get('owner')?.id as string;
   const isOwner = viewerId === ownerId;
   const showGifts = canSeeGifts(board, viewerId);
-  const [entries, total, gifts] = await Promise.all([
+  const [entries, total, gifts, live] = await Promise.all([
     getBoardBookmarkEntries(board.id, limit, skip, ['siteLogo']),
     countBoardBookmarks(board.id),
     showGifts ? giftsOnBoard(board.id) : null,
+    skip === 0 ? livePulses(board.id, showGifts) : undefined,
   ]);
 
   const items = entries.map((entry) => {
@@ -77,5 +79,34 @@ export default defineHandler(async (event) => {
     totalBookmarks: total,
     isOwner,
     giftsHidden: !!board.get('wishlist') && !showGifts,
+    ...(live ? { live } : {}),
   };
 });
+
+/**
+ * The `boardPulses` rows a visitor may watch (apps/parse cloud/boardPulses.js),
+ * made on the board's first view. Without them the page still works, only
+ * not live, so a failure here never fails the board.
+ */
+async function livePulses(boardId: string, withGifts: boolean) {
+  try {
+    const [items, gifts] = await Promise.all([pulseId(boardId, 'items'), withGifts ? pulseId(boardId, 'gifts') : null]);
+    return { items, gifts };
+  } catch (error: any) {
+    console.error('[public board] live pulses unavailable:', error?.message || error);
+    return undefined;
+  }
+}
+
+async function pulseId(boardId: string, kind: 'items' | 'gifts'): Promise<string> {
+  const board = { __type: 'Pointer', className: 'boards', objectId: boardId };
+  const found = await new Parse.Query('boardPulses').equalTo('board', board).equalTo('kind', kind).first({ useMasterKey: true });
+  if (found) return found.id;
+  // ponytail: two first views at once can make two rows; the triggers move every match, so both stay live.
+  const pulse = new Parse.Object('boardPulses', { board, kind, rev: 0 });
+  const acl = new Parse.ACL();
+  acl.setPublicReadAccess(true);
+  pulse.setACL(acl);
+  await pulse.save(null, { useMasterKey: true });
+  return pulse.id;
+}

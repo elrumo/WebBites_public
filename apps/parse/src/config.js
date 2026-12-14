@@ -89,7 +89,7 @@ const config = {
     enableForAuthenticatedUser: true,
   },
   liveQuery: {
-    classNames: ['_User', '_Session', 'bookmarksToImport', 'feedback', 'ImportSession', 'plans', 'spaces', 'userOptions', 'waitlist', 'websites'],
+    classNames: ['_User', '_Session', 'bookmarksToImport', 'feedback', 'ImportSession', 'plans', 'spaces', 'userOptions', 'waitlist', 'websites', 'boardPulses'],
     ...(redisLiveQueryUrl ? { redisURL: redisLiveQueryUrl } : {}),
   },
   startLiveQueryServer: true,

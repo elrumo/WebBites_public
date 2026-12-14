@@ -162,6 +162,28 @@ module.exports = {
       },
     },
     {
+      // Live updates for shared boards (cloud/boardPulses.js): a counter per
+      // board and `kind` ('items' or 'gifts') that the cloud triggers move and
+      // a shared board's page subscribes to by id. Rows are public-read and
+      // made only by the API with the master key. LiveQuery checks `find` when
+      // a client subscribes and `get` for each event (the subscription is by
+      // objectId); cloud/boardPulses.js narrows that to one row by id, over
+      // LiveQuery only. Clients never see which board a pulse belongs to.
+      className: 'boardPulses',
+      fields: {
+        board: { type: 'Pointer', targetClass: 'boards' },
+        kind: { type: 'String' },
+        rev: { type: 'Number' },
+      },
+      indexes: {
+        board_1: { board: 1 },
+      },
+      classLevelPermissions: {
+        find: { '*': true }, get: { '*': true }, count: {}, create: {}, update: {}, delete: {}, addField: {},
+        protectedFields: { '*': ['board', 'kind'] },
+      },
+    },
+    {
       // The bell's history: one row per thing that happened on a board the
       // recipient can see. Read through `GET /v1/me/notifications` with the
       // master key, so no client permission at all. Repeated item events by

@@ -168,7 +168,7 @@
 </template>
 
 <script setup>
-import { ref, reactive, computed, onMounted } from 'vue'
+import { ref, reactive, computed, onMounted, watch } from 'vue'
 import { productCardOf, productPriceLabel, productThumbnail } from '~/composables/useProductPage'
 
 const props = defineProps({
@@ -256,11 +256,22 @@ onMounted(() => {
     Object.assign(mine, JSON.parse(localStorage.getItem(STORE) || '{}'))
     giverName.value = localStorage.getItem(NAME_STORE) || ''
   } catch { /* nothing saved */ }
-  // A claim this browser remembers but the server no longer has was undone elsewhere.
+  forgetUndone()
+})
+
+// A claim this browser remembers but the server no longer has was undone elsewhere.
+const forgetUndone = () => {
   for (const item of props.items) {
     if (mine[item.website.id] && item.gifted === false) delete mine[item.website.id]
   }
   save()
+}
+
+// A live refresh (the page swaps in a new list) is the server's word on every
+// gift: drop what this tab assumed since it loaded.
+watch(() => props.items, () => {
+  for (const id of Object.keys(changed)) delete changed[id]
+  forgetUndone()
 })
 
 const isTaken = item => changed[item.website.id] ?? item.gifted ?? false

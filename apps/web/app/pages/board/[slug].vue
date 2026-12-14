@@ -13,7 +13,7 @@
     :token="token"
     @load-more="loadMore"
   />
-  <div v-else class="shared-board dark relative min-h-screen overflow-x-clip bg-neutral-800 text-neutral-100">
+  <div v-else class="shared-board relative min-h-screen overflow-x-clip bg-neutral-100 text-neutral-900 dark:bg-neutral-800 dark:text-neutral-100">
     <div
       aria-hidden="true"
       class="grain-overlay pointer-events-none fixed left-0 top-0 h-screen w-screen opacity-40 mix-blend-multiply"
@@ -39,9 +39,9 @@
 
     <main class="relative z-10 mx-auto max-w-7xl px-4 pb-16">
       <div v-if="errorCopy" class="flex max-w-lg flex-col items-start gap-3 py-24">
-        <UIcon :name="errorCopy.icon" class="size-10 text-neutral-400" />
+        <UIcon :name="errorCopy.icon" class="size-10 text-muted" />
         <h1 class="text-3xl font-extrabold tracking-tight">{{ errorCopy.title }}</h1>
-        <p class="text-neutral-400">{{ errorCopy.text }}</p>
+        <p class="text-muted">{{ errorCopy.text }}</p>
         <UButton to="/" color="neutral" class="mt-2 rounded-full font-bold" :label="$t('boards.go_home')" />
       </div>
 
@@ -49,9 +49,9 @@
         <section class="flex max-w-3xl flex-col items-start gap-3 pb-10 pt-8 sm:pb-12 sm:pt-14">
           <span v-if="board.icon" class="text-6xl leading-none sm:text-7xl" aria-hidden="true">{{ board.icon }}</span>
           <h1 class="break-words text-4xl font-extrabold leading-[1.02] tracking-tight sm:text-6xl">{{ board.name }}</h1>
-          <p v-if="board.description" class="max-w-prose text-lg leading-snug text-neutral-300">{{ board.description }}</p>
+          <p v-if="board.description" class="max-w-prose text-lg leading-snug text-toned">{{ board.description }}</p>
 
-          <div class="mt-3 flex flex-wrap items-center gap-x-6 gap-y-2 text-sm text-neutral-400">
+          <div class="mt-3 flex flex-wrap items-center gap-x-6 gap-y-2 text-sm text-muted">
             <span class="flex items-center gap-2">
               <span
                 class="flex size-6 items-center justify-center rounded-full text-xs font-bold text-neutral-900"
@@ -63,7 +63,7 @@
           </div>
         </section>
 
-        <p v-if="!items.length" class="py-16 text-neutral-400">{{ $t('boards.public.empty') }}</p>
+        <p v-if="!items.length" class="py-16 text-muted">{{ $t('boards.public.empty') }}</p>
 
         <div class="grid w-full grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4">
           <div v-for="site in cards" :key="site.objectId" class="masonry-item" style="min-width: 0">
@@ -82,9 +82,9 @@
           />
         </div>
 
-        <footer class="mt-20 flex flex-col gap-4 border-t border-white/10 pt-8 sm:flex-row sm:items-center sm:justify-between">
+        <footer class="mt-20 flex flex-col gap-4 border-t border-black/10 pt-8 dark:border-white/10 sm:flex-row sm:items-center sm:justify-between">
           <div class="flex flex-col items-start gap-3">
-            <p class="max-w-md text-neutral-400">
+            <p class="max-w-md text-muted">
               {{ $t('boards.public.footer') }}
             </p>
             <LanguagePicker />
@@ -103,7 +103,7 @@
 </template>
 
 <script setup>
-import { ref, computed } from 'vue'
+import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
 
 const { t } = useI18n()
 
@@ -124,8 +124,8 @@ const PAGE_SIZE = 50
 // The request's cookies go along on the server render too: a wishlist keeps
 // its gifts from its own owner, and only a session says who that is.
 const requestFetch = useRequestFetch()
-const fetchPage = (skip) => requestFetch(`/api/v1/public/boards/${encodeURIComponent(slug)}`, {
-  query: { token, limit: PAGE_SIZE, skip }
+const fetchPage = (skip, limit = PAGE_SIZE) => requestFetch(`/api/v1/public/boards/${encodeURIComponent(slug)}`, {
+  query: { token, limit, skip }
 })
 
 const { data, error } = await useAsyncData(`public-board-${slug}`, () => fetchPage(0))
@@ -187,6 +187,53 @@ const loadMore = async () => {
     loadingMore.value = false
   }
 }
+
+// ─── Live ─────────────────────────────────────────────────────────────────
+// The first page carries ids of `boardPulses` rows that move whenever the
+// board, its bookmarks or its gifts change (apps/parse cloud/boardPulses.js).
+// Watch them over Parse LiveQuery and refetch what is shown when one moves.
+let refreshTimer = null
+const refresh = () => {
+  clearTimeout(refreshTimer)
+  // A batch (trashing a bookmark on several boards, a bulk move) moves a pulse
+  // once per row: answer only the last.
+  refreshTimer = setTimeout(async () => {
+    try {
+      const page = await fetchPage(0, Math.min(Math.max(fetched.value, PAGE_SIZE), 500))
+      data.value = page
+      items.value = (page?.items ?? []).filter(item => item?.website?.id)
+      fetched.value = page?.items?.length ?? 0
+    } catch (e) {
+      console.error('Error refreshing the shared board:', e)
+    }
+  }, 400)
+}
+
+const subscriptions = []
+let unmounted = false
+onMounted(async () => {
+  const Parse = window.Parse
+  const ids = Object.values(data.value?.live ?? {}).filter(Boolean)
+  if (!Parse?.liveQueryServerURL || !ids.length) return
+  for (const id of ids) {
+    try {
+      const subscription = await new Parse.Query('boardPulses').equalTo('objectId', id).subscribe()
+      if (unmounted) return subscription.unsubscribe()
+      subscriptions.push(subscription)
+      subscription.on('update', refresh)
+      // Opening (and opening again after a dropped connection, a phone waking
+      // up) follows a stretch nobody was listening: catch up on it.
+      subscription.on('open', refresh)
+    } catch (e) {
+      console.error('Live updates for the shared board are unavailable:', e)
+    }
+  }
+})
+onBeforeUnmount(() => {
+  unmounted = true
+  clearTimeout(refreshTimer)
+  for (const subscription of subscriptions) subscription.unsubscribe()
+})
 
 // Bookmark URLs are user content; only web links reach the card's href.
 // BookmarkCard wants the Parse-style `objectId` the public payload calls `id`.
