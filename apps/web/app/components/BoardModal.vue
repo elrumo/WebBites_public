@@ -75,20 +75,28 @@
           @keydown.enter="save"
         />
 
-        <div class="grid grid-cols-7 gap-2" role="radiogroup" :aria-label="$t('boards.modal.colour')">
-          <button
-            v-for="color in presetColors"
-            :key="color"
-            type="button"
-            role="radio"
-            :aria-checked="form.color === color"
-            :aria-label="color"
-            class="size-6 rounded-full ring-offset-2 ring-offset-neutral-50 dark:ring-offset-neutral-700 transition-transform hover:scale-110 focus:outline-none focus-visible:ring-2"
-            :class="{ 'ring-2': form.color === color }"
-            :style="{ backgroundColor: color, color }"
-            @click="form.color = color"
-          />
-        </div>
+        <URadioGroup
+          v-model="form.color"
+          :items="presetColors"
+          :legend="$t('boards.modal.colour')"
+          variant="card"
+          indicator="hidden"
+          orientation="horizontal"
+          :ui="{
+            legend: 'sr-only',
+            fieldset: 'grid grid-cols-7 gap-2',
+            item: 'p-0 border-0 rounded-full has-focus-visible:ring-2 has-focus-visible:ring-primary',
+          }"
+        >
+          <template #label="{ item }">
+            <span
+              class="block size-6 rounded-full ring-offset-2 ring-offset-neutral-50 dark:ring-offset-neutral-700 transition-transform hover:scale-110"
+              :class="{ 'ring-2': form.color === item.value }"
+              :style="{ backgroundColor: item.value, color: item.value }"
+            />
+            <span class="sr-only">{{ item.label }}</span>
+          </template>
+        </URadioGroup>
       </div>
 
       <UTextarea
@@ -120,26 +128,19 @@
 
       <section class="flex flex-col gap-2">
         <h3 class="sheet-label">{{ $t('boards.modal.how_added') }}</h3>
-        <!-- Segmented, like the native sheet's filing picker. -->
-        <div
-          role="radiogroup"
-          :aria-label="$t('boards.modal.how_added')"
-          class="grid grid-cols-2 gap-1 p-1 rounded-xl bg-neutral-200/60 dark:bg-neutral-800"
-        >
-          <button
-            v-for="option in modeOptions"
-            :key="option.value"
-            type="button"
-            role="radio"
-            :aria-checked="form.mode === option.value"
-            class="flex items-center justify-center gap-1.5 h-9 rounded-lg text-sm font-medium transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-            :class="form.mode === option.value ? 'bg-white dark:bg-neutral-600 text-highlighted shadow-sm' : 'text-muted hover:text-default'"
-            @click="form.mode = option.value"
-          >
-            <UIcon :name="option.icon" class="size-4" />
-            {{ option.label }}
-          </button>
-        </div>
+        <!-- Segmented, like the native sheet's filing picker (and Settings' pane list). -->
+        <UTabs
+          v-model="form.mode"
+          :items="modeOptions"
+          :content="false"
+          color="neutral"
+          class="w-full"
+          :ui="{
+            list: 'w-full rounded-xl bg-neutral-200/60 dark:bg-neutral-800',
+            indicator: 'rounded-lg bg-white dark:bg-neutral-600 shadow-sm',
+            trigger: 'flex-1 justify-center h-8 data-[state=active]:text-highlighted',
+          }"
+        />
         <div class="sheet-footnote">{{ isSmart ? $t('boards.modal.mode_smart_help') : $t('boards.modal.mode_manual_help') }}</div>
       </section>
 

@@ -177,10 +177,12 @@
 
             <template v-if="wishlist">
               <div class="sheet-row sheet-row--stack">
-                <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5">
-                  <label for="share-gift-reveal" class="text-sm">{{ $t('wishlist.settings_reveal_label') }}</label>
+                <UFormField
+                  :label="$t('wishlist.settings_reveal_label')"
+                  orientation="horizontal"
+                  :ui="{ root: 'flex-wrap items-center gap-x-3 gap-y-1.5', label: 'text-sm font-normal' }"
+                >
                   <UInput
-                    id="share-gift-reveal"
                     type="date"
                     size="sm"
                     :model-value="revealDay"
@@ -189,7 +191,7 @@
                     :ui="{ base: 'rounded-lg' }"
                     @change="setRevealDay($event.target.value)"
                   />
-                </div>
+                </UFormField>
                 <div class="text-xs text-muted">{{ $t('wishlist.settings_reveal_hint') }}</div>
               </div>
 
@@ -290,21 +292,26 @@
           <h3 class="sheet-label">{{ $t('boards.share.design') }}</h3>
           <div class="sheet-card">
             <div class="sheet-row sheet-row--stack">
-              <div role="radiogroup" :aria-label="$t('boards.share.design')" class="grid grid-cols-2 gap-2">
-                <button
-                  v-for="style in PAGE_STYLES"
-                  :key="style"
-                  type="button"
-                  role="radio"
-                  :aria-checked="pageStyle === style"
-                  :disabled="wishlist"
-                  class="flex flex-col gap-1.5 rounded-xl p-1.5 text-start transition focus:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:cursor-not-allowed"
-                  :class="pageStyle === style ? 'ring-2 ring-primary' : 'ring-1 ring-neutral-200 dark:ring-neutral-700 hover:bg-neutral-50 dark:hover:bg-neutral-700/40 disabled:opacity-50'"
-                  @click="saveDesign({ shareStyle: style })"
-                >
+              <URadioGroup
+                :model-value="pageStyle"
+                :items="pageStyleItems"
+                :legend="$t('boards.share.design')"
+                :disabled="wishlist"
+                variant="card"
+                indicator="hidden"
+                orientation="horizontal"
+                :ui="{
+                  legend: 'sr-only',
+                  fieldset: 'grid grid-cols-2 gap-2',
+                  item: 'p-1.5 rounded-xl has-focus-visible:ring-2 has-focus-visible:ring-primary',
+                  wrapper: 'items-stretch gap-1.5 text-start',
+                }"
+                @update:model-value="saveDesign({ shareStyle: $event })"
+              >
+                <template #label="{ item }">
                   <!-- A thumbnail of each page: a header over a grid, or a profile beside tiles. -->
-                  <span aria-hidden="true" class="flex h-16 gap-1.5 overflow-hidden rounded-lg bg-neutral-100 p-2 dark:bg-neutral-900/60" :class="style === 'classic' ? 'flex-col' : 'flex-row'">
-                    <template v-if="style === 'classic'">
+                  <span aria-hidden="true" class="flex h-16 gap-1.5 overflow-hidden rounded-lg bg-neutral-100 p-2 dark:bg-neutral-900/60" :class="item.value === 'classic' ? 'flex-col' : 'flex-row'">
+                    <template v-if="item.value === 'classic'">
                       <span class="h-1.5 w-10 rounded-full bg-neutral-400/70" />
                       <span class="h-1 w-14 rounded-full bg-neutral-300 dark:bg-neutral-600" />
                       <span class="mt-auto grid grid-cols-4 gap-1">
@@ -324,12 +331,12 @@
                       </span>
                     </template>
                   </span>
-                  <span class="flex items-center justify-between px-1 text-sm font-medium">
-                    {{ style === 'modern' ? $t('boards.share.style_modern') : $t('boards.share.style_classic') }}
-                    <UIcon v-if="pageStyle === style" name="i-tabler-circle-check-filled" class="size-4 text-primary" />
+                  <span class="mt-1.5 flex items-center justify-between px-1 text-sm font-medium">
+                    {{ item.label }}
+                    <UIcon v-if="pageStyle === item.value" name="i-tabler-circle-check-filled" class="size-4 text-primary" />
                   </span>
-                </button>
-              </div>
+                </template>
+              </URadioGroup>
               <div v-if="wishlist" class="text-xs text-muted">{{ $t('boards.share.style_wishlist') }}</div>
             </div>
 
@@ -493,6 +500,10 @@ const description = computed(() => isOwner.value
 const isLink = computed(() => sharing.value?.visibility === 'link')
 // A wishlist is always drawn the modern way.
 const pageStyle = computed(() => (wishlist.value ? 'modern' : shareStyle.value))
+const pageStyleItems = computed(() => PAGE_STYLES.map(value => ({
+  value,
+  label: value === 'modern' ? t('boards.share.style_modern') : t('boards.share.style_classic'),
+})))
 const accentSoft = computed(() => `color-mix(in srgb, ${board.value?.color || '#6366f1'} 45%, transparent)`)
 const validEmails = computed(() => [...new Set(emails.value.map(e => e.trim().toLowerCase()).filter(e => EMAIL.test(e)))])
 const invalidEmails = computed(() => emails.value.map(e => e.trim()).filter(e => e && !EMAIL.test(e)))

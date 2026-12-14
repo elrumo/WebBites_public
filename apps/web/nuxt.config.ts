@@ -154,6 +154,40 @@ export default defineNuxtConfig({
     clearScreen: false,
     envPrefix: ['VITE_'],
 
+    plugins: [
+      // A lazy chunk lists the CSS to load with it, the entry's whole Tailwind sheet included, but
+      // Vite writes that list after naming the chunk. So when a deploy changes the entry CSS, chunks
+      // keep their names, the CDN and browsers keep the old copies (cached as immutable), and those
+      // load the previous build's Tailwind after the new one, beating its new md:/lg: classes. The
+      // page always links the entry CSS itself, so point the lists at that link (Vite skips a
+      // stylesheet that is already there), as Nuxt's stable-entry plugin does for the entry JS.
+      // ponytail: only the entry CSS; a component's own CSS can still go stale this way when only
+      // its styles change.
+      {
+        name: 'webbites:stable-entry-css',
+        apply: 'build',
+        applyToEnvironment: environment => environment.name === 'client',
+        generateBundle: {
+          order: 'post',
+          handler(_options, bundle) {
+            for (const chunk of Object.values(bundle)) {
+              if (chunk.type !== 'chunk') continue
+              chunk.code = chunk.code.replace(/"\.\/entry\.[\w-]+\.css"/g, dep =>
+                `(document.querySelector('link[rel=stylesheet][href*="/entry."]')?.href??${dep})`)
+            }
+          },
+        },
+      },
+    ],
+
+    build: {
+      rolldownOptions: {
+        // Changed once (from the default base64) to rename every chunk, so browsers drop the
+        // stale copies cached before the plugin above. Leave it as it is now.
+        output: { hashCharacters: 'base36' },
+      },
+    },
+
     // server: {
     //   strictPort: true,
     //   host: '0.0.0.0',
