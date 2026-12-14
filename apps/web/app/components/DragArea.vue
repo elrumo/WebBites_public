@@ -47,24 +47,10 @@ const {
         createDebounce
     } = store
 
-const { dragImageModal, filesToUpload, draggedWebsite, activeBoard } = storeToRefs(store)
+const { dragImageModal, filesToUpload, draggedWebsite } = storeToRefs(store)
 
 const debounce = ref(createDebounce());
 const isDragOver = ref(false)
-
-// Not awaited by the caller: the rows only exist once the upload has been
-// processed, so the ids are polled for (see `bookmarkIdForCustomId`).
-const fileIntoBoard = async (board, customIds = []) => {
-    try {
-        const ids = (await Promise.all(customIds.map(id => store.bookmarkIdForCustomId(id)))).filter(Boolean)
-        if (!ids.length) throw new Error('uploaded bookmarks not found')
-        await useBoards().addBookmarksToBoard(board.id, ids)
-        showAlert({ message: t('bookmark_options.added_to_board', { board: board.name }) })
-    } catch (error) {
-        console.error('Error adding dropped files to board:', error)
-        showAlert({ message: t('bookmark_options.add_error'), type: 'danger' })
-    }
-}
 
 const onDrop = async (event) => {
   console.log("event: ", event)
@@ -104,14 +90,14 @@ const onDrop = async (event) => {
 
         // Dropping onto a board view means "put these in this board". Read it
         // now: the user may switch boards while the upload runs.
-        const board = activeBoard.value;
+        const board = store.boardForNewSaves;
 
         filesToUpload.value = event.dataTransfer.files;
         let upload = await uploadFilesToParse();
 
         if (!upload.error) {
             showAlert({ message: t('alerts.file_upload.success') })
-            if (board) fileIntoBoard(board, upload.customIds)
+            if (board) store.fileIntoBoard(board, { customIds: upload.customIds })
             return;
         } else {
             // uploadFilesToParse has already said what went wrong and taken its

@@ -19,7 +19,6 @@
             v-for="board in addableBoards"
             :key="board.id"
             class="flex items-center gap-2 p-1.5 rounded-md hover:bg-neutral-100 dark:hover:bg-neutral-700 w-full text-left text-sm transition-colors"
-            :disabled="toggling === board.id"
             @click="toggleBoard(board)"
           >
             <UIcon
@@ -34,11 +33,6 @@
               :style="{ backgroundColor: board.color }"
             />
             <span class="truncate">{{ board.name }}</span>
-            <UIcon
-              v-if="toggling === board.id"
-              name="i-heroicons-arrow-path"
-              class="w-3 h-3 animate-spin ml-auto opacity-50"
-            />
           </button>
         </div>
 
@@ -99,7 +93,6 @@ const addableBoards = computed(() => plainBoards.value.filter(b => b.role !== 'v
 
 const memberBoardIds = ref(new Set())
 const loadingMemberships = ref(false)
-const toggling = ref(null)
 
 // Fetch which boards this bookmark belongs to (single mode only)
 const fetchMemberships = async () => {
@@ -154,7 +147,7 @@ const createAndAdd = async () => {
     boards.value.push({ ...response.board, bookmarkCount: response.board.bookmarkCount || 0 })
     creating.value = false
     newName.value = ''
-    await toggleBoard(response.board)
+    toggleBoard(response.board)
   } catch (error) {
     console.error('Error creating a board:', error)
     store.showAlert({ message: t('bookmarks.compose.board_create_failed'), type: 'danger' })
@@ -163,50 +156,38 @@ const createAndAdd = async () => {
   }
 }
 
-const toggleBoard = async (board) => {
-  toggling.value = board.id
-
-  try {
-    const { addBookmarksToBoard, removeBookmarkFromBoard } = useBoards()
-
-    if (props.websiteIds) {
-      // Bulk mode: always add
-      await addBookmarksToBoard(board.id, props.websiteIds)
-      store.showAlert({ message: t('boards.added_bookmarks', { count: props.websiteIds.length, board: board.name }, props.websiteIds.length) })
-      // Update board count
-      const boardInList = boards.value.find(b => b.id === board.id)
-      if (boardInList) {
-        await store.fetchBoards()
-      }
-    } else if (props.website) {
-      const websiteId = props.website.objectId
-      if (isMember(board.id)) {
-        // Remove from board
-        await removeBookmarkFromBoard(board.id, websiteId)
-        memberBoardIds.value.delete(board.id)
-        // Update board count
-        const boardInList = boards.value.find(b => b.id === board.id)
-        if (boardInList && boardInList.bookmarkCount > 0) {
-          boardInList.bookmarkCount -= 1
-        }
-        store.showAlert({ message: t('boards.add_to.removed_from', { board: board.name }) })
-      } else {
-        // Add to board
-        await addBookmarksToBoard(board.id, [websiteId])
-        memberBoardIds.value.add(board.id)
-        // Update board count
-        const boardInList = boards.value.find(b => b.id === board.id)
-        if (boardInList) {
-          boardInList.bookmarkCount += 1
-        }
-        store.showAlert({ message: t('boards.added_to', { board: board.name }) })
-      }
-    }
-  } catch (error) {
+/**
+ * The tick and the count change at once; the request runs behind them, and a
+ * refusal puts them back.
+ */
+const toggleBoard = (board) => {
+  const { addBookmarksToBoard, removeBookmarkFromBoard } = useBoards()
+  const boardInList = boards.value.find(b => b.id === board.id)
+  const bump = (by) => { if (boardInList) boardInList.bookmarkCount = Math.max(0, (boardInList.bookmarkCount || 0) + by) }
+  const failed = (error) => {
     console.error('Error toggling board membership:', error)
     store.showAlert({ message: t('boards.add_to.update_error'), type: 'danger' })
-  } finally {
-    toggling.value = null
+  }
+
+  if (props.websiteIds) {
+    // Bulk mode: always add. Some may be in the board already, so the count
+    // is put right from the server once it answers.
+    const ids = props.websiteIds
+    bump(ids.length)
+    store.showAlert({ message: t('boards.added_bookmarks', { count: ids.length, board: board.name }, ids.length) })
+    addBookmarksToBoard(board.id, ids).then(
+      () => store.fetchBoards(),
+      (error) => { bump(-ids.length); failed(error) }
+    )
+  } else if (props.website) {
+    const websiteId = props.website.objectId
+    const removing = isMember(board.id)
+    const setMember = (on) => on ? memberBoardIds.value.add(board.id) : memberBoardIds.value.delete(board.id)
+    setMember(!removing)
+    bump(removing ? -1 : 1)
+    store.showAlert({ message: removing ? t('boards.add_to.removed_from', { board: board.name }) : t('boards.added_to', { board: board.name }) })
+    const request = removing ? removeBookmarkFromBoard(board.id, websiteId) : addBookmarksToBoard(board.id, [websiteId])
+    request.catch((error) => { setMember(removing); bump(removing ? 1 : -1); failed(error) })
   }
 }
 </script>

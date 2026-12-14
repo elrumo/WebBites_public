@@ -50,52 +50,75 @@ export const useBookmarkMenu = (
     if (board) board.bookmarkCount = Math.max(0, (board.bookmarkCount || 0) + by)
   }
 
-  /** Taking it off the board on screen also takes its card away. */
+  /**
+   * Taking it off the board on screen also takes its card away. Returns what
+   * puts the card back where it was, for a removal the server then refuses.
+   */
   const dropFromActiveBoard = (websiteId: string) => {
-    if (activeBoard.value?.id == null) return
-    store.activeBoardBookmarks = store.activeBoardBookmarks.filter((b: any) => b.objectId !== websiteId)
+    const boardId = activeBoard.value?.id
+    if (boardId == null) return () => {}
+    const before = store.activeBoardBookmarks
+    const index = before.findIndex((b: any) => b.objectId === websiteId)
+    store.activeBoardBookmarks = before.filter((b: any) => b.objectId !== websiteId)
     store.filteredSites = store.activeBoardBookmarks
     store.activeBoardTotalBookmarks -= 1
+    return () => {
+      // Only onto the same board, and only if nothing has put it back since.
+      if (index < 0 || activeBoard.value?.id !== boardId) return
+      if (store.activeBoardBookmarks.some((b: any) => b.objectId === websiteId)) return
+      const cards = [...store.activeBoardBookmarks]
+      cards.splice(Math.min(index, cards.length), 0, before[index])
+      store.activeBoardBookmarks = cards
+      store.filteredSites = cards
+      store.activeBoardTotalBookmarks += 1
+    }
   }
 
-  const toggleBoard = async (board: any) => {
+  /**
+   * The tick, the count and the card change at once; the request runs behind
+   * them, and a refusal puts all three back.
+   */
+  const toggleBoard = (board: any) => {
     const websiteId = website.value?.objectId
     if (!websiteId) return
-    const isMember = memberBoardIds.value?.has(board.id)
-    try {
-      const { addBookmarksToBoard, removeBookmarkFromBoard } = useBoards()
-      if (isMember) {
-        await removeBookmarkFromBoard(board.id, websiteId)
-        memberBoardIds.value?.delete(board.id)
-        bumpCount(board.id, -1)
-        if (activeBoard.value?.id === board.id) dropFromActiveBoard(websiteId)
-        store.showAlert({ message: t('boards.add_to.removed_from', { board: board.name }) })
-      } else {
-        await addBookmarksToBoard(board.id, [websiteId])
-        memberBoardIds.value?.add(board.id)
-        bumpCount(board.id, 1)
-        store.showAlert({ message: t('bookmark_options.added_to_board', { board: board.name }) })
-      }
-    } catch (error) {
+    const removing = !!memberBoardIds.value?.has(board.id)
+    const setMember = (on: boolean) => on ? memberBoardIds.value?.add(board.id) : memberBoardIds.value?.delete(board.id)
+
+    setMember(!removing)
+    bumpCount(board.id, removing ? -1 : 1)
+    const putCardBack = removing && activeBoard.value?.id === board.id ? dropFromActiveBoard(websiteId) : () => {}
+    store.showAlert({
+      message: removing
+        ? t('boards.add_to.removed_from', { board: board.name })
+        : t('bookmark_options.added_to_board', { board: board.name })
+    })
+
+    const { addBookmarksToBoard, removeBookmarkFromBoard } = useBoards()
+    const request = removing ? removeBookmarkFromBoard(board.id, websiteId) : addBookmarksToBoard(board.id, [websiteId])
+    request.catch((error: unknown) => {
       console.error('Error toggling board membership:', error)
+      setMember(removing)
+      bumpCount(board.id, removing ? 1 : -1)
+      putCardBack()
       store.showAlert({ message: t('boards.add_to.update_error'), type: 'danger' })
-    }
+    })
   }
 
   const removeFromBoardItem = () => ({
     label: t('bookmark_options.remove_from_board'),
     icon: 'i-tabler-layout-board-split',
-    onSelect: async () => {
+    onSelect: () => {
       const websiteId = website.value?.objectId
-      try {
-        const { removeBookmarkFromBoard } = useBoards()
-        await removeBookmarkFromBoard(activeBoard.value.id, websiteId)
-        bumpCount(activeBoard.value.id, -1)
-        dropFromActiveBoard(websiteId)
-        store.showAlert({ message: t('bookmark_options.removed_from_board') })
-      } catch (error) {
+      const boardId = activeBoard.value?.id
+      if (!websiteId || !boardId) return
+      bumpCount(boardId, -1)
+      const putCardBack = dropFromActiveBoard(websiteId)
+      store.showAlert({ message: t('bookmark_options.removed_from_board') })
+      useBoards().removeBookmarkFromBoard(boardId, websiteId).catch(() => {
+        bumpCount(boardId, 1)
+        putCardBack()
         store.showAlert({ message: t('bookmark_options.remove_error'), type: 'danger' })
-      }
+      })
     }
   })
 

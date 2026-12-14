@@ -472,6 +472,18 @@ export const useStore = defineStore('websitesStore', {
       return this.boards.filter(b => b.kind !== 'folder');
     },
 
+    /**
+     * The board on screen, when what is saved now should land in it: paste,
+     * drop, Quick save and the composer's default board all read this. None
+     * in the feed reader, and none on a board shared with the user to view.
+     */
+    boardForNewSaves() {
+      if (this.rssScope !== null || !this.activeBoard) return null;
+      // The sidebar's copy, which renames keep current.
+      const board = this.boards.find(b => b.id === this.activeBoard.id) ?? this.activeBoard;
+      return board.kind === 'folder' || board.role === 'viewer' ? null : board;
+    },
+
     isListView() {
       return this.userOptions.displayMode === 'list';
     },
@@ -2901,6 +2913,28 @@ export const useStore = defineStore('websitesStore', {
         }
       }
       return null;
+    },
+
+    /**
+     * Put what was just saved into a board. Not awaited by callers: a link or
+     * a file has no id until the queue or the upload has written its row, so
+     * those come as the customIds their placeholders went up with.
+     */
+    async fileIntoBoard(board, { customIds = [], objectIds = [] } = {}) {
+      const t = useNuxtApp().$i18n.t;
+      try {
+        const found = await Promise.all(customIds.map(customId => this.bookmarkIdForCustomId(customId)));
+        const ids = [...new Set([...objectIds, ...found].filter(Boolean))];
+        if (!ids.length) throw new Error('saved bookmarks not found');
+
+        const { created } = await useBoards().addBookmarksToBoard(board.id, ids);
+        const inSidebar = this.boards.find(b => b.id === board.id);
+        if (inSidebar && created) inSidebar.bookmarkCount = (inSidebar.bookmarkCount ?? 0) + created;
+        this.showAlert({ message: t('bookmarks.compose.saved_to_board', { board: board.name }) });
+      } catch (error) {
+        console.error('[store] filing into a board failed: ', error);
+        this.showAlert({ message: t('bookmarks.compose.board_failed', { board: board.name }), type: 'danger' });
+      }
     },
 
     async findSavedBookmarkByUrl(url) {

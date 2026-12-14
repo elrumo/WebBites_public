@@ -271,6 +271,10 @@ const dismissExtensionChip = () => {
 const pasteHandler = async (e) => {
     if (hasFocusTipTap.value) return
 
+    // Pasting onto a board view puts it in that board. Read now: the user may
+    // switch boards while the save runs.
+    const board = store.boardForNewSaves
+
     if (e.clipboardData.files.length > 0 && !showWebsiteModal.value) {
         filesToUpload.value = e.clipboardData.files
         // Images and PDFs both; the store splits the list and refuses the rest
@@ -278,6 +282,7 @@ const pasteHandler = async (e) => {
         let upload = await uploadFilesToParse()
         if (!upload.error) {
             showAlert({ message: t('alerts.file_upload.success')})
+            if (board) store.fileIntoBoard(board, { customIds: upload.customIds })
             return
         } else {
             handleParseError(upload.error)
@@ -294,7 +299,8 @@ const pasteHandler = async (e) => {
 
             showAlert({ message: t('alerts.bookmark.saving'), permanent: true })
 
-            await saveBookmark({ url })
+            const saved = await saveBookmark({ url })
+            if (board && saved?.success) store.fileIntoBoard(board, { customIds: [saved.customId] })
         }
     } catch (error) {
         showAlert({ message: t('alerts.bookmark.error'), type: 'danger' })

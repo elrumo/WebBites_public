@@ -296,19 +296,24 @@ const onBoardDrop = async (event, item) => {
   if (!website?.objectId || item.role === 'viewer' || item.kind === 'folder') return
   event.preventDefault()
 
-  try {
-    const { addBookmarksToBoard } = useBoards()
-    // Dragging one card of a multi-selection carries the whole selection.
-    const grouped = sitesSelected.value.length > 1 && sitesSelected.value.some(s => s.objectId === website.objectId)
-    const ids = grouped ? sitesSelected.value.map(s => s.objectId) : [website.objectId]
-    const { created } = await addBookmarksToBoard(item.value, ids)
-    const board = boards.value.find(b => b.id === item.value)
-    if (board && created) board.bookmarkCount = (board.bookmarkCount ?? 0) + created
-    showAlert({ message: created ? (created > 1 ? t('boards.added_bookmarks', { count: created, board: item.label }, created) : t('boards.added_to', { board: item.label })) : t('boards.already_in', { board: item.label }) })
-  } catch (error) {
+  // Dragging one card of a multi-selection carries the whole selection.
+  const grouped = sitesSelected.value.length > 1 && sitesSelected.value.some(s => s.objectId === website.objectId)
+  const ids = grouped ? sitesSelected.value.map(s => s.objectId) : [website.objectId]
+  const board = boards.value.find(b => b.id === item.value)
+  const bump = (by) => { if (board && by) board.bookmarkCount = Math.max(0, (board.bookmarkCount ?? 0) + by) }
+
+  // The count goes up at once; the server then says how many were new, and
+  // a refusal takes the count back down.
+  bump(ids.length)
+  showAlert({ message: ids.length > 1 ? t('boards.added_bookmarks', { count: ids.length, board: item.label }, ids.length) : t('boards.added_to', { board: item.label }) })
+  useBoards().addBookmarksToBoard(item.value, ids).then(({ created = ids.length } = {}) => {
+    bump(created - ids.length)
+    if (!created) showAlert({ message: t('boards.already_in', { board: item.label }) })
+  }, (error) => {
     console.error('Error adding bookmark to board:', error)
+    bump(-ids.length)
     showAlert({ message: t('boards.add_error'), type: 'danger' })
-  }
+  })
 }
 
 /** Folders open or closed is a view state: per tab, in the store so a new folder can open its parent. */

@@ -1008,6 +1008,8 @@
           if (startsEmpty) {
               typeOfNewBookmark.value = 'website';
               forceType.value = false;
+              // Opened on a board: that is where this goes, unless the picker says otherwise.
+              selectedBoard.value = store.boardForNewSaves;
           }
 
           let pasteboardUrl = await checkPasteboard();
@@ -1443,20 +1445,7 @@
       const ids = [...new Set([...objectIds, ...found].filter(Boolean))];
 
       if (lateTags.length) ids.forEach(id => saveUpdatedSite(id, 'tags', lateTags));
-      if (!board) return;
-
-      if (!ids.length) {
-          showAlert({ message: t('bookmarks.compose.board_failed', { board: board.name }), type: 'danger' });
-          return;
-      }
-      try {
-          const { addBookmarksToBoard } = useBoards();
-          await addBookmarksToBoard(board.id, ids);
-          showAlert({ message: t('bookmarks.compose.saved_to_board', { board: board.name }) });
-      } catch (error) {
-          console.error('[newBookmark] adding to a board failed: ', error);
-          showAlert({ message: t('bookmarks.compose.board_failed', { board: board.name }), type: 'danger' });
-      }
+      if (board) store.fileIntoBoard(board, { objectIds: ids });
   }
 
   /**
@@ -1642,8 +1631,8 @@
           if(!isWebsite && !(await canSaveNewBookmark())) return;
 
           // Read now: a successful save clears them, and filing into the board
-          // happens after that.
-          const board = selectedBoard.value;
+          // happens after that. Quick save has no picker: the open board decides.
+          const board = options.quickSave ? store.boardForNewSaves : selectedBoard.value;
           let saved = null;
 
           if(filesToUpload.value.length > 0 && (type === 'image' || type === 'pdf' || type === 'audio')) {
