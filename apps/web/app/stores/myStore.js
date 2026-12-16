@@ -2826,6 +2826,27 @@ export const useStore = defineStore('websitesStore', {
       this.savedSites = this.filteredSites;
     },
 
+    /**
+     * A bookmark saved elsewhere while a board is open. The device that saved
+     * it files it into a board a moment after its row exists, so ask twice.
+     * ponytail: a board that gets it later (an automation after enrichment)
+     * shows it on the next load; a live pulse for the owner's boards would
+     * cover that.
+     */
+    async addLiveBookmarkIfInBoard(boardId, website) {
+      for (const delay of [2000, 6000]) {
+        await new Promise(resolve => setTimeout(resolve, delay));
+        if (this.activeBoard?.id !== boardId) return;
+        try {
+          const { boards = [] } = await useBoards().getBoardsForBookmark(website.objectId);
+          if (this.activeBoard?.id !== boardId) return;
+          if (boards.some(board => board.id === boardId)) return this.addToFilteredSites(website);
+        } catch (error) {
+          // The next try is the retry.
+        }
+      }
+    },
+
     isUrl(url){
       let urlRegex = new RegExp(
         "^(https?:\\/\\/)?" + // protocol
@@ -3783,7 +3804,14 @@ export const useStore = defineStore('websitesStore', {
         // Register this before other LiveQuery subscriptions finish. A bookmark
         // can be saved while an unrelated subscription is still connecting.
         const addLiveBookmark = (object) => {
-          this.addToFilteredSites({ ...object.attributes, objectId: object.id });
+          const website = { ...object.attributes, objectId: object.id };
+          const boardId = this.activeBoard?.id;
+          // On a board, only this tab's own saves (their placeholders are on
+          // the grid) go up at once; anything saved elsewhere waits until it
+          // is in the board. Leaving the board reloads the library with it.
+          const ownSave = website.customId && this.filteredSites.some(site => site.isPlaceholder && site.customId == website.customId);
+          if (boardId && !ownSave) this.addLiveBookmarkIfInBoard(boardId, website);
+          else this.addToFilteredSites(website);
         };
         subscription.on('create', addLiveBookmark);
         subscription.on('enter', addLiveBookmark);
