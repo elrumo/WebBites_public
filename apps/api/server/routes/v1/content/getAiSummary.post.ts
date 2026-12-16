@@ -8,7 +8,7 @@ import { defineHandler, readBody, HTTPError } from 'nitro/h3';
 
 import { htmlSourceManager } from '#root/server/utils/htmlSourceManager.js';
 import { getSiteById, askGpt } from '#root/server/utils/serverUtils.js';
-import { summaryLanguageInstruction } from '#root/server/utils/aiLanguage.js';
+import { contentLanguageName, detectLanguage, summaryInOtherLanguage, summaryLanguageInstruction, summaryText } from '#root/server/utils/aiLanguage.js';
 import { validateInternalApiKey } from '../../../utils/api-keys'
 import { requireUserId } from '../../../utils/requireUser'
 import { log } from '../../../utils/bookmarkLogger'
@@ -174,8 +174,15 @@ export async function getAiSummary({
     try {
         const existingSummary = savedSite?.get("aiSummary");
         if (existingSummary && fromCache) {
-            log(`[getAiSummary] fromCache: ${fromCache}`);
-            return normalizeSummary(existingSummary);
+            // One written before summaries followed the article can be in the
+            // reader's language instead: that one is written again.
+            const cached = normalizeSummary(existingSummary);
+            const body = siteBody || savedSite?.get('siteBody');
+            if (!body || !summaryInOtherLanguage(summaryText(cached), body, savedSite?.get('language'))) {
+                log(`[getAiSummary] fromCache: ${fromCache}`);
+                return cached;
+            }
+            log(`[getAiSummary] cached summary is in another language than the page, writing it again: ${savedSite?.id}`);
         }
 
         // getPageContent only found a wall (cookie notice, login prompt, bot
@@ -233,9 +240,13 @@ export async function getAiSummary({
             // A summary is always in the article's own language, whatever the
             // reader's AI-language setting says: the setting still decides tags,
             // but a Spanish article summarised in English is just a translation
-            // nobody asked for. `websites.language` names it when it is known;
-            // otherwise the model is told to read it off the text.
-            const languageInstruction = summaryLanguageInstruction(savedSite?.get('language'));
+            // nobody asked for. `websites.language` names it when Jev judged the
+            // page, the text itself otherwise (feed articles have no row), and
+            // the answer is checked: one in another language is asked for again
+            // once, then dropped rather than saved.
+            const judged = savedSite?.get('language');
+            const contentLanguage = contentLanguageName(judged) ? judged : detectLanguage(processedHtml);
+            const languageInstruction = summaryLanguageInstruction(contentLanguage);
 
             log(`[getAiSummary] language instruction: ${languageInstruction}`);
 
@@ -243,7 +254,7 @@ export async function getAiSummary({
 
             if (prompt) {
                 log(`[getAiSummary] using custom prompt: ${prompt}`);
-                summaryPrompt = prompt + `\n\n${languageInstruction}\n\nText to summarize: ${processedHtml}`;
+                summaryPrompt = prompt + `\n\n${languageInstruction}\n\nText to summarize: ${processedHtml}\n\n${languageInstruction}`;
             } else {
                 summaryPrompt = `
                 You are a web expert and your job is to create a TL;DR of the text bellow, which has is an extracted snippet from a website, and FOUR emojis at most. ${languageInstruction} YOU MUST ALWAYS RETURN IN JSON FORMAT.
@@ -253,68 +264,78 @@ export async function getAiSummary({
                 
                 REMEMBER: ALWAYS RETURN IN JSON FORMAT.
                 Text to summarize: ${processedHtml}
+
+                ${languageInstruction}
             `;
             }
 
             // log(`[getAiSummary] summaryPrompt: ${summaryPrompt}`)
 
-            const summary: GptResponse = await askGpt(summaryPrompt, { 
-                name: 'getAiSummary', 
-                userId: userId, 
-                savedSite: savedSite ? savedSite : null,
-                model,
-                maxTokens: 1500
-            });
+            for (let attempt = 0; ; attempt++) {
+                const summary: GptResponse = await askGpt(attempt ? `${summaryPrompt}\nA summary in any other language is rejected.` : summaryPrompt, {
+                    name: 'getAiSummary', 
+                    userId: userId, 
+                    savedSite: savedSite ? savedSite : null,
+                    model,
+                    maxTokens: 1500
+                });
             
-            // Handle both legacy askGpt error shape and Claude's structured error in result
-            if (summary.error) {
-                console.log("error getting summary from GPT: ", summary.error);
-                const errVal: any = summary.error as any;
-                const msg = typeof errVal === 'string'
-                    ? errVal
-                    : (errVal && typeof errVal === 'object' && 'message' in errVal && typeof errVal.message === 'string'
-                        ? errVal.message
-                        : 'Unknown AI error');
-                const rateLimited = /429|rate limit|too many requests/i.test(msg);
-                return {
-                    error: rateLimited ? 'Rate limit exceeded' : 'AI summarization failed',
-                    details: msg,
-                    ...(rateLimited ? { statusCode: 429 } as any : {})
-                };
-            }
+                // Handle both legacy askGpt error shape and Claude's structured error in result
+                if (summary.error) {
+                    console.log("error getting summary from GPT: ", summary.error);
+                    const errVal: any = summary.error as any;
+                    const msg = typeof errVal === 'string'
+                        ? errVal
+                        : (errVal && typeof errVal === 'object' && 'message' in errVal && typeof errVal.message === 'string'
+                            ? errVal.message
+                            : 'Unknown AI error');
+                    const rateLimited = /429|rate limit|too many requests/i.test(msg);
+                    return {
+                        error: rateLimited ? 'Rate limit exceeded' : 'AI summarization failed',
+                        details: msg,
+                        ...(rateLimited ? { statusCode: 429 } as any : {})
+                    };
+                }
 
-            // Claude path: summary.result may contain { error: true, message }
-            if (summary.result && typeof summary.result === 'object' && (summary.result as any).error) {
-                const resVal: any = summary.result as any;
-                const msg = (resVal && typeof resVal === 'object' && 'message' in resVal && typeof resVal.message === 'string')
-                    ? resVal.message
-                    : 'Unknown AI error';
-                const rateLimited = /429|rate limit|too many requests/i.test(msg);
-                return {
-                    error: rateLimited ? 'Rate limit exceeded' : 'AI summarization failed',
-                    details: msg,
-                    ...(rateLimited ? { statusCode: 429 } as any : {})
-                };
-            }
+                // Claude path: summary.result may contain { error: true, message }
+                if (summary.result && typeof summary.result === 'object' && (summary.result as any).error) {
+                    const resVal: any = summary.result as any;
+                    const msg = (resVal && typeof resVal === 'object' && 'message' in resVal && typeof resVal.message === 'string')
+                        ? resVal.message
+                        : 'Unknown AI error';
+                    const rateLimited = /429|rate limit|too many requests/i.test(msg);
+                    return {
+                        error: rateLimited ? 'Rate limit exceeded' : 'AI summarization failed',
+                        details: msg,
+                        ...(rateLimited ? { statusCode: 429 } as any : {})
+                    };
+                }
             
-            const summaryResult = normalizeSummary(summary.result);
-            
-            const timeTaken = Math.floor((performance.now() - startTime) / 1000);
-            if (summary.usage?.queries?.[0]) {
-                summary.usage.queries[0].timeTaken = timeTaken;
-            }
+                const summaryResult = normalizeSummary(summary.result);
 
-            if (shouldSave && savedSite) {
-                log('saving aiSummary');
-                savedSite.set('aiCacheIgnored', false);
-                savedSite.set('aiFromCache', false);
-                savedSite.set("aiSummary", summaryResult);
-                await savedSite.save(null, { useMasterKey: true });
-            } else {
-                console.log(`NOT saving aiSummary (shouldSave=${shouldSave}, savedSite=${savedSite?.id ?? null})`);
-            }
+                if (summaryInOtherLanguage(summaryText(summaryResult), processedHtml, contentLanguage)) {
+                    log(`[getAiSummary] summary came back in another language than the text (attempt ${attempt + 1}): ${savedSite?.id ?? 'no row'}`);
+                    if (attempt === 0) continue;
+                    return { error: 'AI summarization failed', details: 'The summary came back in another language than the text' };
+                }
 
-            return summaryResult;
+                const timeTaken = Math.floor((performance.now() - startTime) / 1000);
+                if (summary.usage?.queries?.[0]) {
+                    summary.usage.queries[0].timeTaken = timeTaken;
+                }
+
+                if (shouldSave && savedSite) {
+                    log('saving aiSummary');
+                    savedSite.set('aiCacheIgnored', false);
+                    savedSite.set('aiFromCache', false);
+                    savedSite.set("aiSummary", summaryResult);
+                    await savedSite.save(null, { useMasterKey: true });
+                } else {
+                    console.log(`NOT saving aiSummary (shouldSave=${shouldSave}, savedSite=${savedSite?.id ?? null})`);
+                }
+
+                return summaryResult;
+            }
         }
         
         return {};

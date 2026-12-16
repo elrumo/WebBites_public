@@ -31,6 +31,7 @@ import { makeOwnerAcl } from './boardUtils';
 import { getRedisClient, ensureRedisConnected } from './redis';
 import { normalizeFeedUrl, RSS_CONTENT_TEXT_LIMIT, type ParsedFeed, type ParsedFeedItem } from './rssParser';
 import { getUserWithPlan, hasPlanFeature, userHasPlanFeature } from './plans';
+import { summaryInOtherLanguage, summaryText } from './aiLanguage';
 import type {
     RssFeedResponse,
     RssSubscriptionResponse,
@@ -1178,7 +1179,7 @@ export function serializeItemList(
         isRead,
         isReadLater,
         hasExtracted: Boolean(item.get('extractedFileUrl')),
-        hasSummary: Boolean(item.get('aiSummary')),
+        hasSummary: Boolean(usableSummary(item)),
         hasAudio: Boolean(item.get('articleAudioUrl')),
     };
 }
@@ -1196,7 +1197,7 @@ export function serializeItemDetail(
         extractedFileUrl: item.get('extractedFileUrl') || null,
         extractedText: item.get('extractedText') || null,
         extractionStatus: (item.get('extractionStatus') || 'none') as RssExtractionStatus,
-        aiSummary: item.get('aiSummary') || null,
+        aiSummary: usableSummary(item),
         articleAudioUrl: item.get('articleAudioUrl') || item.get('articleAudio')?.url?.() || null,
     };
 }
@@ -1216,6 +1217,18 @@ function toIso(value: Date | string | null | undefined): string | null {
 /** The text an AI summary or a TTS read-through should work from. */
 export function readableTextFor(item: Parse.Object): string {
     return (item.get('extractedText') || item.get('rssContentText') || '') as string;
+}
+
+/**
+ * The article's saved summary, or null when there is none or it is plainly in
+ * another language than the article: those were written in a reader's own
+ * language and are shared by every subscriber, so they are treated as missing
+ * and the next summary request writes them again.
+ */
+export function usableSummary(item: Parse.Object): any | null {
+    const summary = item.get('aiSummary');
+    if (!summary) return null;
+    return summaryInOtherLanguage(summaryText(summary), readableTextFor(item)) ? null : summary;
 }
 
 // ─── Redis lock ──────────────────────────────────────────────────────────────

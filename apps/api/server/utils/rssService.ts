@@ -39,6 +39,7 @@ import {
     recordFeedFailure,
     recordFeedSuccess,
     readableTextFor,
+    usableSummary,
     MAX_EXTRACTIONS_PER_POLL,
 } from './rssUtils';
 import type { RssDiscoveryCandidate } from '../types/rss.types';
@@ -573,7 +574,7 @@ async function storeExtraction(item: Parse.Object, html: string, textContent: st
  * particular summary.
  */
 export async function ensureSummary(item: Parse.Object, userId: string | null): Promise<boolean> {
-    if (item.get('aiSummary')) return true;
+    if (usableSummary(item)) return true;
 
     const source = readableTextFor(item);
     if (!source || source.length < 200) return false;

@@ -5,6 +5,7 @@ import {
     getItemOrThrow,
     getSubscriptionForItem,
     readableTextFor,
+    usableSummary,
     isAiSummaryAllowed,
     usageErrorBody,
 } from '#root/server/utils/rssUtils';
@@ -60,8 +61,9 @@ export default defineHandler(async (event) => {
     const item = await getItemOrThrow(itemId);
     await getSubscriptionForItem(userId, item);
 
-    if (item.get('aiSummary')) {
-        return { success: true, aiSummary: item.get('aiSummary'), fromCache: true };
+    const cached = usableSummary(item);
+    if (cached) {
+        return { success: true, aiSummary: cached, fromCache: true };
     }
 
     if (readableTextFor(item).length < 200) {
