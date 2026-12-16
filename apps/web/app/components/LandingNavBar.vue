@@ -27,11 +27,13 @@
         </div>
       </RouterLink>
 
-      <nav class="hidden md:flex items-center gap-1 absolute left-1/2 -translate-x-1/2 dark:text-white">
+      <nav class="hidden lg:flex items-center gap-1 absolute left-1/2 -translate-x-1/2 dark:text-white">
         <UButton
           v-for="link in links"
           :key="link.to"
           :to="link.to"
+          :target="link.target"
+          :icon="link.icon"
           color="neutral"
           variant="ghost"
           class="font-semibold text-neutral-700 dark:text-neutral-200"
@@ -105,6 +107,7 @@ import { useStore } from '~/stores/myStore'
 import { storeToRefs } from 'pinia'
 import { onMounted } from 'vue'
 import { useWindowScroll } from '@vueuse/core'
+import { TESTFLIGHT_URL } from '~/utils/appLinks'
 
 const props = defineProps({
     isLandingPage: {
@@ -129,7 +132,7 @@ const links = computed(() => selfHosted
     { label: t('navigation.features'), to: '/#features' },
     { label: t('navigation.pricing'), to: '/#pricing' },
     { label: t('navigation.developers'), to: '/developers' },
-    { label: t('navigation.blog'), to: '/blog' },
+    { label: t('navigation.apps'), to: TESTFLIGHT_URL, target: '_blank', icon: 'i-fa6-brands-apple' },
     { label: t('navigation.faq'), to: '/faq' },
   ])
 const { log } = useDevLog()

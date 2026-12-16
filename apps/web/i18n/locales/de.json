@@ -542,7 +542,7 @@
     "features": "Funktionen",
     "pricing": "Preise",
     "self_host": "Selbst hosten",
-    "blog": "Blog"
+    "apps": "Mac & iOS"
   },
   "plans": {
     "features": {
@@ -2472,7 +2472,8 @@
       "title": "Deine Bibliothek",
       "title_emphasis": "fürs Web",
       "subtitle": "Speichere alles, was du findest, folge deinen Lieblingsseiten und finde alles wieder. WebBites organisiert es für dich.",
-      "logo_alt": "WebBites-Logo"
+      "logo_alt": "WebBites-Logo",
+      "testflight": "Beta für Mac & iOS"
     },
     "scroll": {
       "title": "Alles, was du speicherst,",
@@ -2544,6 +2545,38 @@
       "multilingual": {
         "title": "Mehrsprachig",
         "description": "Unterstützung für mehrere Sprachen."
+      },
+      "public_boards": {
+        "title": "Öffentliche Boards",
+        "description": "Teile jedes Board per Link. Alle können es ansehen, ganz ohne Konto."
+      },
+      "wishlists": {
+        "title": "Wunschlisten",
+        "description": "Mach aus einem Board eine Wunschliste. Freunde markieren, was sie dir schenken, und es bleibt eine Überraschung bis zu dem Tag, den du wählst."
+      },
+      "feeds": {
+        "title": "RSS-Reader",
+        "description": "Folge Blogs, Nachrichten und Newslettern ohne Algorithmus und speichere das Beste in deiner Bibliothek."
+      },
+      "digest": {
+        "title": "Nachrichten-Digest",
+        "description": "Eine morgendliche, tägliche oder wöchentliche Zusammenfassung deiner Feeds, nach Themen sortiert, per E-Mail, Push oder RSS."
+      },
+      "automations": {
+        "title": "Automationen",
+        "description": "Regeln für jedes Speichern: Tagge alles von amazon.com als Shopping, leg es in ein Board oder ruf einen Webhook auf."
+      },
+      "mcp": {
+        "title": "MCP-Unterstützung",
+        "description": "Verbinde Claude, ChatGPT, Cursor oder VS Code mit deiner Bibliothek und such, speichere und ordne einfach per Anfrage."
+      },
+      "backups": {
+        "title": "Eigene Backups",
+        "description": "Automatische Backups deiner Lesezeichen, Screenshots und Seiten in Google Drive, Dropbox oder S3."
+      },
+      "open_source": {
+        "title": "Open Source",
+        "description": "Der gesamte Code liegt auf GitHub unter der AGPL-3.0. Lies ihn, ändere ihn oder betreibe ihn auf deinem eigenen Server."
       }
     },
     "save_anything": {

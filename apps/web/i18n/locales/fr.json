@@ -542,7 +542,7 @@
     "features": "Fonctionnalités",
     "pricing": "Tarifs",
     "self_host": "Auto-héberger",
-    "blog": "Blog"
+    "apps": "Mac et iOS"
   },
   "plans": {
     "features": {
@@ -2472,7 +2472,8 @@
       "title": "Votre bibliothèque",
       "title_emphasis": "du web",
       "subtitle": "Enregistrez tout ce que vous trouvez, suivez vos sites préférés et retrouvez tout facilement. WebBites l'organise pour vous.",
-      "logo_alt": "Logo WebBites"
+      "logo_alt": "Logo WebBites",
+      "testflight": "Bêta Mac et iOS"
     },
     "scroll": {
       "title": "Tout ce que vous enregistrez,",
@@ -2544,6 +2545,38 @@
       "multilingual": {
         "title": "Multilingue",
         "description": "Prise en charge de plusieurs langues."
+      },
+      "public_boards": {
+        "title": "Tableaux publics",
+        "description": "Partagez n'importe quel tableau avec un lien. Tout le monde peut le consulter, sans compte."
+      },
+      "wishlists": {
+        "title": "Listes de souhaits",
+        "description": "Transformez un tableau en liste de cadeaux. Vos proches indiquent ce qu'ils offriront, et la surprise reste entière jusqu'au jour choisi."
+      },
+      "feeds": {
+        "title": "Lecteur RSS",
+        "description": "Suivez blogs, actualités et newsletters sans algorithme, et enregistrez les meilleurs articles dans votre bibliothèque."
+      },
+      "digest": {
+        "title": "Résumé de l'actualité",
+        "description": "Un résumé matinal, quotidien ou hebdomadaire de vos flux, regroupé par thème, par e-mail, notification ou RSS."
+      },
+      "automations": {
+        "title": "Automatisations",
+        "description": "Des règles appliquées à chaque enregistrement : étiquetez tout ce qui vient d’amazon.com comme Shopping, rangez-le dans un tableau ou appelez un webhook."
+      },
+      "mcp": {
+        "title": "Compatible MCP",
+        "description": "Connectez Claude, ChatGPT, Cursor ou VS Code à votre bibliothèque pour chercher, enregistrer et organiser simplement en le demandant."
+      },
+      "backups": {
+        "title": "Vos propres sauvegardes",
+        "description": "Des sauvegardes automatiques de vos signets, captures et pages vers Google Drive, Dropbox ou S3."
+      },
+      "open_source": {
+        "title": "Open source",
+        "description": "Tout le code est sur GitHub sous licence AGPL-3.0. Lisez-le, modifiez-le ou faites-le tourner sur votre propre serveur."
       }
     },
     "save_anything": {

@@ -29,7 +29,17 @@ const features = [
   }
 ]
 
+// The newest first. Titles and descriptions are in the locale files under
+// landing_page.features.<id>.
 const moreFeatures = [
+  { id: 'public_boards', icon: '🌐' },
+  { id: 'wishlists', icon: '🎁' },
+  { id: 'feeds', icon: '📰' },
+  { id: 'digest', icon: '☕️' },
+  { id: 'automations', icon: '⚡️' },
+  { id: 'mcp', icon: '🤖' },
+  { id: 'backups', icon: '💾' },
+  { id: 'open_source', icon: '🔓' },
   {
       id: 'ai_organisation',
       icon: '🏷️',

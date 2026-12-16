@@ -542,7 +542,7 @@
     "features": "Funcions",
     "pricing": "Preus",
     "self_host": "Allotja-ho tu",
-    "blog": "Blog"
+    "apps": "Mac i iOS"
   },
   "plans": {
     "features": {
@@ -2472,7 +2472,8 @@
       "title": "La teva biblioteca",
       "title_emphasis": "del web",
       "subtitle": "Desa tot el que trobis, segueix els teus llocs preferits i torna-ho a trobar tot. WebBites ho organitza per tu.",
-      "logo_alt": "Logotip de WebBites"
+      "logo_alt": "Logotip de WebBites",
+      "testflight": "Beta per a Mac i iOS"
     },
     "scroll": {
       "title": "Tot el que deses,",
@@ -2544,6 +2545,38 @@
       "multilingual": {
         "title": "Multilingüe",
         "description": "Compatible amb diversos idiomes."
+      },
+      "public_boards": {
+        "title": "Taulers públics",
+        "description": "Comparteix qualsevol tauler amb un enllaç. Qualsevol el pot veure, sense necessitat de compte."
+      },
+      "wishlists": {
+        "title": "Llistes de desitjos",
+        "description": "Converteix un tauler en una llista de regals. Els teus amics marquen el que compraran, i continua sent una sorpresa fins al dia que triïs."
+      },
+      "feeds": {
+        "title": "Lector RSS",
+        "description": "Segueix blogs, notícies i butlletins sense algoritmes, i desa els millors a la teva biblioteca."
+      },
+      "digest": {
+        "title": "Resum de notícies",
+        "description": "Un resum matinal, diari o setmanal dels teus canals, agrupat per temes, per correu, notificació o RSS."
+      },
+      "automations": {
+        "title": "Automatitzacions",
+        "description": "Regles que s'apliquen a cada desament: etiqueta com a Compres tot el d'amazon.com, afegeix-ho a un tauler o crida un webhook."
+      },
+      "mcp": {
+        "title": "Compatible amb MCP",
+        "description": "Connecta Claude, ChatGPT, Cursor o VS Code a la teva biblioteca i cerca, desa i organitza només demanant-ho."
+      },
+      "backups": {
+        "title": "Les teves pròpies còpies de seguretat",
+        "description": "Còpies automàtiques dels teus marcadors, captures i pàgines a Google Drive, Dropbox o S3."
+      },
+      "open_source": {
+        "title": "Codi obert",
+        "description": "Tot el codi és a GitHub sota la llicència AGPL-3.0. Llegeix-lo, modifica'l o executa'l al teu propi servidor."
       }
     },
     "save_anything": {

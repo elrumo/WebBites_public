@@ -3182,6 +3182,11 @@ pre, code{
 
 .landing-page-title{
   @apply font-bold bg-clip-text text-transparent bg-gradient-to-r from-green-300 to-green-500;
+  /* The gradient only paints inside the box, and at the 1em line height of the
+     large text sizes the box ends above the descenders: "y", "p" and "g" lost
+     their tails. Grow the box down without moving what comes after it. */
+  padding-bottom: 0.15em;
+  margin-bottom: -0.15em;
 }
 
 .feature-card,
@@ -7784,5 +7789,6 @@ kbd{
 .grain-overlay {
     background-image: url('/images/grain-tile.png');
     background-repeat: repeat;
-    background-size: 128px 128px;
+    background-size: 84px 84px;
+    opacity: 0.1;
 }

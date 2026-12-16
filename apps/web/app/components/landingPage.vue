@@ -19,8 +19,9 @@
                   {{ $t('landing_page.hero.subtitle') }}
               </p>
 
-              <!-- v-if="!isLoggedIn" -->
-              <div class="flex flex-col gap-3 items-center">
+              <!-- One primary action, with the two other ways in as a quieter
+                   pair beneath it. Sign in with Apple lives in the auth modal. -->
+              <div class="flex flex-col gap-4 items-center">
                 <UButton
                   v-if="!currentUser"
                   color="neutral" variant="solid"
@@ -42,24 +43,30 @@
                   {{ $t('landing.hero.app_button') }}
                 </UButton>
 
-                <UButton
-                  to="#self-host"
-                  color="neutral"
-                  variant="outline"
-                  class="rounded-full font-bold"
-                  size="xl"
-                  icon="i-tabler-server-2"
-                >
-                  {{ $t('navigation.self_host') }}
-                </UButton>
+                <div class="flex flex-wrap justify-center gap-2">
+                  <UButton
+                    :to="TESTFLIGHT_URL"
+                    target="_blank"
+                    color="neutral"
+                    variant="outline"
+                    class="rounded-full font-bold"
+                    size="lg"
+                    icon="i-fa6-brands-apple"
+                  >
+                    {{ $t('landing_page.hero.testflight') }}
+                  </UButton>
 
-                <!-- Sign in with Apple -->
-                 <!-- <ClientOnly> -->
-                  <SignInWithApple 
-                    v-if="!currentUser"
-                    :compact="true" 
-                  />
-                <!-- </ClientOnly> -->
+                  <UButton
+                    to="#self-host"
+                    color="neutral"
+                    variant="outline"
+                    class="rounded-full font-bold"
+                    size="lg"
+                    icon="i-tabler-server-2"
+                  >
+                    {{ $t('navigation.self_host') }}
+                  </UButton>
+                </div>
               </div>
           </div>
 
@@ -299,9 +306,8 @@
             <p class="hero-subtitle !max-w-xl">
               {{ $t('landing_page.native.description') }}
             </p>
-            <!-- One public TestFlight link carries the iPhone, iPad and Mac builds. -->
             <UButton
-              to="https://testflight.apple.com/join/qnS3HhAr"
+              :to="TESTFLIGHT_URL"
               target="_blank"
               color="neutral"
               size="lg"
@@ -314,7 +320,6 @@
 
           <div class="native-stage" ref="nativeStageRef">
             <motion.div class="native-mac" :style="{ y: macParallaxY }">
-              <div class="mac-frame-camera"></div>
               <NuxtImg
                 src="/images/native/macos-dark.jpg"
                 :alt="$t('landing_page.native.mac_alt')"
@@ -356,7 +361,6 @@
 
           <div class="native-stage !pb-0">
             <div class="native-mac">
-              <div class="mac-frame-camera"></div>
               <NuxtImg
                 src="/images/native/macos-reader.jpg"
                 :alt="$t('landing_page.feeds.image_alt')"
@@ -390,7 +394,7 @@
               >
                 {{ $t('landing_page.kobo.install') }}
               </UButton>
-              <p class="text-sm text-neutral-500">{{ $t('landing_page.kobo.install_note') }}</p>
+              <!-- <p class="text-sm text-neutral-500">{{ $t('landing_page.kobo.install_note') }}</p> -->
             </div>
           </div>
 
@@ -480,6 +484,14 @@ docker compose up -d</code></pre>
               <h2 class="relative text-3xl md:text-5xl landing-page-title text-shadow-green">
                 {{ $t('landing.more_features') }}
               </h2>
+              <UButton
+                color="neutral"
+                to="/changes"
+                class="font-bold rounded-xl mt-2"
+                size="xl"
+              >
+                {{ $t('landing.beta_access.changelog_button') }}
+              </UButton>
               <!-- <p class="hero-subtitle max-w-2xl"> -->
                 <!-- And this is only getting started, more features like mobile apps are coming soon! -->
               <!-- </p> -->
@@ -505,43 +517,22 @@ docker compose up -d</code></pre>
           </div>
 
           <div class="flex flex-col gap-14 items-stretch w-full">
-            <div class="flex flex-col gap-2">
+            <div
+              v-for="section in roadmapSections"
+              :key="section.title"
+              class="flex flex-col gap-2"
+            >
               <h2 class="relative text-2xl md:text-xl font-semibold text-white pb-1 w-full text-start">
-                {{ $t('landing.roadmap.workingOn') }}
+                {{ section.title }}
               </h2>
 
-              <div class="feature-grid grid-cols-1 md:grid-cols-2">
-              <!-- <div class="flex flex-row flex-wrap gap-4"> -->
+              <div class="feature-grid w-full grid-cols-1 md:grid-cols-2">
                 <FeatureCard
-                  v-for="item in feedback.filter(item => item.status === 'in-progress')"
+                  v-for="item in section.items"
                   :key="item.title"
                   :title="item.title"
                   :icon="item.icon || '🔜'"
                   :description="item.changelogBody || item.body"
-                  class="w-full h-fit"
-                />
-              </div>
-            </div>
-
-            <div class="flex flex-col gap-2">
-              <h2 class="relative text-2xl md:text-xl font-semibold text-white pb-1 w-full text-start">
-                {{ $t('landing.roadmap.next') }}
-              </h2>
-              <div class="feature-grid grid-cols-1 md:grid-cols-2">
-              <!-- <div class="flex flex-row gap-4 flex-wrap"> -->
-                <FeatureCard
-                  v-for="item in feedback.filter(item => item.status === 'backlog')"
-                  :key="item.title"
-                  :title="item.title"
-                  :icon="item.icon || '🔜'"
-                  :description="item.changelogBody || item.body"
-                  class="w-full h-fit"
-                />
-
-                <FeatureCard
-                  :title="$t('landing_page.roadmap_more.title')"
-                  icon="➕"
-                  :description="$t('landing_page.roadmap_more.description')"
                   class="w-full h-fit"
                 />
               </div>
@@ -605,7 +596,7 @@ docker compose up -d</code></pre>
         <!-- Beta Access Section -->
         <div class="info-landing-wrapper py-40">
           <div class="flex flex-col gap-4 items-center pb-24">
-            <h2 class="landing-page-title text-4xl md:text-5xl text-center pb-1">
+            <h2 class="landing-page-title text-4xl md:text-5xl text-center">
                 {{ $t('landing.beta_access.title') }}
             </h2>
             <p class="hero-subtitle max-w-2xl">
@@ -763,6 +754,7 @@ import { storeToRefs } from 'pinia';
 import { useScroll, useTransform, useSpring, motion, useMotionValue } from 'motion-v'
 import landingPageData from './landingPageData.js'
 import { vTilt } from '~/utils/vanillaTilt'
+import { TESTFLIGHT_URL } from '~/utils/appLinks'
 /* import * as Sentry from '@sentry/nuxt' */
 const { t } = useI18n();
 
@@ -857,6 +849,24 @@ const { bookmarks, nextBefore } = await res.json()
 })`,
   },
 ])
+
+// Roadmap: the featured posts on the feedback board. The "more" card closes the
+// last section, so an empty "next" list drops its heading instead of showing it
+// over nothing.
+const roadmapSections = computed(() => {
+  const posts = feedback.value || []
+  const sections = [
+    { title: t('landing.roadmap.workingOn'), items: posts.filter(item => item.status === 'in-progress') },
+    { title: t('landing.roadmap.next'), items: posts.filter(item => item.status === 'backlog') },
+  ].filter(section => section.items.length)
+  if (!sections.length) sections.push({ title: t('landing.roadmap.next'), items: [] })
+  sections.at(-1).items.push({
+    title: t('landing_page.roadmap_more.title'),
+    icon: '➕',
+    body: t('landing_page.roadmap_more.description'),
+  })
+  return sections
+})
 
 const devTab = ref('save')
 const devSample = computed(() => devSamples.value.find(s => s.id === devTab.value) || devSamples.value[0])
@@ -1131,9 +1141,9 @@ onBeforeUnmount(() => {
 
 /* Native apps section.
 
-   The bezels are drawn in CSS rather than baked into the captures so the two
-   raw App Store screenshots stay reusable, and so the phone's corner radius
-   still looks right when the image scales down. */
+   The phone's bezel is drawn in CSS rather than baked into the capture so the
+   raw App Store screenshot stays reusable, and so its corner radius still
+   looks right when the image scales down. The Mac window has no bezel. */
 /* "Where your library lives", under the pricing cards. */
 .where-section {
   @apply w-full max-w-3xl flex flex-col gap-3 text-left mt-6 mb-10 px-6 py-5 rounded-2xl border border-neutral-700 bg-neutral-900/60;
@@ -1161,7 +1171,8 @@ onBeforeUnmount(() => {
 /* A Libra Colour: a matte bezel, wide on the right where its two page-turn
    buttons sit, around the real screen capture. */
 .kobo-device {
-  @apply relative self-center shrink-0 w-[84%] max-w-[400px] rounded-[1.75rem] bg-neutral-800 p-3 pr-11;
+  /* Concentric with the screen: its 0.375rem corner plus the 0.75rem bezel. */
+  @apply relative self-center shrink-0 w-[84%] max-w-[400px] rounded-[1.125rem] bg-neutral-800 p-3 pr-11;
   box-shadow: 0 0 0 1px rgb(255 255 255 / 0.06), 0 28px 56px rgb(0 0 0 / 0.6);
 }
 .kobo-device::before,
@@ -1200,21 +1211,15 @@ onBeforeUnmount(() => {
   @apply pb-16 md:pb-20;
 }
 
+/* The window as it sits on the desktop: its own rounded corners, a hairline
+   edge so the dark window separates from the dark page, and a cast shadow. */
 .native-mac {
-  /* Thicker border reads as the MacBook's screen bezel rather than a plain
-     card outline. */
-  @apply relative rounded-xl md:rounded-2xl overflow-hidden shadow-2xl bg-neutral-800;
-  @apply border-[6px] md:border-[10px] border-neutral-800;
+  @apply relative rounded-lg md:rounded-xl overflow-hidden;
+  box-shadow: 0 0 0 1px rgb(255 255 255 / 0.12), 0 28px 56px rgb(0 0 0 / 0.6);
 }
 
 .native-mac img {
-  @apply block w-full h-auto rounded-[2px];
-}
-
-/* The camera notch dot at the top-center of the bezel — the one detail that
-   sells "laptop screen" instead of "screenshot in a rounded box". */
-.mac-frame-camera {
-  @apply absolute top-0 left-1/2 -translate-x-1/2 w-1.5 h-1.5 md:w-2 md:h-2 rounded-full bg-black z-10;
+  @apply block w-full h-auto;
 }
 
 /* Sits on the Mac's lower-right corner, the way the two actually sit on a desk

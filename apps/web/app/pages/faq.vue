@@ -52,7 +52,7 @@
 
     <section class="info-landing-wrapper py-32">
       <div class="flex flex-col gap-4 items-center">
-        <h2 class="landing-page-title text-4xl md:text-5xl text-center pb-1">{{ $t('faq.still_stuck.title') }}</h2>
+        <h2 class="landing-page-title text-4xl md:text-5xl text-center">{{ $t('faq.still_stuck.title') }}</h2>
         <p class="hero-subtitle">
           {{ $t('faq.still_stuck.body') }}
         </p>

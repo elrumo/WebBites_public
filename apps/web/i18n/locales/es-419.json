@@ -542,7 +542,7 @@
     "features": "Funciones",
     "pricing": "Precios",
     "self_host": "Autoalojar",
-    "blog": "Blog"
+    "apps": "Mac e iOS"
   },
   "plans": {
     "features": {
@@ -2472,7 +2472,8 @@
       "title": "Tu biblioteca",
       "title_emphasis": "de la web",
       "subtitle": "Guarda todo lo que encuentres, sigue tus sitios favoritos y vuelve a encontrarlo todo. WebBites lo organiza por ti.",
-      "logo_alt": "Logotipo de WebBites"
+      "logo_alt": "Logotipo de WebBites",
+      "testflight": "Beta para Mac e iOS"
     },
     "scroll": {
       "title": "Todo lo que guardas,",
@@ -2544,6 +2545,38 @@
       "multilingual": {
         "title": "Multilingüe",
         "description": "Compatible con varios idiomas."
+      },
+      "public_boards": {
+        "title": "Tableros públicos",
+        "description": "Comparte cualquier tablero con un enlace. Cualquiera puede verlo, sin necesidad de cuenta."
+      },
+      "wishlists": {
+        "title": "Listas de deseos",
+        "description": "Convierte un tablero en una lista de regalos. Tus amigos marcan lo que van a comprar, y sigue siendo una sorpresa hasta el día que elijas."
+      },
+      "feeds": {
+        "title": "Lector RSS",
+        "description": "Sigue blogs, noticias y newsletters sin algoritmos, y guarda los mejores en tu biblioteca."
+      },
+      "digest": {
+        "title": "Resumen de noticias",
+        "description": "Un resumen matinal, diario o semanal de tus feeds, agrupado por temas, por correo, notificación o RSS."
+      },
+      "automations": {
+        "title": "Automatizaciones",
+        "description": "Reglas que se aplican a cada guardado: etiqueta como Compras todo lo de amazon.com, agrégalo a un tablero o llama a un webhook."
+      },
+      "mcp": {
+        "title": "Compatible con MCP",
+        "description": "Conecta Claude, ChatGPT, Cursor o VS Code a tu biblioteca y busca, guarda y organiza con solo pedirlo."
+      },
+      "backups": {
+        "title": "Tus propias copias de seguridad",
+        "description": "Copias automáticas de tus marcadores, capturas y páginas en Google Drive, Dropbox o S3."
+      },
+      "open_source": {
+        "title": "Código abierto",
+        "description": "Todo el código está en GitHub bajo la licencia AGPL-3.0. Léelo, modifícalo o ejecútalo en tu propio servidor."
       }
     },
     "save_anything": {

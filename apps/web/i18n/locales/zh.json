@@ -542,7 +542,7 @@
     "features": "功能",
     "pricing": "价格",
     "self_host": "自行托管",
-    "blog": "博客"
+    "apps": "Mac 和 iOS"
   },
   "plans": {
     "features": {
@@ -2472,7 +2472,8 @@
       "title": "您的",
       "title_emphasis": "网络资料库",
       "subtitle": "保存您发现的一切，关注您喜爱的网站，随时再次找到。整理工作交给 WebBites。",
-      "logo_alt": "WebBites 标志"
+      "logo_alt": "WebBites 标志",
+      "testflight": "Mac 和 iOS 测试版"
     },
     "scroll": {
       "title": "您保存的一切，",
@@ -2544,6 +2545,38 @@
       "multilingual": {
         "title": "多语言",
         "description": "支持多种语言。"
+      },
+      "public_boards": {
+        "title": "公开看板",
+        "description": "用一个链接分享任意看板。任何人都能浏览，无需账户。"
+      },
+      "wishlists": {
+        "title": "礼物心愿单",
+        "description": "把看板变成心愿单。朋友标记自己要送的礼物，在你选定的日子之前都是惊喜。"
+      },
+      "feeds": {
+        "title": "RSS 阅读器",
+        "description": "没有算法推荐地关注博客、新闻和电子报，并把好文章保存到资料库。"
+      },
+      "digest": {
+        "title": "新闻摘要",
+        "description": "按主题整理的订阅源晨报、日报或周报，通过邮件、推送或 RSS 送达。"
+      },
+      "automations": {
+        "title": "自动化",
+        "description": "每次保存都会运行的规则：给来自 amazon.com 的内容加上“购物”标签、放进看板，或调用 Webhook。"
+      },
+      "mcp": {
+        "title": "支持 MCP",
+        "description": "把 Claude、ChatGPT、Cursor 或 VS Code 连接到你的资料库，开口就能搜索、保存和整理。"
+      },
+      "backups": {
+        "title": "备份到你自己的存储",
+        "description": "自动把你的书签、截图和网页备份到 Google Drive、Dropbox 或 S3。"
+      },
+      "open_source": {
+        "title": "开源",
+        "description": "所有代码都以 AGPL-3.0 许可在 GitHub 上公开。你可以阅读、修改，或在自己的服务器上运行。"
       }
     },
     "save_anything": {

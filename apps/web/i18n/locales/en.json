@@ -542,7 +542,7 @@
     "features": "Features",
     "pricing": "Pricing",
     "self_host": "Self-host",
-    "blog": "Blog"
+    "apps": "Mac & iOS"
   },
   "plans": {
     "features": {
@@ -2472,7 +2472,8 @@
       "title": "Your library",
       "title_emphasis": "for the web",
       "subtitle": "Save anything you find, follow the sites you love, and find it all again. WebBites organises it for you.",
-      "logo_alt": "WebBites Logo"
+      "logo_alt": "WebBites Logo",
+      "testflight": "Mac & iOS beta"
     },
     "scroll": {
       "title": "Everything you save,",
@@ -2544,6 +2545,38 @@
       "multilingual": {
         "title": "Multilingual",
         "description": "Support for multiple languages."
+      },
+      "public_boards": {
+        "title": "Public boards",
+        "description": "Share any board with a link. Anyone can browse it, no account needed."
+      },
+      "wishlists": {
+        "title": "Gift wishlists",
+        "description": "Turn a board into a wishlist. Friends mark what they'll buy, and it stays a surprise until the day you pick."
+      },
+      "feeds": {
+        "title": "RSS reader",
+        "description": "Follow blogs, news and newsletters with no algorithm, and save the best to your library."
+      },
+      "digest": {
+        "title": "News digest",
+        "description": "A morning, daily or weekly round-up of your feeds, grouped by topic, by email, push or RSS."
+      },
+      "automations": {
+        "title": "Automations",
+        "description": "Rules that run on every save: tag anything from amazon.com as Shopping, file it in a board or call a webhook."
+      },
+      "mcp": {
+        "title": "MCP support",
+        "description": "Connect Claude, ChatGPT, Cursor or VS Code to your library and search, save and organise by asking."
+      },
+      "backups": {
+        "title": "Backups you own",
+        "description": "Automatic backups of your bookmarks, screenshots and pages to Google Drive, Dropbox or S3."
+      },
+      "open_source": {
+        "title": "Open source",
+        "description": "Every line is on GitHub under the AGPL-3.0. Read it, change it, or run it on your own server."
       }
     },
     "save_anything": {

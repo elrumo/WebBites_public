@@ -542,7 +542,7 @@
     "features": "기능",
     "pricing": "가격",
     "self_host": "셀프 호스팅",
-    "blog": "블로그"
+    "apps": "Mac·iOS"
   },
   "plans": {
     "features": {
@@ -2472,7 +2472,8 @@
       "title": "웹을 위한",
       "title_emphasis": "나만의 라이브러리",
       "subtitle": "찾은 것은 무엇이든 저장하고, 좋아하는 사이트를 팔로우하고, 언제든 다시 찾아보세요. 정리는 WebBites가 합니다.",
-      "logo_alt": "WebBites 로고"
+      "logo_alt": "WebBites 로고",
+      "testflight": "Mac·iOS 베타"
     },
     "scroll": {
       "title": "저장한 모든 것을,",
@@ -2544,6 +2545,38 @@
       "multilingual": {
         "title": "다국어",
         "description": "여러 언어를 지원합니다."
+      },
+      "public_boards": {
+        "title": "공개 보드",
+        "description": "어떤 보드든 링크로 공유하세요. 계정 없이 누구나 볼 수 있습니다."
+      },
+      "wishlists": {
+        "title": "선물 위시리스트",
+        "description": "보드를 위시리스트로 바꾸세요. 친구들이 살 선물을 표시하고, 직접 고른 날까지 깜짝 선물로 남습니다."
+      },
+      "feeds": {
+        "title": "RSS 리더",
+        "description": "블로그, 뉴스, 뉴스레터를 알고리즘 없이 팔로우하고, 좋은 글은 라이브러리에 저장하세요."
+      },
+      "digest": {
+        "title": "뉴스 다이제스트",
+        "description": "피드를 주제별로 묶은 아침, 일간 또는 주간 요약을 이메일, 푸시, RSS로 받아 보세요."
+      },
+      "automations": {
+        "title": "자동화",
+        "description": "저장할 때마다 실행되는 규칙: amazon.com에서 온 것에 쇼핑 태그를 달고, 보드에 넣거나 웹훅을 호출하세요."
+      },
+      "mcp": {
+        "title": "MCP 지원",
+        "description": "Claude, ChatGPT, Cursor, VS Code를 라이브러리에 연결하고 말로 검색, 저장, 정리하세요."
+      },
+      "backups": {
+        "title": "내 저장소로 백업",
+        "description": "북마크, 스크린샷, 페이지를 Google Drive, Dropbox, S3에 자동으로 백업합니다."
+      },
+      "open_source": {
+        "title": "오픈 소스",
+        "description": "모든 코드가 AGPL-3.0으로 GitHub에 공개되어 있습니다. 읽고, 고치고, 내 서버에서 실행하세요."
       }
     },
     "save_anything": {

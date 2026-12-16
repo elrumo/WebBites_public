@@ -542,7 +542,7 @@
     "features": "機能",
     "pricing": "料金",
     "self_host": "セルフホスト",
-    "blog": "ブログ"
+    "apps": "Mac・iOS"
   },
   "plans": {
     "features": {
@@ -2472,7 +2472,8 @@
       "title": "ウェブのための",
       "title_emphasis": "あなたのライブラリ",
       "subtitle": "見つけたものを保存し、お気に入りのサイトをフォローして、すべてをまた見つけられます。整理は WebBites にお任せください。",
-      "logo_alt": "WebBites ロゴ"
+      "logo_alt": "WebBites ロゴ",
+      "testflight": "Mac・iOS ベータ版"
     },
     "scroll": {
       "title": "保存したすべてを、",
@@ -2544,6 +2545,38 @@
       "multilingual": {
         "title": "多言語対応",
         "description": "複数の言語に対応しています。"
+      },
+      "public_boards": {
+        "title": "公開ボード",
+        "description": "どのボードもリンクで共有できます。アカウントがなくても誰でも見られます。"
+      },
+      "wishlists": {
+        "title": "ギフト用ほしい物リスト",
+        "description": "ボードをほしい物リストに。友だちが贈る物に印を付け、あなたが選んだ日まではサプライズのままです。"
+      },
+      "feeds": {
+        "title": "RSS リーダー",
+        "description": "ブログ、ニュース、ニュースレターをアルゴリズムなしでフォローし、気に入った記事はライブラリに保存できます。"
+      },
+      "digest": {
+        "title": "ニュースダイジェスト",
+        "description": "フィードの朝刊・日刊・週刊まとめをトピックごとに整理して、メール、プッシュ通知、RSS で届けます。"
+      },
+      "automations": {
+        "title": "自動化",
+        "description": "保存のたびに実行されるルール。amazon.com のものに「ショッピング」タグを付けたり、ボードに入れたり、Webhook を呼び出したりできます。"
+      },
+      "mcp": {
+        "title": "MCP 対応",
+        "description": "Claude、ChatGPT、Cursor、VS Code をライブラリにつなげば、頼むだけで検索・保存・整理ができます。"
+      },
+      "backups": {
+        "title": "自分のストレージにバックアップ",
+        "description": "ブックマーク、スクリーンショット、ページを Google Drive、Dropbox、S3 へ自動でバックアップします。"
+      },
+      "open_source": {
+        "title": "オープンソース",
+        "description": "すべてのコードは AGPL-3.0 で GitHub に公開しています。読むのも、変えるのも、自分のサーバーで動かすのも自由です。"
       }
     },
     "save_anything": {
