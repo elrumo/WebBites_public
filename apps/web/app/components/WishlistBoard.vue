@@ -66,7 +66,7 @@
                   v-if="productOf(item)?.rating != null"
                   class="flex shrink-0 items-center gap-0.5 font-semibold tabular-nums text-default"
                   :aria-label="$t('website_modal.product.stars', { rating: productOf(item).rating })"
-                ><span aria-hidden="true" class="text-amber-500">★</span><span aria-hidden="true">{{ productOf(item).rating.toFixed(1) }}</span></span>
+                ><span aria-hidden="true" class="text-amber-500">★</span><span aria-hidden="true">{{ productOf(item).rating.toFixed(1) }}</span><span v-if="productOf(item).ratingCount" aria-hidden="true" class="ms-0.5 font-normal text-muted">({{ ratingCountOf(item) }})</span></span>
                 <span class="truncate">{{ domainOf(item) }}</span>
               </span>
             </div>
@@ -213,6 +213,8 @@ const logoOf = item => (!brokenLogos.has(item.website.id) && web(item.website.si
 const products = computed(() => new Map(props.items.map(item => [item.website.id, productCardOf(item.website)])))
 const productOf = item => products.value.get(item.website.id)
 const priceOf = item => (productOf(item) ? productPriceLabel(productOf(item), locale.value) : null)
+// How many rated it, "12K" as a product card in /app prints it.
+const ratingCountOf = item => new Intl.NumberFormat(locale.value, { notation: 'compact', maximumFractionDigits: 1 }).format(productOf(item).ratingCount)
 const imageOf = (item) => {
   if (brokenImages.has(item.website.id)) return ''
   const photo = productOf(item)?.image
