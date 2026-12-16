@@ -1,7 +1,7 @@
 'use strict';
 // Run: node test/clientSchema.test.js
 const assert = require('node:assert/strict');
-const { ensureUserFields, USER_FIELDS } = require('../src/clientSchema');
+const { ensureUserFields, ensureFields, USER_FIELDS, WEBSITE_FIELDS } = require('../src/clientSchema');
 
 // A stand-in for Parse.Schema: `_User` starts with `existing` fields and records what update() adds.
 const fake = (existing) => {
@@ -29,6 +29,14 @@ const quiet = { log() {} };
   // Everything there already (hosted): nothing is touched.
   ({ Parse, added } = fake(Object.fromEntries(Object.keys(USER_FIELDS).map((k) => [k, { type: 'Whatever' }]))));
   await ensureUserFields(Parse, quiet);
+  assert.deepEqual(added, {});
+
+  // websites: a database that predates "opened" gets the column; one that has it is left alone.
+  ({ Parse, added } = fake({ url: { type: 'String' } }));
+  await ensureFields(Parse, 'websites', WEBSITE_FIELDS, quiet);
+  assert.deepEqual(added.openedAt, { type: 'Date' });
+  ({ Parse, added } = fake({ openedAt: { type: 'Date' } }));
+  await ensureFields(Parse, 'websites', WEBSITE_FIELDS, quiet);
   assert.deepEqual(added, {});
 
   console.log('  ok   clientSchema');

@@ -358,6 +358,18 @@ watch(containsTopScrollClass, () => {
   setTimeout(() => { containsTopScrollClass.value = false }, 700)
 })
 
+// `openedAt` is what "show me what I haven't opened" is answered from, here and
+// in the apps. At most once an hour: paging through with the arrows is not ten
+// reads, and every save is sent to the user's other open devices.
+const OPENED_THROTTLE_MS = 60 * 60 * 1000
+const markOpened = (site) => {
+  if (!site?.objectId) return
+  const last = site.openedAt?.iso ?? site.openedAt
+  if (last && Date.now() - new Date(last).getTime() < OPENED_THROTTLE_MS) return
+  site.openedAt = new Date()
+  saveUpdatedSite(site.objectId, 'openedAt', site.openedAt)
+}
+
 const onWebToShowChange = async (val, oldVal) => {
   // The two files are not interchangeable. `siteBodyFile` is the extracted
   // article — the block markup the reader is built to render. `siteHtmlFile` is
@@ -384,6 +396,7 @@ const onWebToShowChange = async (val, oldVal) => {
       url.searchParams.set('bookmarkId', webToShow.value.objectId);
       window.history.pushState({}, '', url);
       setBookmarkViewType();
+      markOpened(webToShow.value);
 
       await fetchSingleWebsite(webToShow.value.objectId);
 

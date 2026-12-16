@@ -43,19 +43,34 @@ const USER_FIELDS = {
   isFirstTime: { type: 'Boolean' },
 };
 
-async function ensureUserFields(Parse, log = console) {
-  const schema = new Parse.Schema('_User');
+/**
+ * Columns on `websites` that the web and native apps write with the user's session. Usually a
+ * client save adds them itself, but with PARSE_CLIENT_ADD_FIELD=false a new one would be refused,
+ * so they are added here like USER_FIELDS.
+ *
+ * `openedAt`: when the owner last opened the bookmark (the web modal, the app's detail view).
+ * No value means it was never opened, which is what "show me what I haven't read" asks for.
+ */
+const WEBSITE_FIELDS = {
+  openedAt: { type: 'Date' },
+};
+
+/** Adds the columns in `fields` that `className` lacks, with the master key. Existing columns stay as they are. */
+async function ensureFields(Parse, className, fields, log = console) {
+  const schema = new Parse.Schema(className);
   const existing = (await schema.get({ useMasterKey: true })).fields || {};
-  const missing = Object.keys(USER_FIELDS).filter((name) => !existing[name]);
+  const missing = Object.keys(fields).filter((name) => !existing[name]);
   if (missing.length === 0) return;
   for (const name of missing) {
-    const { type, targetClass } = USER_FIELDS[name];
+    const { type, targetClass } = fields[name];
     if (type === 'Pointer') schema.addPointer(name, targetClass);
     else schema.addField(name, type);
   }
   await schema.update({ useMasterKey: true });
-  log.log(`Added user columns: ${missing.join(', ')}`);
+  log.log(`Added ${className} columns: ${missing.join(', ')}`);
 }
+
+const ensureUserFields = (Parse, log = console) => ensureFields(Parse, '_User', USER_FIELDS, log);
 
 /**
  * PARSE_CLIENT_ADD_FIELD=false leaves `addField` shut on classes that already exist (Parse 9 shuts
@@ -84,7 +99,9 @@ async function ensureClientClasses(Parse, log = console) {
     schema.setCLP({ ...(existing.classLevelPermissions || {}), addField: CLP.addField });
     await schema.update({ useMasterKey: true });
   }
+  // After the loop, so a fresh database has the class to add them to.
+  await ensureFields(Parse, 'websites', WEBSITE_FIELDS, log);
   log.log(`Client-writable classes ready: ${CLIENT_CLASSES.join(', ')}${openAddField ? '' : ' (addField left as it is)'}`);
 }
 
-module.exports = { ensureClientClasses, ensureUserFields, CLIENT_CLASSES, CLP, USER_FIELDS };
+module.exports = { ensureClientClasses, ensureUserFields, ensureFields, CLIENT_CLASSES, CLP, USER_FIELDS, WEBSITE_FIELDS };
