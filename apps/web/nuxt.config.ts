@@ -33,7 +33,7 @@ export default defineNuxtConfig({
         {
           name: 'description',
           content:
-            'Save anything you find, follow the sites you love, and find it all again. A bookmark manager and feed reader in one, organised for you.',
+            'Save anything you find, follow the sites you love, and find it all again. For the web, iPhone, iPad and Mac.',
         },
 
         {
@@ -57,7 +57,7 @@ export default defineNuxtConfig({
         {
           property: 'og:description',
           content:
-            'Save anything you find, follow the sites you love, and find it all again. A bookmark manager and feed reader in one, organised for you.',
+            'Save anything you find, follow the sites you love, and find it all again. For the web, iPhone, iPad and Mac.',
         },
 
         // Twitter Meta Tags
@@ -69,7 +69,7 @@ export default defineNuxtConfig({
         {
           name: 'twitter:description',
           content:
-            'Save anything you find, follow the sites you love, and find it all again. A bookmark manager and feed reader in one, organised for you.',
+            'Save anything you find, follow the sites you love, and find it all again. For the web, iPhone, iPad and Mac.',
         },
       ],
       link: [
