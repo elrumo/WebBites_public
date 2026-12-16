@@ -3,8 +3,8 @@
   "private": true,
   "scripts": {
     "build": "nitro build",
-    "dev": "NITRO_DEV_RUNNER=bun-process bun scripts/dev.ts --port 3003 --https",
-    "dev:http": "NITRO_DEV_RUNNER=bun-process bun scripts/dev.ts --port 3003",
+    "dev": "NITRO_DEV_RUNNER=bun-process bun scripts/dev.ts --port 3003",
+    "dev-ssl": "NITRO_DEV_RUNNER=bun-process bun scripts/dev.ts --port 3003 --https",
     "dev:1": "PORT=3003 NITRO_DEV_RUNNER=bun-process bun scripts/dev.ts --https",
     "dev:2": "PORT=3004 NITRO_DEV_RUNNER=bun-process bun scripts/dev.ts --https",
     "dev:3": "PORT=3005 NITRO_DEV_RUNNER=bun-process bun scripts/dev.ts --https",

@@ -3,8 +3,8 @@
   "type": "module",
   "scripts": {
     "build": "nuxt build",
-    "dev": "rm -r .output; rm -r .nuxt; nuxi dev --https --ssl-cert localhost+3.pem --ssl-key localhost+3-key.pem --port 3004",
-    "dev-nossl": "rm -r .output; rm -r .nuxt; nuxt dev --port 3004",
+    "dev": "rm -r .output; rm -r .nuxt; nuxt dev --port 3004",
+    "dev-ssl": "rm -r .output; rm -r .nuxt; nuxi dev --https --ssl-cert localhost+3.pem --ssl-key localhost+3-key.pem --port 3004",
     "dev-host": "NODE_TLS_REJECT_UNAUTHORIZED=0 nuxt dev --https --ssl-cert localhost+3.pem --ssl-key localhost+3-key.pem --host",
     "clean-dev": "rm -r .output; rm -r .nuxt; rm -r node_modules",
     "generate": "nuxt generate",
