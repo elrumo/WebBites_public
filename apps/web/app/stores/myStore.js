@@ -80,7 +80,7 @@ let boardUnlockResolver = null
 const isBoardLockedError = (error) =>
   (error?.statusCode || error?.status) === 423 || error?.data?.data?.errorCode === 'BOARD_LOCKED'
 
-const mdEscape = (text) = String(text ?? '').replace(/[\\`*_{}[\]()<>#+!|~-]/g, '\\$&')
+const mdEscape = (text) => String(text ?? '').replace(/[\\`*_{}[\]()<>#+!|~-]/g, '\\$&')
 
 // Notification polling lives outside the state: a timer is not something to serialise.
 let notificationsTimer = null
