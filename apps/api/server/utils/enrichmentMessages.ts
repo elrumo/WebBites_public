@@ -18,6 +18,8 @@ export interface EnrichmentInput {
     importing?: boolean;
     fromCache?: boolean;
     deviceEnrichment?: { siteBody?: unknown; aiSummary?: unknown } | null;
+    /** Run the pipeline again on a saved row: refetch the page, take a fresh screenshot, write a new summary. */
+    reprocess?: boolean;
 }
 
 /** What one hop needs to know to enqueue the next. Travels inside message `data`. */
@@ -28,6 +30,8 @@ export interface EnrichmentContext {
     importing: boolean;
     fromCache: boolean;
     hasDeviceSummary: boolean;
+    /** Ignore the page copy we stored from our own earlier fetch. Set by a reprocess. */
+    refetch?: boolean;
 }
 
 export interface QstashMessage {
@@ -38,6 +42,7 @@ const TYPE = 'page-content-requests' as const;
 
 export function enrichmentContext(savedSiteId: string, input: EnrichmentInput): EnrichmentContext {
     const importing = Boolean(input.importing);
+    const reprocess = Boolean(input.reprocess);
     return {
         savedSiteId,
         url: input.url,
@@ -45,8 +50,10 @@ export function enrichmentContext(savedSiteId: string, input: EnrichmentInput): 
         importing,
         // A regular save always reuses a cached screenshot / summary; the
         // client's fromCache flag only matters for an import.
-        fromCache: importing ? (input.fromCache ?? true) : true,
+        // A reprocess is the one save that asks for fresh work.
+        fromCache: reprocess ? false : importing ? (input.fromCache ?? true) : true,
         hasDeviceSummary: Boolean(input.deviceEnrichment?.aiSummary),
+        ...(reprocess ? { refetch: true } : {}),
     };
 }
 

@@ -56,6 +56,11 @@ defineRouteMeta({
                                 description: "Whether the request is considered cache-friendly for downstream processing",
                                 default: true
                             },
+                            refetch: {
+                                type: "boolean",
+                                description: "Fetch the page again instead of reading the copy a server fetch stored earlier (internal, set by a reprocess)",
+                                default: false
+                            },
                             websiteData: {
                                 type: "object",
                                 description: "Alternative format with nested request body",
@@ -157,7 +162,8 @@ export default defineHandler(async (event) => {
             url,
             preferRendered = false,
             returnContent = false,
-            fromCache = true
+            fromCache = true,
+            refetch = false
         } = body;
 
         log(`[getPageContent] Processing: ${savedSiteId || url}`);
@@ -167,7 +173,8 @@ export default defineHandler(async (event) => {
             url,
             preferRendered,
             returnContent,
-            fromCache
+            fromCache,
+            refetch
         });
 
         return result;
@@ -185,6 +192,8 @@ interface UnifiedPageContentParams {
     preferRendered?: boolean;
     returnContent?: boolean;
     fromCache?: boolean;
+    /** Fetch the page again instead of reading the copy our earlier fetch stored. */
+    refetch?: boolean;
 }
 
 export async function getUnifiedPageContent({
@@ -192,7 +201,8 @@ export async function getUnifiedPageContent({
     url,
     preferRendered = false,
     returnContent = false,
-    fromCache = true
+    fromCache = true,
+    refetch = false
 }: UnifiedPageContentParams) {
     try {
         let savedSite: any = null;
@@ -273,9 +283,12 @@ export async function getUnifiedPageContent({
         // with the real content on it.
         // Rows hydrated from cache carry the file pointer without its URL column.
         const clientHtmlUrl = savedSite?.get('siteHtmlFileUrl') || savedSite?.get('siteHtmlFile')?.url?.();
+        // A refetch skips a copy our own fetch stored; the device's copy stays,
+        // as it can hold what no fetch of ours can reach (a login, a paywall).
+        const skipStored = refetch && savedSite?.get('serverExtracted') !== false;
         // Whether the row's stored page is worth replacing with what wins here.
-        let storedWeak = !clientHtmlUrl;
-        if (clientHtmlUrl && !preferRendered) {
+        let storedWeak = !clientHtmlUrl || skipStored;
+        if (clientHtmlUrl && !preferRendered && !skipStored) {
             await consider(await fetchPageHtml(toInternalUrl(clientHtmlUrl), 'client'), 'client');
             storedWeak = await isWeak(extracted);
         }

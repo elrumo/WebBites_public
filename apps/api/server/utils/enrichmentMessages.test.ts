@@ -68,5 +68,17 @@ const subTypes = (messages: { body: { subType: string } }[]) => messages.map(m =
     check('old messages without context are not treated as the new hop', !isEnrichmentContext({ savedSiteId: 'x', url: 'u' }));
 }
 
+// Reprocess: a saved row run again, asking for fresh work
+{
+    const ctx = enrichmentContext('site6', { url: 'https://a.com', userId: 'u1', reprocess: true });
+    const { screenshots, pageContent } = immediateMessages(ctx, false);
+    const ai = aiMessages(ctx);
+    check('reprocess: skips the cache, unlike a regular save', ctx.fromCache === false && (screenshots.body.data as any).fromCache === false);
+    check('reprocess: page content is told to refetch', (pageContent?.body.data as any).refetch === true && isEnrichmentContext(pageContent?.body.data));
+    check('reprocess: summary is regenerated, not read from cache', ((ai.find(m => m.body.subType === 'getAiSummary')!.body.data as any).websiteData.fromCache) === false);
+    check('reprocess: same AI hop as a save', subTypes(ai).join() === 'categoriseSite,getAiSummary,extractRecipe,extractProduct');
+    check('regular save sets no refetch', !('refetch' in enrichmentContext('site7', { url: 'https://a.com', userId: 'u1' })));
+}
+
 console.log(`\n${pass} passed, ${fail} failed`);
 if (fail > 0) process.exit(1);
