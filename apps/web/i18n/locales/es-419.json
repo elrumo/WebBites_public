@@ -1469,6 +1469,36 @@
       "sign_in_text": "Inicia sesión o crea una cuenta de WebBites para unirte.",
       "sign_in_cta": "Iniciar sesión o crear cuenta",
       "joining": "Uniéndote al tablero…"
+    },
+    "privacy": {
+      "title": "Privacidad",
+      "everything_title": "Mostrar en Todo",
+      "everything_on": "Sus marcadores también aparecen en tu biblioteca y en la búsqueda.",
+      "everything_off": "Sus marcadores se quedan en este tablero, fuera de tu biblioteca, la búsqueda y las etiquetas.",
+      "everything_locked": "Un tablero bloqueado nunca aparece en Todo.",
+      "lock_none": "Sin bloqueo",
+      "lock_password": "Contraseña",
+      "lock_biometric": "Face ID / Touch ID",
+      "hint_none": "Cualquiera que use tu cuenta puede abrir este tablero.",
+      "hint_password": "Al abrirlo se pide una contraseña propia.",
+      "hint_biometric": "Al abrirlo se pide Face ID, Touch ID o la verificación de tu dispositivo.",
+      "lock_shared": "Un tablero compartido no se puede bloquear. Primero deja de compartirlo.",
+      "password_placeholder": "Contraseña del tablero (4 caracteres o más)",
+      "password_keep": "Nueva contraseña (déjalo vacío para conservar la actual)",
+      "password_short": "Usa al menos 4 caracteres.",
+      "error": "No se pudo actualizar el bloqueo. Inténtalo de nuevo."
+    },
+    "unlock": {
+      "title": "Tablero bloqueado",
+      "description": "Desbloquea «{name}» para ver sus marcadores.",
+      "password_placeholder": "Contraseña del tablero",
+      "confirm": "Desbloquear",
+      "biometric": "Desbloquear con Face ID / Touch ID",
+      "use_account_password": "Usar la contraseña de tu cuenta",
+      "wrong": "Esa no es la contraseña correcta.",
+      "too_many": "Demasiados intentos. Espera unos minutos y vuelve a intentarlo.",
+      "biometric_unavailable": "Este dispositivo no puede verificar Face ID ni Touch ID. Usa la contraseña de tu cuenta.",
+      "biometric_failed": "No se pudo verificar. Inténtalo de nuevo o usa la contraseña de tu cuenta."
     }
   },
   "editor": {

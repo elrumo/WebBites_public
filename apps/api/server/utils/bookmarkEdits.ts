@@ -21,7 +21,7 @@ function ownedVisibleQuery(userId: string, id: string): Parse.Query {
   query.equalTo('objectId', id)
   query.equalTo('user', { __type: 'Pointer', className: '_User', objectId: userId } as any)
   query.notEqualTo('isDeleted', true)
-  query.notContainedIn('hiddenFrom', ['library', 'everywhere'])
+  query.notContainedIn('hiddenFrom', ['library', 'everywhere', 'board'])
   return query
 }
 

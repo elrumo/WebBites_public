@@ -62,6 +62,9 @@ export default defineHandler(async (event) => {
   }
 
   const board = await getOwnedBoardOrThrow(auth.user, boardId);
+  if (board.get('lockType')) {
+    throw new HTTPError({ statusCode: 409, statusMessage: 'Remove the lock before sharing this board', data: { errorCode: 'BOARD_LOCKED' } });
+  }
 
   const current = await listMembers(board.id);
   const known = new Set(current.map((row) => row.get('email')));

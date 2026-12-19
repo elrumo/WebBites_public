@@ -1469,6 +1469,36 @@
       "sign_in_text": "参加するには、サインインするか WebBites アカウントを作成してください。",
       "sign_in_cta": "サインインまたはアカウント作成",
       "joining": "ボードに参加しています…"
+    },
+    "privacy": {
+      "title": "プライバシー",
+      "everything_title": "「すべて」に表示",
+      "everything_on": "このボードのブックマークはライブラリや検索にも表示されます。",
+      "everything_off": "このボードのブックマークはボード内にだけ残り、ライブラリ・検索・タグには表示されません。",
+      "everything_locked": "ロックされたボードは「すべて」には表示されません。",
+      "lock_none": "ロックなし",
+      "lock_password": "パスワード",
+      "lock_biometric": "Face ID / Touch ID",
+      "hint_none": "アカウントを使う人なら誰でもこのボードを開けます。",
+      "hint_password": "開くときに、このボード専用のパスワードが必要です。",
+      "hint_biometric": "開くときに、Face ID、Touch ID、またはデバイスの認証が必要です。",
+      "lock_shared": "共有中のボードはロックできません。先に共有を停止してください。",
+      "password_placeholder": "ボードのパスワード（4文字以上）",
+      "password_keep": "新しいパスワード（空欄のままなら現在のパスワードを維持）",
+      "password_short": "4文字以上にしてください。",
+      "error": "ロックを更新できませんでした。もう一度お試しください。"
+    },
+    "unlock": {
+      "title": "ロックされたボード",
+      "description": "「{name}」のブックマークを見るにはロックを解除してください。",
+      "password_placeholder": "ボードのパスワード",
+      "confirm": "ロック解除",
+      "biometric": "Face ID / Touch ID で解除",
+      "use_account_password": "アカウントのパスワードを使う",
+      "wrong": "パスワードが違います。",
+      "too_many": "試行回数が多すぎます。数分待ってからもう一度お試しください。",
+      "biometric_unavailable": "このデバイスでは Face ID や Touch ID を確認できません。アカウントのパスワードを使ってください。",
+      "biometric_failed": "確認できませんでした。もう一度お試しいただくか、アカウントのパスワードを使ってください。"
     }
   },
   "editor": {

@@ -1469,6 +1469,36 @@
       "sign_in_text": "请登录或创建 WebBites 账号以加入。",
       "sign_in_cta": "登录或创建账号",
       "joining": "正在加入看板…"
+    },
+    "privacy": {
+      "title": "隐私",
+      "everything_title": "在“全部”中显示",
+      "everything_on": "其中的书签也会显示在你的书库和搜索结果中。",
+      "everything_off": "其中的书签只保留在此看板里，不会出现在书库、搜索和标签中。",
+      "everything_locked": "已锁定的看板不会显示在“全部”中。",
+      "lock_none": "未锁定",
+      "lock_password": "密码",
+      "lock_biometric": "Face ID / Touch ID",
+      "hint_none": "任何使用你账户的人都可以打开此看板。",
+      "hint_password": "打开时需要输入此看板专属的密码。",
+      "hint_biometric": "打开时需要 Face ID、Touch ID 或设备验证。",
+      "lock_shared": "已共享的看板无法锁定，请先停止共享。",
+      "password_placeholder": "看板密码（至少 4 个字符）",
+      "password_keep": "新密码（留空则保留当前密码）",
+      "password_short": "请至少使用 4 个字符。",
+      "error": "无法更新锁定设置，请重试。"
+    },
+    "unlock": {
+      "title": "看板已锁定",
+      "description": "解锁“{name}”以查看其中的书签。",
+      "password_placeholder": "看板密码",
+      "confirm": "解锁",
+      "biometric": "使用 Face ID / Touch ID 解锁",
+      "use_account_password": "改用账户密码",
+      "wrong": "密码不正确。",
+      "too_many": "尝试次数过多，请等几分钟后再试。",
+      "biometric_unavailable": "此设备无法验证 Face ID 或 Touch ID，请改用账户密码。",
+      "biometric_failed": "验证失败，请重试或改用账户密码。"
     }
   },
   "editor": {

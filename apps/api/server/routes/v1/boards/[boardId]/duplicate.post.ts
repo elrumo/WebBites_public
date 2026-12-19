@@ -1,3 +1,4 @@
+import { assertBoardReadable } from '#root/server/utils/boardPrivacy';
 import crypto from 'crypto';
 import { defineHandler, readBody, getRouterParam } from 'nitro/h3';
 import Parse from 'parse/node.js';
@@ -46,6 +47,8 @@ export default defineHandler(async (event) => {
   const includeBookmarks = body.includeBookmarks !== false;
 
   const source = await getOwnedBoardOrThrow(auth.user, boardId);
+  // A copy would carry the contents out of a locked board.
+  assertBoardReadable(event, source, auth.userId);
 
   const copy = new Boards();
   copy.set(

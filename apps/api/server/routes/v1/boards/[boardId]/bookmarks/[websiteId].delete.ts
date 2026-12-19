@@ -1,3 +1,4 @@
+import { reconcileEverything } from '#root/server/utils/boardPrivacy';
 import { defineHandler, getRouterParam, HTTPError } from 'nitro/h3';
 import {
   initParseForBoards, requireAuth, getBoardAccessOrThrow,
@@ -48,6 +49,9 @@ export default defineHandler(async (event) => {
     membership.set('deletedAt', new Date().toISOString());
     await membership.save(null, { useMasterKey: true });
     await updateBoardBookmarkCount(boardId, -1);
+    // Out of a board that kept it out of Everything; back in, unless another board does.
+    await reconcileEverything(auth.userId, [websiteId]).catch((error: any) =>
+      console.error('[boards] returning a bookmark to Everything failed:', error?.message || error));
     await notifyBoardAudience(board, auth.userId, 'item_removed', { websiteIds: [websiteId] });
   }
 

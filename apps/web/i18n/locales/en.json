@@ -1469,6 +1469,36 @@
       "sign_in_text": "Sign in, or create a WebBites account, to join it.",
       "sign_in_cta": "Sign in or create account",
       "joining": "Joining the board…"
+    },
+    "privacy": {
+      "title": "Privacy",
+      "everything_title": "Show in Everything",
+      "everything_on": "Its bookmarks also show in your library and in search.",
+      "everything_off": "Its bookmarks stay in this board, out of your library, search and tags.",
+      "everything_locked": "A locked board always stays out of Everything.",
+      "lock_none": "Not locked",
+      "lock_password": "Password",
+      "lock_biometric": "Face ID / Touch ID",
+      "hint_none": "Anyone using your account can open this board.",
+      "hint_password": "Opening it asks for a password of its own.",
+      "hint_biometric": "Opening it asks for Face ID, Touch ID or your device's check.",
+      "lock_shared": "A shared board can't be locked. Stop sharing it first.",
+      "password_placeholder": "Board password (4 characters or more)",
+      "password_keep": "New password (leave empty to keep the current one)",
+      "password_short": "Use at least 4 characters.",
+      "error": "Couldn't update the lock. Try again."
+    },
+    "unlock": {
+      "title": "Locked board",
+      "description": "Unlock “{name}” to see its bookmarks.",
+      "password_placeholder": "Board password",
+      "confirm": "Unlock",
+      "biometric": "Unlock with Face ID / Touch ID",
+      "use_account_password": "Use your account password instead",
+      "wrong": "That's not the right password.",
+      "too_many": "Too many tries. Wait a few minutes and try again.",
+      "biometric_unavailable": "This device can't check Face ID or Touch ID. Use your account password instead.",
+      "biometric_failed": "Couldn't verify. Try again, or use your account password."
     }
   },
   "editor": {

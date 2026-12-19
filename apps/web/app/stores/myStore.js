@@ -72,7 +72,15 @@ const UserOptions = Parse.Object.extend("userOptions");
 const BookmarksToImport = Parse.Object.extend('bookmarksToImport');
 
 // Alert messages are rendered as Markdown, and shared boards carry other people's names.
-const mdEscape = (text) => String(text ?? '').replace(/[\\`*_{}[\]()<>#+!|~-]/g, '\\$&')
+// Whoever is waiting on the unlock dialog (see ensureBoardUnlocked). Not state:
+// a function has no business in devtools or a serialised store.
+let boardUnlockResolver = null
+
+/** The API's answer for a password board asked for without a valid unlock token. */
+const isBoardLockedError = (error) =>
+  (error?.statusCode || error?.status) === 423 || error?.data?.data?.errorCode === 'BOARD_LOCKED'
+
+const mdEscape = (text) = String(text ?? '').replace(/[\\`*_{}[\]()<>#+!|~-]/g, '\\$&')
 
 // Notification polling lives outside the state: a timer is not something to serialise.
 let notificationsTimer = null
@@ -191,6 +199,12 @@ export const useStore = defineStore('websitesStore', {
     boardsLoading: false,
     showBoardModal: false,
     boardToEdit: null,           // null = create mode, object = edit mode
+    // Locked boards. Per-tab and never persisted, like the Private section: a
+    // reload asks again. `boardUnlocks[id]` is the unlock token of a password
+    // board (null for a biometric one) and when it lapses.
+    boardUnlocks: {},
+    showBoardUnlockModal: false,
+    boardToUnlock: null,
     newBoardParentId: null,      // folder a board made from its menu starts in
     newBoardWebsiteIds: [],      // bookmarks a board made from "Add to board" files on creation
     showFolderModal: false,
@@ -1059,6 +1073,17 @@ export const useStore = defineStore('websitesStore', {
         this.clearActiveBoard()
         return
       }
+      // Leaving a locked board locks it again.
+      if (this.activeBoard?.lockType) this.relockBoard(this.activeBoard.id)
+
+      // A locked board opens only after its unlock; nothing of it is fetched before.
+      // The sidebar's copy is the one that knows the lock, `board` may be a stale one.
+      const lock = this.boards.find(b => b.id === board.id)?.lockType ?? board.lockType
+      if (lock && !this.isBoardUnlocked({ ...board, lockType: lock })) {
+        const unlocked = await this.ensureBoardUnlocked({ ...board, lockType: lock })
+        if (!unlocked) return
+        return this.selectBoard(board)
+      }
 
       this.activeBoard = board
       this.leaveReader()
@@ -1076,7 +1101,7 @@ export const useStore = defineStore('websitesStore', {
 
       try {
         const { fetchBoard } = useBoards()
-        const response = await fetchBoard(board.id, this.hitsPerPage, 0)
+        const response = await fetchBoard(board.id, this.hitsPerPage, 0, this.boardUnlockToken(board.id))
         // Another board was picked while this one loaded: its answer is stale.
         if (this.activeBoard?.id !== board.id) return
 
@@ -1098,13 +1123,64 @@ export const useStore = defineStore('websitesStore', {
         this.filteredSites = this.activeBoardBookmarks
         this.websiteCount = this.activeBoardTotalBookmarks
       } catch (error) {
+        // The server says the lock is up (the unlock lapsed, or the password
+        // was changed elsewhere): back to the unlock dialog.
+        if (isBoardLockedError(error) && this.activeBoard?.id === board.id) {
+          this.relockBoard(board.id)
+          this.activeBoard = null
+          this.loading = false
+          return this.selectBoard({ ...board, lockType: board.lockType || 'password' })
+        }
         console.error('[MYSTORE] Error selecting board:', error)
       } finally {
         if (this.activeBoard?.id === board.id) this.loading = false
       }
     },
 
+    // ── Locked boards ──
+
+    /** The token a password board's requests carry, while its unlock lasts. */
+    boardUnlockToken(boardId) {
+      const unlock = this.boardUnlocks[boardId]
+      return unlock && unlock.expiresAt > Date.now() ? unlock.token : null
+    },
+
+    isBoardUnlocked(board) {
+      if (!board?.lockType) return true
+      const unlock = this.boardUnlocks[board.id]
+      return Boolean(unlock) && unlock.expiresAt > Date.now()
+    },
+
+    markBoardUnlocked(board, token = null, expiresAt = Date.now() + 30 * 60 * 1000) {
+      this.boardUnlocks = { ...this.boardUnlocks, [board.id]: { token, expiresAt } }
+    },
+
+    relockBoard(boardId) {
+      if (!(boardId in this.boardUnlocks)) return
+      const { [boardId]: _gone, ...rest } = this.boardUnlocks
+      this.boardUnlocks = rest
+    },
+
+    /** Raise the unlock dialog for a locked board. Resolves true once it is unlocked, false if the dialog is closed. */
+    ensureBoardUnlocked(board) {
+      if (this.isBoardUnlocked(board)) return Promise.resolve(true)
+      boardUnlockResolver?.(false)
+      return new Promise((resolve) => {
+        boardUnlockResolver = resolve
+        this.boardToUnlock = board
+        this.showBoardUnlockModal = true
+      })
+    },
+
+    finishBoardUnlock(unlocked) {
+      const resolve = boardUnlockResolver
+      boardUnlockResolver = null
+      this.showBoardUnlockModal = false
+      resolve?.(unlocked)
+    },
+
     clearActiveBoard() {
+      if (this.activeBoard?.lockType) this.relockBoard(this.activeBoard.id)
       this.activeBoard = null
       this.activeBoardBookmarks = []
       this.activeBoardTotalBookmarks = 0
@@ -1123,7 +1199,7 @@ export const useStore = defineStore('websitesStore', {
         this.activeBoardPage += 1
         const { fetchBoard } = useBoards()
         const skip = this.activeBoardPage * this.hitsPerPage
-        const response = await fetchBoard(this.activeBoard.id, this.hitsPerPage, skip)
+        const response = await fetchBoard(this.activeBoard.id, this.hitsPerPage, skip, this.boardUnlockToken(this.activeBoard.id))
 
         const newItems = (response.items || [])
           .filter(item => item?.website?.id)

@@ -13,7 +13,7 @@ const PARSE_SESSION_PATHS = ['boards', 'public/boards', 'bookmarks', 'tags', 'au
  * `404 Page not found: /v1/boards`. `content-length`, `connection` and
  * `accept-encoding` are equally unsafe to copy onto a re-encoded request body.
  */
-const FORWARDED_HEADERS = ['accept-language', 'user-agent', 'x-request-id', 'bypass-tunnel-reminder']
+const FORWARDED_HEADERS = ['accept-language', 'user-agent', 'x-request-id', 'bypass-tunnel-reminder', 'x-board-unlock']
 
 export default defineEventHandler(async (event) => {
   const apiKeyCookie = getCookie(event, 'wb_api_key')

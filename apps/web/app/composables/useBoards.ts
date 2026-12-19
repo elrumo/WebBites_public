@@ -18,14 +18,41 @@ export const useBoards = () => {
     })
   }
 
-  const fetchBoard = async (boardId: string, limit = 50, skip = 0) => {
+  /** `unlockToken` is what `unlockBoard` returned, for a board locked with a password. */
+  const fetchBoard = async (boardId: string, limit = 50, skip = 0, unlockToken?: string | null) => {
     return await backendFetch<{
       success: boolean
       board: any
       items: any[]
       totalBookmarks: number
     }>(`boards/${boardId}`, {
-      query: { limit, skip }
+      query: { limit, skip },
+      headers: unlockToken ? { 'x-board-unlock': unlockToken } : undefined
+    })
+  }
+
+  /** Check a locked board's password. The token it returns is good for half an hour. */
+  const unlockBoard = async (boardId: string, password: string) => {
+    return await backendFetch<{ success: boolean; token: string; expiresAt: number }>(`boards/${boardId}/unlock`, {
+      method: 'POST',
+      body: { password }
+    })
+  }
+
+  /**
+   * Lock a board (`password` needs `password`; `biometric` is checked by the
+   * device) or take the lock off (`none`). Changing or removing a password
+   * lock needs the board unlocked first: pass its token.
+   */
+  const setBoardLock = async (
+    boardId: string,
+    lock: { type: 'password' | 'biometric' | 'none'; password?: string },
+    unlockToken?: string | null
+  ) => {
+    return await backendFetch<{ success: boolean; board: any }>(`boards/${boardId}/lock`, {
+      method: 'POST',
+      body: lock,
+      headers: unlockToken ? { 'x-board-unlock': unlockToken } : undefined
     })
   }
 
@@ -208,6 +235,8 @@ export const useBoards = () => {
     acceptBoardInvite,
     fetchBoards,
     fetchBoard,
+    unlockBoard,
+    setBoardLock,
     createBoard,
     createFolder,
     reorderBoards,

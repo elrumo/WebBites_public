@@ -162,6 +162,26 @@ module.exports = {
       },
     },
     {
+      // The password hash of a password-locked board, one row per board
+      // (`apps/api/server/utils/boardPrivacy.ts`). Written and read only by the
+      // API with the master key, so no client permission at all: the board row
+      // itself is readable by its owner, and the hash must not be. The row has
+      // no ACL for the same reason.
+      className: 'boardLocks',
+      fields: {
+        boardId: { type: 'String' },
+        user: { type: 'Pointer', targetClass: '_User' },
+        hash: { type: 'String' },
+      },
+      indexes: {
+        boardId_1: { boardId: 1 },
+        user_1: { user: 1 },
+      },
+      classLevelPermissions: {
+        find: {}, get: {}, count: {}, create: {}, update: {}, delete: {}, addField: {},
+      },
+    },
+    {
       // Live updates for shared boards (cloud/boardPulses.js): a counter per
       // board and `kind` ('items' or 'gifts') that the cloud triggers move and
       // a shared board's page subscribes to by id. Rows are public-read and

@@ -24,6 +24,7 @@ import {
   getActiveMembership, boardsWithMembers, sharedBoardsFor, listMembers, serializeMember, displayName, displayNames,
 } from './boardSharing';
 import { notifyBoardAudience } from './boardNotifications';
+import { boardKeepsOutOfEverything, reconcileEverything } from './boardPrivacy';
 import { siteUrl } from '#root/server/utils/site';
 
 const Boards = Parse.Object.extend('boards');
@@ -504,6 +505,7 @@ export async function addBookmarkToBoard(
     existing.unset('deletedAt');
     setMeta(existing);
     await existing.save(null, { useMasterKey: true });
+    await keepOutOfEverythingIfNeeded(board, websiteId, ownerId);
     return 'reactivated';
   }
 
@@ -516,7 +518,19 @@ export async function addBookmarkToBoard(
   setMeta(entry);
   entry.setACL(makeOwnerAcl(ownerId));
   await entry.save(null, { useMasterKey: true });
+  await keepOutOfEverythingIfNeeded(board, websiteId, ownerId);
   return 'created';
+}
+
+/**
+ * A bookmark that lands in a locked board, or one kept out of Everything,
+ * leaves Everything with it. Every route that files a bookmark comes through
+ * `addBookmarkToBoard`, so this is the one place that has to know.
+ */
+async function keepOutOfEverythingIfNeeded(board: Parse.Object | string, websiteId: string, ownerId: string): Promise<void> {
+  if (typeof board === 'string' || !boardKeepsOutOfEverything(board)) return;
+  await reconcileEverything(ownerId, [websiteId]).catch((error: any) =>
+    console.error('[boards] keeping a bookmark out of Everything failed:', error?.message || error));
 }
 
 /**
@@ -541,7 +555,7 @@ export async function ownedLiveWebsiteIds(
   query.equalTo('user', { __type: 'Pointer', className: '_User', objectId: userId });
   query.containedIn('objectId', ids);
   query.notEqualTo('isDeleted', true);
-  if (excludeHidden) query.notContainedIn('hiddenFrom', ['library', 'everywhere']);
+  if (excludeHidden) query.notContainedIn('hiddenFrom', ['library', 'everywhere', 'board']);
   query.select('objectId');
   query.limit(ids.length);
   const rows = await query.find({ useMasterKey: true });
@@ -635,7 +649,9 @@ export async function openSharedBoard(
   const visibility = board.get('visibility') || 'private';
   const visibilityConfig = board.get('visibilityConfig') || {};
 
-  if (visibility === 'private') {
+  // A lock and a share link do not mix (the lock route and the sharing routes
+  // each refuse the other), but a board locked some other way never opens here.
+  if (visibility === 'private' || board.get('lockType')) {
     throw new HTTPError({ statusCode: 403, statusMessage: 'Board is private' });
   }
 
@@ -792,6 +808,7 @@ export async function softDeleteBoard(board: Parse.Object): Promise<number> {
   // Soft-delete all memberships in batches
   let totalDeleted = 0;
   const batchSize = 100;
+  const websiteIds: string[] = [];
   while (true) {
     const query = new Parse.Query(BoardBookmarks);
     query.equalTo('board', board);
@@ -803,10 +820,18 @@ export async function softDeleteBoard(board: Parse.Object): Promise<number> {
     for (const entry of entries) {
       entry.set('isDeleted', true);
       entry.set('deletedAt', now);
+      if (entry.get('website')?.id) websiteIds.push(entry.get('website').id);
     }
     await Parse.Object.saveAll(entries, { useMasterKey: true });
     totalDeleted += entries.length;
     if (entries.length < batchSize) break;
+  }
+
+  // The board is gone, so what it kept out of Everything comes back.
+  const ownerId = board.get('owner')?.id;
+  if (ownerId && boardKeepsOutOfEverything(board)) {
+    await reconcileEverything(ownerId, websiteIds).catch((error: any) =>
+      console.error('[boards] returning bookmarks to Everything failed:', error?.message || error));
   }
 
   return totalDeleted;
@@ -885,6 +910,8 @@ export function sanitizeBoard(
     shareTitle: board.get('shareTitle') || null,
     shareDescription: board.get('shareDescription') || null,
     shareShowTags: !!board.get('shareShowTags'),
+    lockType: (board.get('lockType') as 'password' | 'biometric' | undefined) ?? null,
+    showInEverything: board.get('hideFromEverything') !== true,
     createdAt: board.createdAt?.toISOString?.() || board.get('createdAt'),
     updatedAt: board.updatedAt?.toISOString?.() || board.get('updatedAt'),
   };

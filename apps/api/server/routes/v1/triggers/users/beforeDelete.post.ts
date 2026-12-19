@@ -60,6 +60,7 @@ const USER_OWNED_CLASSES: Array<{ className: string; column: string }> = [
     { className: 'bookmarksToImport', column: 'user' },
     { className: 'boards', column: 'user' },
     { className: 'boardBookmarks', column: 'user' },
+    { className: 'boardLocks', column: 'user' },
     { className: 'rssSubscriptions', column: 'user' },
     { className: 'rssReadMarks', column: 'user' },
     { className: 'rssReadLater', column: 'user' },

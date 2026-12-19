@@ -1469,6 +1469,36 @@
       "sign_in_text": "Melde dich an oder erstelle einen WebBites-Account, um beizutreten.",
       "sign_in_cta": "Anmelden oder Account erstellen",
       "joining": "Du trittst dem Board bei …"
+    },
+    "privacy": {
+      "title": "Privatsphäre",
+      "everything_title": "In „Alles“ anzeigen",
+      "everything_on": "Die Lesezeichen erscheinen auch in deiner Bibliothek und in der Suche.",
+      "everything_off": "Die Lesezeichen bleiben in diesem Board und erscheinen nicht in Bibliothek, Suche und Tags.",
+      "everything_locked": "Ein gesperrtes Board erscheint nie in „Alles“.",
+      "lock_none": "Nicht gesperrt",
+      "lock_password": "Passwort",
+      "lock_biometric": "Face ID / Touch ID",
+      "hint_none": "Jeder, der dein Konto nutzt, kann dieses Board öffnen.",
+      "hint_password": "Zum Öffnen wird ein eigenes Passwort verlangt.",
+      "hint_biometric": "Zum Öffnen wird Face ID, Touch ID oder die Prüfung deines Geräts verlangt.",
+      "lock_shared": "Ein geteiltes Board kann nicht gesperrt werden. Beende zuerst das Teilen.",
+      "password_placeholder": "Board-Passwort (mindestens 4 Zeichen)",
+      "password_keep": "Neues Passwort (leer lassen, um das aktuelle zu behalten)",
+      "password_short": "Verwende mindestens 4 Zeichen.",
+      "error": "Die Sperre konnte nicht aktualisiert werden. Versuche es noch einmal."
+    },
+    "unlock": {
+      "title": "Gesperrtes Board",
+      "description": "Entsperre „{name}“, um die Lesezeichen zu sehen.",
+      "password_placeholder": "Board-Passwort",
+      "confirm": "Entsperren",
+      "biometric": "Mit Face ID / Touch ID entsperren",
+      "use_account_password": "Stattdessen das Passwort deines Kontos verwenden",
+      "wrong": "Das ist nicht das richtige Passwort.",
+      "too_many": "Zu viele Versuche. Warte ein paar Minuten und versuche es erneut.",
+      "biometric_unavailable": "Dieses Gerät kann Face ID oder Touch ID nicht prüfen. Verwende das Passwort deines Kontos.",
+      "biometric_failed": "Die Prüfung ist fehlgeschlagen. Versuche es erneut oder verwende das Passwort deines Kontos."
     }
   },
   "editor": {

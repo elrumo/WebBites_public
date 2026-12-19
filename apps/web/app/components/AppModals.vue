@@ -15,6 +15,7 @@
     <LazyTrashModal v-if="trashModalOpened" />
     <LazyTagManagerModal v-if="tagManagerModalOpened" />
     <LazyPrivateUnlockModal v-if="privateUnlockModalOpened" />
+    <LazyBoardUnlockModal v-if="boardUnlockModalOpened" />
     <LazyOnboardingWizard/>
     <LazyQuestionnaireModal/>
     <LazyNewBookmark :isQuickSave="true"/>
@@ -62,6 +63,7 @@ const {
   showTrashModal,
   showTagManagerModal,
   showPrivateUnlockModal,
+  showBoardUnlockModal,
   showWebsiteModal,
 } = storeToRefs(store)
 
@@ -83,6 +85,7 @@ const LazyFeedSettingsModal = defineAsyncComponent(() => import('~/components/Fe
 const LazyTrashModal = defineAsyncComponent(() => import('~/components/TrashModal.vue'))
 const LazyTagManagerModal = defineAsyncComponent(() => import('~/components/TagManagerModal.vue'))
 const LazyPrivateUnlockModal = defineAsyncComponent(() => import('~/components/PrivateUnlockModal.vue'))
+const LazyBoardUnlockModal = defineAsyncComponent(() => import('~/components/BoardUnlockModal.vue'))
 
 
 // Track if modals have ever been opened (for lazy loading - once opened, stay loaded)
@@ -117,6 +120,8 @@ watch(showFeedSettingsModal, (val) => { if (val) feedSettingsModalOpened.value =
 watch(showTrashModal, (val) => { if (val) trashModalOpened.value = true })
 watch(showTagManagerModal, (val) => { if (val) tagManagerModalOpened.value = true })
 watch(showPrivateUnlockModal, (val) => { if (val) privateUnlockModalOpened.value = true })
+const boardUnlockModalOpened = ref(false)
+watch(showBoardUnlockModal, (val) => { if (val) boardUnlockModalOpened.value = true })
 watch(showWebsiteModal, (val) => { if (val) websiteModalMounted.value = true })
 
 // Back from an OAuth round trip. The modals that read these params are lazy

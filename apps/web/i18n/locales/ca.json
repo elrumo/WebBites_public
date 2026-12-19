@@ -1469,6 +1469,36 @@
       "sign_in_text": "Inicia sessió o crea un compte de WebBites per unir-t’hi.",
       "sign_in_cta": "Inicia sessió o crea un compte",
       "joining": "Unint-te al tauler…"
+    },
+    "privacy": {
+      "title": "Privadesa",
+      "everything_title": "Mostra a Tot",
+      "everything_on": "Els seus marcadors també apareixen a la teva biblioteca i a la cerca.",
+      "everything_off": "Els seus marcadors es queden en aquest tauler, fora de la teva biblioteca, la cerca i les etiquetes.",
+      "everything_locked": "Un tauler bloquejat mai no apareix a Tot.",
+      "lock_none": "Sense bloqueig",
+      "lock_password": "Contrasenya",
+      "lock_biometric": "Face ID / Touch ID",
+      "hint_none": "Qualsevol que utilitzi el teu compte pot obrir aquest tauler.",
+      "hint_password": "En obrir-lo es demana una contrasenya pròpia.",
+      "hint_biometric": "En obrir-lo es demana Face ID, Touch ID o la verificació del teu dispositiu.",
+      "lock_shared": "Un tauler compartit no es pot bloquejar. Deixa de compartir-lo primer.",
+      "password_placeholder": "Contrasenya del tauler (4 caràcters o més)",
+      "password_keep": "Contrasenya nova (deixa-ho buit per mantenir l'actual)",
+      "password_short": "Fes servir almenys 4 caràcters.",
+      "error": "No s'ha pogut actualitzar el bloqueig. Torna-ho a provar."
+    },
+    "unlock": {
+      "title": "Tauler bloquejat",
+      "description": "Desbloqueja «{name}» per veure'n els marcadors.",
+      "password_placeholder": "Contrasenya del tauler",
+      "confirm": "Desbloqueja",
+      "biometric": "Desbloqueja amb Face ID / Touch ID",
+      "use_account_password": "Fes servir la contrasenya del teu compte",
+      "wrong": "Aquesta no és la contrasenya correcta.",
+      "too_many": "Massa intents. Espera uns minuts i torna-ho a provar.",
+      "biometric_unavailable": "Aquest dispositiu no pot comprovar Face ID ni Touch ID. Fes servir la contrasenya del teu compte.",
+      "biometric_failed": "No s'ha pogut verificar. Torna-ho a provar o fes servir la contrasenya del teu compte."
     }
   },
   "editor": {

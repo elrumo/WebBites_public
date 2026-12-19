@@ -1469,6 +1469,36 @@
       "sign_in_text": "Connectez-vous, ou créez un compte WebBites, pour le rejoindre.",
       "sign_in_cta": "Se connecter ou créer un compte",
       "joining": "Ajout au tableau…"
+    },
+    "privacy": {
+      "title": "Confidentialité",
+      "everything_title": "Afficher dans Tout",
+      "everything_on": "Ses favoris apparaissent aussi dans ta bibliothèque et dans la recherche.",
+      "everything_off": "Ses favoris restent dans ce tableau, hors de ta bibliothèque, de la recherche et des tags.",
+      "everything_locked": "Un tableau verrouillé reste toujours hors de Tout.",
+      "lock_none": "Non verrouillé",
+      "lock_password": "Mot de passe",
+      "lock_biometric": "Face ID / Touch ID",
+      "hint_none": "Toute personne qui utilise ton compte peut ouvrir ce tableau.",
+      "hint_password": "À l’ouverture, un mot de passe propre au tableau est demandé.",
+      "hint_biometric": "À l’ouverture, Face ID, Touch ID ou la vérification de ton appareil est demandé.",
+      "lock_shared": "Un tableau partagé ne peut pas être verrouillé. Arrête d’abord de le partager.",
+      "password_placeholder": "Mot de passe du tableau (4 caractères ou plus)",
+      "password_keep": "Nouveau mot de passe (laisse vide pour garder l’actuel)",
+      "password_short": "Utilise au moins 4 caractères.",
+      "error": "Impossible de mettre à jour le verrou. Réessaie."
+    },
+    "unlock": {
+      "title": "Tableau verrouillé",
+      "description": "Déverrouille « {name} » pour voir ses favoris.",
+      "password_placeholder": "Mot de passe du tableau",
+      "confirm": "Déverrouiller",
+      "biometric": "Déverrouiller avec Face ID / Touch ID",
+      "use_account_password": "Utiliser le mot de passe de ton compte",
+      "wrong": "Ce n’est pas le bon mot de passe.",
+      "too_many": "Trop d’essais. Attends quelques minutes puis réessaie.",
+      "biometric_unavailable": "Cet appareil ne peut pas vérifier Face ID ou Touch ID. Utilise le mot de passe de ton compte.",
+      "biometric_failed": "Vérification impossible. Réessaie, ou utilise le mot de passe de ton compte."
     }
   },
   "editor": {

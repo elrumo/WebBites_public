@@ -91,6 +91,10 @@ export interface BoardResponse {
   shareDescription: string | null;
   /** The shared page shows each bookmark's tags on hover. Off by default: tags can be personal. */
   shareShowTags: boolean;
+  /** `password` is checked by the server, `biometric` by the device; null is unlocked. */
+  lockType: 'password' | 'biometric' | null;
+  /** Off keeps the board's bookmarks out of Everything. Always effectively off while locked. */
+  showInEverything: boolean;
   /** The caller's role, when the route knows it. Absent means owner. */
   role?: 'owner' | 'editor' | 'viewer';
   /** Shared with people, or published by link (owner); always true for a board shared with you. */

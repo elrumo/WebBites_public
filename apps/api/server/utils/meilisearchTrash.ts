@@ -65,6 +65,15 @@ export function isHiddenDocument(hit: any): boolean {
 }
 
 /**
+ * Whether a search document is out of the library for any reason: hidden by
+ * the user, or `board`, kept out by a locked board or one that is not shown in
+ * Everything. The Private section lists only the first kind.
+ */
+export function isOutOfLibrary(hit: any): boolean {
+  return Boolean(hit?.hiddenFrom);
+}
+
+/**
  * The safety net for the window where the flags are in the documents but not
  * yet in the index's filterable attributes (a fresh deploy, an index still
  * applying the settings update): filtering on them would be an error there, so
@@ -88,7 +97,7 @@ export function dropOutOfScopeHits(hits: any[], scope: SearchScope): any[] {
     const trashed = hit?.isDeleted === true;
     if (scope.deletedOnly) return trashed;
     if (trashed) return false;
-    return scope.hiddenOnly ? isHiddenDocument(hit) : !isHiddenDocument(hit);
+    return scope.hiddenOnly ? isHiddenDocument(hit) : !isOutOfLibrary(hit);
   });
 }
 

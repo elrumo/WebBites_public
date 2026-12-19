@@ -1,3 +1,4 @@
+import { assertBoardReadable } from '#root/server/utils/boardPrivacy';
 import { defineHandler, getRouterParam, getQuery } from 'nitro/h3';
 import {
   initParseForBoards, requireAuth, getBoardAccessOrThrow, serializeBoardItems,
@@ -35,6 +36,7 @@ export default defineHandler(async (event) => {
     getBoardBookmarkEntries(boardId, limit, skip),
     countBoardBookmarks(boardId),
   ]);
+  assertBoardReadable(event, board, auth.userId);
   syncBoardBookmarkCount(board, total);
 
   const items = await serializeBoardItems(entries, auth.user);

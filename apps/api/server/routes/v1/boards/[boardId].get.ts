@@ -4,6 +4,7 @@ import {
   getBoardBookmarkEntries, countBoardBookmarks, sanitizeBoard, syncBoardBookmarkCount,
 } from '#root/server/utils/boardUtils';
 import { canSeeGifts, giftsOnBoard } from '#root/server/utils/boardGifts';
+import { assertBoardReadable } from '#root/server/utils/boardPrivacy';
 import { defineRouteMeta } from 'nitro'
 
 defineRouteMeta({
@@ -19,6 +20,7 @@ defineRouteMeta({
     responses: {
       '200': { description: 'Board with bookmarks' },
       '404': { description: 'Board not found' },
+      '423': { description: 'The board has a password and the request carries no valid `x-board-unlock` token (see POST /v1/boards/{boardId}/unlock)' },
     },
   },
 });
@@ -38,6 +40,7 @@ export default defineHandler(async (event) => {
     getBoardBookmarkEntries(boardId, limit, skip),
     countBoardBookmarks(boardId),
   ]);
+  assertBoardReadable(event, board, auth.userId);
   syncBoardBookmarkCount(board, total);
 
   const items: any[] = await serializeBoardItems(entries, auth.user);

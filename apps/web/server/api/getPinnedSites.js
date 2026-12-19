@@ -35,7 +35,7 @@ export default defineEventHandler(async (event) => {
     query.equalTo('pinned', true)
     // The pinned rail sits above the grid, so a hidden bookmark that happened
     // to be pinned would be the one place it stayed on screen.
-    query.notContainedIn('hiddenFrom', ['library', 'everywhere'])
+    query.notContainedIn('hiddenFrom', ['library', 'everywhere', 'board'])
     query.limit(99999)
     return await query.find({ useMasterKey: true })
   } catch (error) {

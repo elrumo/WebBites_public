@@ -323,6 +323,56 @@
           <UIcon name="i-tabler-chevron-right" class="size-4 text-dimmed" />
         </button>
       </section>
+
+      <!-- Who sees this board's bookmarks, and where they show up. -->
+      <section v-if="isOwner" class="flex flex-col gap-2">
+        <h3 class="sheet-label">{{ $t('boards.privacy.title') }}</h3>
+        <div class="sheet-card">
+          <div class="sheet-row">
+            <span class="sheet-tile" :class="{ 'sheet-tile--on': everythingModel }">
+              <UIcon :name="everythingModel ? 'i-tabler-eye' : 'i-tabler-eye-off'" class="size-4" />
+            </span>
+            <USwitch
+              v-model="everythingModel"
+              class="flex-1 min-w-0"
+              :ui="SWITCH_ROW_UI"
+              :disabled="privacy.lock !== 'none'"
+              :label="$t('boards.privacy.everything_title')"
+              :description="privacy.lock !== 'none' ? $t('boards.privacy.everything_locked') : everythingModel ? $t('boards.privacy.everything_on') : $t('boards.privacy.everything_off')"
+            />
+          </div>
+
+          <div class="sheet-row">
+            <span class="sheet-tile" :class="{ 'sheet-tile--on': privacy.lock !== 'none' }">
+              <UIcon :name="privacy.lock === 'none' ? 'i-tabler-lock-open' : 'i-tabler-lock'" class="size-4" />
+            </span>
+            <div class="min-w-0 flex-1">
+              <USelect
+                v-model="privacy.lock"
+                :items="lockOptions"
+                value-key="value"
+                variant="ghost"
+                size="sm"
+                class="-ms-2.5 w-fit max-w-full"
+                :disabled="lockBlocked"
+                :ui="{ base: 'font-medium' }"
+              />
+              <div class="text-xs text-muted">{{ lockHint }}</div>
+            </div>
+          </div>
+
+          <div v-if="privacy.lock === 'password'" class="sheet-row sheet-row--stack">
+            <UInput
+              v-model="privacy.password"
+              type="password"
+              autocomplete="new-password"
+              size="lg"
+              :placeholder="originalLock === 'password' ? $t('boards.privacy.password_keep') : $t('boards.privacy.password_placeholder')"
+            />
+            <div v-if="passwordTooShort" class="px-1 text-xs text-error">{{ $t('boards.privacy.password_short') }}</div>
+          </div>
+        </div>
+      </section>
       </div>
     </template>
 
@@ -413,11 +463,40 @@ const topicsInput = ref('')
 // Sharing a new board starts off; it is applied once the board exists.
 const defaultShare = () => ({ on: false, visibility: 'link', emails: [], role: 'viewer', wishlist: false })
 const share = ref(defaultShare())
+
+// Where the board's bookmarks show up, and who may open it. `lock` is
+// 'none' | 'password' | 'biometric'; `password` is only ever the new one.
+const defaultPrivacy = () => ({ everything: true, lock: 'none', password: '' })
+const privacy = ref(defaultPrivacy())
+const originalLock = computed(() => boardToEdit.value?.lockType || 'none')
+const lockOptions = computed(() => [
+  { value: 'none', label: t('boards.privacy.lock_none') },
+  { value: 'password', label: t('boards.privacy.lock_password') },
+  { value: 'biometric', label: t('boards.privacy.lock_biometric') }
+])
+// A locked board stays out of Everything whatever the switch says; the switch
+// keeps its own value for when the lock comes off.
+const everythingModel = computed({
+  get: () => privacy.value.lock === 'none' && privacy.value.everything,
+  set: (value) => { privacy.value.everything = value }
+})
+// A shared board is open to everyone it is shared with, and a wishlist exists to be shared.
+const lockBlocked = computed(() => share.value.on || share.value.wishlist
+  || (!!boardToEdit.value && (!!liveBoard.value?.shared || !!liveBoard.value?.wishlist)))
+const lockHint = computed(() => lockBlocked.value && privacy.value.lock === 'none'
+  ? t('boards.privacy.lock_shared')
+  : t(`boards.privacy.hint_${privacy.value.lock}`))
+const passwordTooShort = computed(() => privacy.value.password.length > 0 && privacy.value.password.length < 4)
+// A new password lock needs a password; an existing one may keep its own.
+const privacyInvalid = computed(() => passwordTooShort.value
+  || (privacy.value.lock === 'password' && originalLock.value !== 'password' && privacy.value.password.length < 4))
+const lockChanged = computed(() => privacy.value.lock !== originalLock.value
+  || (privacy.value.lock === 'password' && privacy.value.password.length > 0))
 const validEmails = computed(() => [...new Set(share.value.emails.map(e => e.trim().toLowerCase()).filter(e => EMAIL.test(e)))])
 const invalidEmails = computed(() => share.value.emails.map(e => e.trim()).filter(e => e && !EMAIL.test(e)))
 
 const isSmart = computed(() => form.value.mode === 'smart')
-const canSave = computed(() => !!form.value.name.trim() && smartRuleValid.value && !(share.value.on && invalidEmails.value.length))
+const canSave = computed(() => !!form.value.name.trim() && smartRuleValid.value && !(share.value.on && invalidEmails.value.length) && !privacyInvalid.value)
 
 // Until an emoji is picked by hand, a new board's emoji follows its name.
 const iconPicked = ref(false)
@@ -511,6 +590,9 @@ watch(showBoardModal, (val) => {
   }
   if (val) {
     share.value = defaultShare()
+    privacy.value = boardToEdit.value
+      ? { everything: boardToEdit.value.showInEverything !== false, lock: boardToEdit.value.lockType || 'none', password: '' }
+      : defaultPrivacy()
     iconPicked.value = false
     if (boardToEdit.value) {
       // Edit mode: populate from existing board
@@ -587,9 +669,15 @@ const save = async () => {
     }
 
     if (boardToEdit.value) {
-      const response = await updateBoard(boardToEdit.value.id, payload)
+      // Changing a lock is for whoever can open the board: ask for its password
+      // or Face ID first, before anything is saved.
+      if (lockChanged.value && originalLock.value !== 'none' && !await store.ensureBoardUnlocked(boardToEdit.value)) return
+      // Sent only when it changed: it makes the server sweep every bookmark in the board.
+      const everythingChanged = privacy.value.everything !== (boardToEdit.value.showInEverything !== false)
+      const response = await updateBoard(boardToEdit.value.id, everythingChanged ? { ...payload, showInEverything: privacy.value.everything } : payload)
       // Merged, not replaced: the response carries no `role` / `shared`.
       store.replaceBoard(response.board)
+      if (lockChanged.value) await applyLock(response.board.id)
       store.showAlert({ message: t('boards.modal.updated') })
     } else {
       const response = await createBoard(payload)
@@ -610,6 +698,11 @@ const save = async () => {
       } else if (!share.value.on) {
         store.showAlert({ message: t('boards.modal.created') })
       }
+      if (!privacy.value.everything) {
+        const { board: updated } = await updateBoard(response.board.id, { showInEverything: false })
+        store.replaceBoard(updated)
+      }
+      if (privacy.value.lock !== 'none') await applyLock(response.board.id)
       if (share.value.on) {
         const created = { ...response.board }
         showBoardModal.value = false
@@ -624,6 +717,29 @@ const save = async () => {
     store.showAlert({ message: t('boards.modal.save_error'), type: 'danger' })
   } finally {
     saving.value = false
+  }
+}
+
+/**
+ * Put the chosen lock on a board that exists. The person just proved they may
+ * (a new board, or one they unlocked to get here), so a password board stays
+ * open for them instead of asking for the password they just typed.
+ */
+async function applyLock(boardId) {
+  const { setBoardLock, unlockBoard } = useBoards()
+  const { type, password } = { type: privacy.value.lock, password: privacy.value.password }
+  try {
+    const { board } = await setBoardLock(boardId, { type, password: type === 'password' ? password : undefined }, store.boardUnlockToken(boardId))
+    store.replaceBoard(board)
+    if (type === 'password' && password) {
+      const { token, expiresAt } = await unlockBoard(boardId, password)
+      store.markBoardUnlocked(board, token, expiresAt)
+    } else if (type === 'biometric') {
+      store.markBoardUnlocked(board)
+    }
+  } catch (error) {
+    console.error('Error locking the board:', error)
+    store.showAlert({ message: error?.data?.message || error?.statusMessage || t('boards.privacy.error'), type: 'danger' })
   }
 }
 

@@ -190,12 +190,18 @@ const { data: ssrData } = await useAsyncData('app-ssr', async () => {
           } else if (scope.kind === 'board') {
             const [boardsRes, boardRes] = await Promise.all([
               $fetch(`${baseUrl}v1/boards?limit=200`, { headers }),
-              $fetch(`${baseUrl}v1/boards/${encodeURIComponent(scope.value)}?limit=40&skip=0`, { headers })
+              // A board with a password answers 423 without its unlock token: not an error here.
+              $fetch(`${baseUrl}v1/boards/${encodeURIComponent(scope.value)}?limit=40&skip=0`, { headers }).catch(() => null)
             ])
             const boardsList = boardsRes?.boards || []
             const boardRecord = boardRes?.board || boardsList.find(b => b?.id === scope.value)
 
-            if (boardRecord?.id) {
+            if (boardRecord?.lockType) {
+              // A locked board is opened on the client, after its unlock, so
+              // nothing of it is rendered here. The URL still names it, and the
+              // client picks it up from there.
+              log('[APP SSR] Board scope', scope.value, 'is locked: unlock required on the client')
+            } else if (boardRecord?.id) {
               board = {
                 board: boardRecord,
                 items: mapBoardMembershipItems(boardRes?.items),

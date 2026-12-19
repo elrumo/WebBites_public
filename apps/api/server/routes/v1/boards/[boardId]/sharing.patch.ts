@@ -50,6 +50,9 @@ export default defineHandler(async (event) => {
   validateVisibility(visibility, visibilityConfig);
 
   const board = await getOwnedBoardOrThrow(auth.user, boardId);
+  if (board.get('lockType')) {
+    throw new HTTPError({ statusCode: 409, statusMessage: 'Remove the lock before sharing this board', data: { errorCode: 'BOARD_LOCKED' } });
+  }
   const previous = board.get('visibilityConfig') || {};
   const wasLink = board.get('visibility') === 'link';
   // The link is derived from this counter. Taking it down bumps it, so the

@@ -5,6 +5,7 @@ import {
 } from '#root/server/utils/boardUtils';
 import { syncBoardAutomation, parseBoardRule } from '#root/server/utils/automations';
 import { parseRevealAt } from '#root/server/utils/boardAccessRules';
+import { reconcileBoard } from '#root/server/utils/boardPrivacy';
 import { defineRouteMeta } from 'nitro'
 
 defineRouteMeta({
@@ -52,6 +53,10 @@ defineRouteMeta({
               shareTitle: { type: 'string', nullable: true, description: 'Shown on the shared page in place of the name. Empty shows the name.' },
               shareDescription: { type: 'string', nullable: true, description: 'Shown on the shared page in place of the description. Empty shows the description.' },
               shareShowTags: { type: 'boolean', description: 'The shared page shows each bookmark\'s tags on hover. Off by default.' },
+              showInEverything: {
+                type: 'boolean',
+                description: 'Off keeps the board\'s bookmarks out of Everything (and search, tags and types); they stay in the board. A locked board is always kept out.',
+              },
               archived: {
                 type: 'boolean',
                 description: 'Archive or restore. An archived collection keeps its contents and leaves the sidebar.',
@@ -78,7 +83,7 @@ export default defineHandler(async (event) => {
   const board = await getOwnedBoardOrThrow(auth.user, boardId, { allowFolder: true });
   const folder = isFolder(board);
   // A folder is only a name, colour, icon and place: nothing to smart-file or share.
-  if (folder) for (const key of ['mode', 'smartRules', 'rule', 'visibility', 'visibilityConfig', 'wishlist', 'giftRevealAt', 'shareStyle', 'shareTitle', 'shareDescription', 'shareShowTags']) delete body[key];
+  if (folder) for (const key of ['mode', 'smartRules', 'rule', 'visibility', 'visibilityConfig', 'wishlist', 'giftRevealAt', 'shareStyle', 'shareTitle', 'shareDescription', 'shareShowTags', 'showInEverything']) delete body[key];
   const rule = body.rule ? parseBoardRule(body.rule) : undefined;
 
   if (body.name !== undefined) board.set('name', String(body.name).trim().substring(0, 100));
@@ -123,6 +128,11 @@ export default defineHandler(async (event) => {
   if (body.archived !== undefined) {
     board.set('archivedAt', body.archived ? new Date() : null);
   }
+  // Stored only when off, so every board from before this setting shows in Everything.
+  if (body.showInEverything !== undefined) {
+    if (body.showInEverything) board.unset('hideFromEverything');
+    else board.set('hideFromEverything', true);
+  }
 
   // The move last, and on its own save: it rewrites the `path` of every
   // descendant too, so it either goes through for the whole subtree or throws
@@ -135,6 +145,9 @@ export default defineHandler(async (event) => {
   if (body.mode !== undefined || body.smartRules !== undefined || rule) {
     await syncBoardAutomation(board, auth.userId, rule);
   }
+  // Its bookmarks leave or return to Everything before the answer, so the
+  // library the client loads next is already right.
+  if (body.showInEverything !== undefined) await reconcileBoard(auth.userId, board.id);
 
   return { success: true, board: sanitizeBoard(board) };
 });

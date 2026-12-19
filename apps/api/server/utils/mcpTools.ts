@@ -91,7 +91,7 @@ async function findBookmarkByUrl(userId: string, url: string): Promise<Parse.Obj
   query.equalTo('user', { __type: 'Pointer', className: '_User', objectId: userId } as any)
   query.containedIn('url', [...variants])
   query.notEqualTo('isDeleted', true)
-  query.notContainedIn('hiddenFrom', ['library', 'everywhere'])
+  query.notContainedIn('hiddenFrom', ['library', 'everywhere', 'board'])
   query.descending('createdAt')
   return (await query.first({ useMasterKey: true })) ?? null
 }
@@ -162,6 +162,8 @@ const handlers: Record<string, ToolHandler> = {
 
   async list_board_bookmarks(caller, args) {
     const board = await ownedBoard(caller.user, args.board_id)
+    // An assistant is not the person who unlocked it.
+    if (board.get('lockType')) throw new ToolError('This board is locked, so its bookmarks are not available here.')
     const limit: number = args.limit ?? 20
     const offset = cursorOffset(args.cursor)
     const [entries, total] = await Promise.all([

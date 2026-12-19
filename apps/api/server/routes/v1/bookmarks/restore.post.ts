@@ -1,3 +1,4 @@
+import { reconcileEverything } from '#root/server/utils/boardPrivacy';
 import { HTTPError, defineHandler, readBody } from 'nitro/h3';
 import Parse from 'parse/node.js';
 import {
@@ -65,6 +66,10 @@ export default defineHandler(async (event) => {
 
   await restoreBoardMembershipsForWebsites(restoredIds).catch((error: any) =>
     console.error('[restore] Board membership restore failed:', error?.message || error)
+  );
+  // The boards it is back in may keep it out of Everything (or no longer do).
+  await reconcileEverything(auth.userId, restoredIds).catch((error: any) =>
+    console.error('[restore] Everything reconcile failed:', error?.message || error)
   );
 
   // Back into Algolia + Meilisearch — that is what puts them back in the grid.
