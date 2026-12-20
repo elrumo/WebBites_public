@@ -437,6 +437,7 @@ export const useStore = defineStore('websitesStore', {
       { label: 'Movie', value: 'movie', icon: 'i-heroicons-film' },
       { label: 'Game', value: 'game', icon: 'i-tabler-device-gamepad' },
       { label: 'Recipe', value: 'recipe', icon: 'i-tabler-chef-hat' },
+      { label: 'Place', value: 'place', icon: 'i-tabler-map-pin' },
     ],
     bookmarkTypes: [
       { label: 'Website', value: 'website', icon: 'link', filterType: 'mainType' },
@@ -450,7 +451,7 @@ export const useStore = defineStore('websitesStore', {
       { label: 'Movie', value: 'movie', icon: 'movie', filterType: 'mainType' },
       { label: 'Game', value: 'game', icon: 'games', filterType: 'mainType' },
       { label: 'Recipe', value: 'recipe', icon: 'recipe', filterType: 'mainType' },
-    { label: 'Places', value: 'place', icon: 'place', filterType: 'mainType' },
+      { label: 'Places', value: 'place', icon: 'place', filterType: 'mainType' },
     ],
     filterOptions: [...filterOptions],
     viewingOptions: [
