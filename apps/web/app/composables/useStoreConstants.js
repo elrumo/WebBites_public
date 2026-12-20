@@ -113,6 +113,7 @@ export const useStoreConstants = () => {
     { label: $i18n.t('bookmarks.types.movie'), value: 'movie', icon: 'movie', filterType: 'mainType' },
     { label: $i18n.t('bookmarks.types.game'), value: 'game', icon: 'games', filterType: 'mainType' },
     { label: $i18n.t('bookmarks.types.recipe'), value: 'recipe', icon: 'recipe', filterType: 'mainType' },
+    { label: 'Places', value: 'place', icon: 'place', filterType: 'mainType' },
   ];
 
   const typeOptions = [
@@ -125,6 +126,7 @@ export const useStoreConstants = () => {
     { label: $i18n.t('bookmarks.types.movie'), value: 'movie', icon: 'i-heroicons-film' },
     { label: $i18n.t('bookmarks.types.game'), value: 'game', icon: 'i-tabler-device-gamepad' },
     { label: $i18n.t('bookmarks.types.recipe'), value: 'recipe', icon: 'i-tabler-chef-hat' },
+    { label: 'Place', value: 'place', icon: 'i-tabler-map-pin' },
   ];
 
   const viewingOptions = [

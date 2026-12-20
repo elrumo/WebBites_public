@@ -68,6 +68,7 @@ const DEFAULT_ATTRIBUTES = [
   // listing stays out of the index.
   'appCard',
   // A recipe bookmark's card: picture, time, yield and counts. The full recipe stays out of the index.
+  'place',
   'recipeCard',
   // A shop page's card: first picture, name and price. The full product stays out of the index.
   'productCard',

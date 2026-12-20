@@ -1,5 +1,6 @@
 // Map custom icon names to Tabler icons (which are included with Nuxt UI)
 const iconMapping = {
+    'place': 'i-tabler-map-pin',
     // Common icons
     'add': 'i-tabler-plus',
     'check': 'i-tabler-check',

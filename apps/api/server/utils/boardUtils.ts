@@ -407,6 +407,7 @@ export async function getBoardBookmarkEntries(
     'website.OGImageFile', 'website.OGImage', 'website.type', 'website.subType',
     'website.tags', 'website.isDeleted', 'website.hiddenFrom',
     // A shop page's picture, name and price: small, and what its card draws.
+    'website.place',
     'website.productCard',
     ...extraWebsiteFields.map((field) => `website.${field}`),
   );
@@ -452,6 +453,7 @@ export async function serializeBoardItems(entries: Parse.Object[], viewer: Parse
         type: website.get('type'),
         subType: website.get('subType'),
         tags: website.get('tags'),
+        place: website.get('place') || null,
         productCard: website.get('productCard') || null,
       } : null,
     };

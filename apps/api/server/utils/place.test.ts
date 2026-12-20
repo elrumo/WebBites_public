@@ -1,0 +1,12 @@
+import assert from 'node:assert/strict';
+import { placeProvider, placeFromData, applyPlace } from './place.ts';
+for (const url of ['https://maps.app.goo.gl/J7qe577Vi85x2Efq5?g_st=ic', 'https://goo.gl/maps/abc', 'https://www.google.com/maps/place/Cafe+Zero/@0,0,15z', 'https://maps.google.com/?q=Cafe', 'https://maps.apple.com/?q=Cafe&ll=0,0']) assert.ok(placeProvider(url));
+for (const url of ['https://google.com/search?q=maps', 'https://maps.app.goo.gl.evil.test/a', 'https://example.com/maps', 'javascript://maps.apple.com/a', 'bad']) assert.equal(placeProvider(url), null);
+const place = placeFromData('https://maps.apple.com/?q=Cafe&ll=0,0', { address: { streetAddress: '1 Main St', addressLocality: 'Town' }, telephone: '+123', url: 'javascript:alert(1)', aggregateRating: { ratingValue: 4.5 } })!;
+assert.equal(place.latitude, 0); assert.equal(place.longitude, 0); assert.equal(place.name, 'Cafe'); assert.equal(place.address, '1 Main St, Town'); assert.equal(place.website, '');
+assert.equal(placeFromData('https://maps.apple.com/?ll=91,181')!.latitude, null);
+const data: Record<string, any> = { siteTitle: 'My title', siteNotes: 'Keep', tags: ['trip'] };
+applyPlace({ get: k => data[k], set: (k,v) => data[k] = v }, place);
+assert.equal(data.type, 'place'); assert.equal(data.siteTitle, 'My title'); assert.equal(data.siteNotes, 'Keep'); assert.deepEqual(data.tags, ['trip']);
+assert.equal(placeFromData('https://www.google.com/maps/place/Cafe+Zero/@0,0,15z')!.name, 'Cafe Zero');
+console.log('Place detection, parsing and preservation checks passed');
