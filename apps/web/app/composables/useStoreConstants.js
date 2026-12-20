@@ -115,6 +115,7 @@ export const useStoreConstants = () => {
     { label: $i18n.t('bookmarks.types.recipe'), value: 'recipe', icon: 'recipe', filterType: 'mainType' },
     { label: 'Places', value: 'place', icon: 'place', filterType: 'mainType' },
     { label: $i18n.t('bookmarks.types.books'), value: 'book', icon: 'book', filterType: 'mainType' },
+    { label: 'Manga', value: 'manga', icon: 'book', filterType: 'subType' },
   ];
 
   const typeOptions = [

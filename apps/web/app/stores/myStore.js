@@ -3074,8 +3074,8 @@ export const useStore = defineStore('websitesStore', {
 
       switch (type) {
         case 'book':
-          if (!/^\/works\/OL\d+W$/.test(mediaBookmark?.key || '')) return { success: false };
-          url = 'https://openlibrary.org' + mediaBookmark.key;
+          if (!/^\/(works\/OL\d+W|manga\/[1-9]\d*)$/.test(mediaBookmark?.key || '')) return { success: false };
+          url = (mediaBookmark.source === 'anilist' ? 'https://anilist.co' : 'https://openlibrary.org') + mediaBookmark.key;
           break;
         case 'movie':
           url = 'https://www.themoviedb.org/movie/' + mediaBookmark.id;

@@ -39,6 +39,7 @@ interface WebsiteInput {
   createdAt?: Date | string;
   updatedAt?: Date | string;
   mediaTypeObject?: any;
+  reading?: any;
   book?: Book;
   place?: Place;
   recipeCard?: any;
@@ -117,6 +118,7 @@ interface MeilisearchDocument {
   /** An app bookmark's card summary (`appListing.ts`), `null` for every other bite. */
   /** A recipe bookmark's card summary (`recipe.ts`); the full `recipe` stays out of the index. `null` for every other bite. */
   /** Compact place details are needed by cards and detail views alike. */
+  reading: any;
   book: Book | null;
   place: Place | null;
   recipeCard: { image: string; totalMinutes: number | null; yield: string; ingredientCount: number; stepCount: number } | null;
@@ -316,6 +318,7 @@ export function prepareMeilisearchDocument(site: WebsiteInput): MeilisearchDocum
     audioPeaks: Array.isArray(site.audioPeaks) ? site.audioPeaks : [],
     transcriptStatus: site.transcriptStatus || '',
     appCard: site.appCard || null,
+    reading: site.reading || null,
     book: site.book || null,
     place: site.place || null,
     recipeCard: site.recipeCard || null,

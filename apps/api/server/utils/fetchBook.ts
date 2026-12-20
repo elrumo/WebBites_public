@@ -1,3 +1,4 @@
+import { aniList, aniListBook, MANGA_FIELDS } from './anilist';
 import { JSDOM } from 'jsdom';
 import { safeFetch, readCappedBody } from './safeUrl';
 import { bookTarget, normalizeBook, openLibraryBook, type Book } from './book';
@@ -30,6 +31,10 @@ export async function fetchBook(url: string, request: typeof safeFetch = safeFet
     return json ? JSON.parse(body.toString()) : body.toString();
   };
   try {
+    if (target.source === 'anilist') {
+      const data = await aniList(`query($id:Int!){Media(id:$id,type:MANGA){${MANGA_FIELDS}}}`, {id:Number(target.id)}, undefined, request);
+      return aniListBook(data.Media);
+    }
     if (target.source === 'google') {
       const raw = await get(`https://www.googleapis.com/books/v1/volumes/${encodeURIComponent(target.id)}`), v = raw.volumeInfo || {};
       return normalizeBook({ id: target.id, source: 'google', url, title: v.title, authors: v.authors, description: v.description?.replace(/<[^>]*>/g, ''), cover: v.imageLinks?.thumbnail?.replace(/^http:/, 'https:'), published: v.publishedDate, publisher: v.publisher, isbn: v.industryIdentifiers?.find((i: any) => i.type === 'ISBN_13')?.identifier, pages: v.pageCount, subjects: v.categories });

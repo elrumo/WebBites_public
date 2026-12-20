@@ -21,6 +21,10 @@
         <!-- Text / URL editor (everything except pure image and drawing).
              `tag` is a TransitionGroup prop and did nothing here; the class is
              already on the child it would have fallen through to. -->
+            <div v-if="typeOfNewBookmark === 'book'" class="flex gap-2 pb-2">
+                <UButton :variant="bookCatalog === 'books' ? 'solid' : 'ghost'" @click="onBookCatalog('books')">Books</UButton>
+                <UButton :variant="bookCatalog === 'manga' ? 'solid' : 'ghost'" @click="onBookCatalog('manga')">Manga</UButton>
+            </div>
         <Transition name="blur-in" mode="out-in">
             <div class="new-bookmark-input" v-if="typeOfNewBookmark != 'image' && typeOfNewBookmark != 'pdf' && typeOfNewBookmark != 'drawing' && typeOfNewBookmark != 'audio'">
                 <LazyTiptap
@@ -238,6 +242,8 @@ const props = defineProps({
     loadingMedia: { type: Boolean, default: false },
     showMediaDropdown: { type: Boolean, default: false },
     searchResultsMovies: { type: Array, default: () => [] },
+    bookCatalog: { type:String, default:'books' },
+    onBookCatalog: { type:Function, default:()=>{} },
     searchResultsBooks: { type: Array, default: () => [] },
     bookSearchError: { type: String, default: '' },
     bookSearchLoading: { type: Boolean, default: false },
@@ -279,7 +285,7 @@ const pickerLabel = computed(() => {
 const editorPlaceholder = computed(() => {
     switch (props.typeOfNewBookmark) {
         case 'book':
-            return 'Search books by title, author or ISBN…'
+            return props.bookCatalog === 'manga' ? 'Search manga by title…' : 'Search books by title, author or ISBN…'
         case 'website':
         case 'empty':
             return t('bookmarks.new_placeholder.link')

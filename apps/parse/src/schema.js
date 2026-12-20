@@ -9,6 +9,17 @@
 module.exports = {
   definitions: [
     {
+      className: 'readingConnections',
+      fields: {
+        user: { type: 'Pointer', targetClass: '_User' },
+        provider: { type: 'String' }, credentials: { type: 'String' },
+        viewerId: { type: 'Number' }, name: { type: 'String' },
+        expiresAt: { type: 'Date' }, lastSyncAt: { type: 'Date' },
+      },
+      indexes: { user_provider: { user: 1, provider: 1 } },
+      classLevelPermissions: { find: {}, get: {}, count: {}, create: {}, update: {}, delete: {}, addField: {} },
+    },
+    {
       // Daily MetricKit histograms from the iOS/macOS apps (MetricKitReporter).
       className: 'AppMetrics',
       fields: {

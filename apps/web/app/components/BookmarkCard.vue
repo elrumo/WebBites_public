@@ -433,7 +433,7 @@
                       </p>
 
                       <p v-if="website.type === 'book'" class="mt-1 flex items-center gap-1 text-xs opacity-70">
-                        <UIcon name="i-tabler-book" /><span>{{ website.book?.authors?.join(', ') || 'Book' }}<span v-if="website.book?.published"> · {{ website.book.published }}</span></span>
+                        <UIcon name="i-tabler-book" /><span>{{ website.book?.kind === 'manga' ? 'Manga · ' : '' }}{{ website.book?.authors?.join(', ') || 'Book' }}<span v-if="website.book?.published"> · {{ website.book.published }}</span></span>
                       </p>
                       <p v-if="website.type === 'place'" class="mt-1 flex items-center gap-1 text-xs opacity-70">
                         <UIcon name="i-tabler-map-pin" />

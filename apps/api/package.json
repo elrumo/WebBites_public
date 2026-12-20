@@ -53,6 +53,7 @@
     "test:jobs": "tsx server/utils/jobs/jobs.test.ts",
     "test:enrichmentMessages": "tsx server/utils/enrichmentMessages.test.ts",
     "test:boardLock": "tsx server/utils/boardLock.test.ts",
+    "test:reading": "tsx server/utils/reading.test.ts",
     "test:books": "tsx server/utils/book.test.ts",
     "test:places": "tsx server/utils/place.test.ts && tsx server/utils/fetchPlace.test.ts",
     "test:recipe": "tsx server/utils/recipeJsonLd.test.ts",

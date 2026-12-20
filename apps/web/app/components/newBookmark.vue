@@ -377,6 +377,8 @@
   const searchResultsMovies = ref([]);
   const searchResultsGames = ref([]);
   const searchResultsBooks = ref([]);
+  const bookCatalog = ref('books');
+  watch(bookCatalog, () => { if (typeOfNewBookmark.value === 'book') notesUpdated(); });
   const bookSearchError = ref('');
   const bookSearchLoading = ref(false);
   let bookSearchTimer;
@@ -756,6 +758,8 @@
       searchResultsMovies: searchResultsMovies.value,
       searchResultsGames: searchResultsGames.value,
       searchResultsBooks: searchResultsBooks.value,
+      bookCatalog: bookCatalog.value,
+      onBookCatalog: value => { bookCatalog.value = value; },
       bookSearchError: bookSearchError.value,
       bookSearchLoading: bookSearchLoading.value,
       onNotesUpdated: (e) => {
@@ -1273,7 +1277,7 @@
           const query = cleanedNoteText.value;
           if (query.length >= 2) bookSearchTimer = setTimeout(async () => {
               try {
-                  const response = await $fetch('/api/searchBook', { method: 'post', body: { bookToSearch: query } });
+                  const response = await $fetch(bookCatalog.value === 'manga' ? '/api/searchManga' : '/api/searchBook', { method: 'post', body: { bookToSearch: query } });
                   if (requestId === bookSearchRequest) searchResultsBooks.value = response.books || [];
               } catch {
                   if (requestId === bookSearchRequest) bookSearchError.value = 'Book search is unavailable. Try again.';
