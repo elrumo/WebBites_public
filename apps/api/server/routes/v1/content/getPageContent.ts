@@ -1,3 +1,5 @@
+import { bookTarget, applyBook } from '../../../utils/book';
+import { fetchBook, bookFromHtml } from '../../../utils/fetchBook';
 import { placeProvider, applyPlace } from '../../../utils/place';
 import { fetchPlace } from '../../../utils/fetchPlace';
 import Parse from 'parse/node.js'
@@ -229,6 +231,18 @@ export async function getUnifiedPageContent({
             return { error: 'No URL provided for content extraction' };
         }
 
+        if (savedSite && !returnContent && bookTarget(targetUrl)) {
+            const book = (!refetch && savedSite.get('book')) || await fetchBook(targetUrl);
+            if (book) {
+                applyBook(savedSite, book);
+                const siteText = [book.title, ...book.authors, book.description, book.isbn].filter(Boolean).join('\n');
+                savedSite.set('siteBody', siteText);
+                savedSite.set('saveStage', 'metadata');
+                await savedSite.save(null, { useMasterKey: true });
+                return { success: true, isReadable: false, siteText, content: '', extractionMethod: 'book', endpoint: 'getPageContent' };
+            }
+        }
+
         // Imports and reprocess jobs use the same place resolver as single saves.
         if (savedSite && !returnContent && placeProvider(targetUrl)) {
             const place = !refetch && savedSite.get('place') || await fetchPlace(targetUrl);
@@ -340,6 +354,11 @@ export async function getUnifiedPageContent({
         if (!html || !extracted) {
             console.error('[getPageContent] No HTML content to process for URL:', targetUrl);
             return { error: 'No HTML content to process' };
+        }
+
+        if (savedSite && !returnContent && ['website', 'book'].includes(savedSite.get('type'))) {
+            const book = bookFromHtml(html, targetUrl);
+            if (book) applyBook(savedSite, book);
         }
 
         const pageCheck = extracted.text ? await check(extracted) : null;

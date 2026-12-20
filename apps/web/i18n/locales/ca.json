@@ -268,7 +268,9 @@
       "pdf": "PDF",
       "recipe": "Recepta",
       "textNote": "Nota",
-      "website": "Lloc web"
+      "website": "Lloc web",
+      "book": "Llibre",
+      "books": "Llibres"
     },
     "unpin_success": "Marcador desfixat",
     "unselect_all": "Desselecciona-ho tot",

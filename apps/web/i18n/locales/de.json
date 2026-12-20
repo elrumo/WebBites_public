@@ -268,7 +268,9 @@
       "pdf": "PDF",
       "recipe": "Rezept",
       "textNote": "Notiz",
-      "website": "Website"
+      "website": "Website",
+      "book": "Buch",
+      "books": "Bücher"
     },
     "unpin_success": "Lesezeichen gelöst",
     "unselect_all": "Auswahl aufheben",

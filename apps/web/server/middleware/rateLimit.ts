@@ -28,6 +28,7 @@ const authFlow = createRateLimiter('authFlow', 30)
 
 // Search-as-you-type: the web composer sends one request per keystroke.
 const mediaSearch: Record<string, RateLimiter> = {
+  '/api/searchbook': createRateLimiter('searchBook', 60),
   '/api/searchmovie': createRateLimiter('searchMovie', 120),
   '/api/searchgame': createRateLimiter('searchGame', 120),
 }

@@ -268,7 +268,9 @@
       "pdf": "PDF",
       "recipe": "Recette",
       "textNote": "Note",
-      "website": "Site web"
+      "website": "Site web",
+      "book": "Livre",
+      "books": "Livres"
     },
     "unpin_success": "Signet désépinglé",
     "unselect_all": "Tout désélectionner",

@@ -438,6 +438,7 @@ export const useStore = defineStore('websitesStore', {
       { label: 'Game', value: 'game', icon: 'i-tabler-device-gamepad' },
       { label: 'Recipe', value: 'recipe', icon: 'i-tabler-chef-hat' },
       { label: 'Place', value: 'place', icon: 'i-tabler-map-pin' },
+    { label: 'Book', value: 'book', icon: 'i-tabler-book' },
     ],
     bookmarkTypes: [
       { label: 'Website', value: 'website', icon: 'link', filterType: 'mainType' },
@@ -452,6 +453,7 @@ export const useStore = defineStore('websitesStore', {
       { label: 'Game', value: 'game', icon: 'games', filterType: 'mainType' },
       { label: 'Recipe', value: 'recipe', icon: 'recipe', filterType: 'mainType' },
       { label: 'Places', value: 'place', icon: 'place', filterType: 'mainType' },
+    { label: 'Books', value: 'book', icon: 'book', filterType: 'mainType' },
     ],
     filterOptions: [...filterOptions],
     viewingOptions: [
@@ -3071,6 +3073,10 @@ export const useStore = defineStore('websitesStore', {
       const siteNotes = typeof toSave.siteNotes === 'string' ? toSave.siteNotes.trim() : '';
 
       switch (type) {
+        case 'book':
+          if (!/^\/works\/OL\d+W$/.test(mediaBookmark?.key || '')) return { success: false };
+          url = 'https://openlibrary.org' + mediaBookmark.key;
+          break;
         case 'movie':
           url = 'https://www.themoviedb.org/movie/' + mediaBookmark.id;
           break;

@@ -268,7 +268,9 @@
       "pdf": "PDF",
       "recipe": "Receta",
       "textNote": "Nota",
-      "website": "Página web"
+      "website": "Página web",
+      "book": "Libro",
+      "books": "Libros"
     },
     "unpin_success": "Marcador no fijado",
     "unselect_all": "Deselecciona todo",

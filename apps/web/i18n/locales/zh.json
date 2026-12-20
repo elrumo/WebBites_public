@@ -268,7 +268,9 @@
       "pdf": "PDF",
       "recipe": "食谱",
       "textNote": "笔记",
-      "website": "网站"
+      "website": "网站",
+      "book": "书籍",
+      "books": "书籍"
     },
     "unpin_success": "书签已取消固定",
     "unselect_all": "取消全选",

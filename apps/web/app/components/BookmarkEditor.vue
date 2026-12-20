@@ -76,6 +76,10 @@
             />
 
             <!-- Media preview (selected movie / game) -->
+            <div v-else-if="typeOfNewBookmark === 'book' && mediaBookmark">
+                <BookSearchCard :book="mediaBookmark" />
+                <UButton variant="ghost" icon="i-tabler-x" @click="onClearNotes()">Remove book</UButton>
+            </div>
             <div v-else-if="(typeOfNewBookmark == 'movie' || typeOfNewBookmark == 'game') && mediaBookmark != null && Object.keys(mediaBookmark).length > 0">
                 <MediaPreviewCard
                     :mediaBookmark="mediaBookmark"
@@ -193,6 +197,14 @@
             </div>
         </TransitionGroup>
     </div>
+        <div v-if="typeOfNewBookmark === 'book' && showMediaDropdown" class="max-h-80 overflow-y-auto" aria-live="polite">
+            <p v-if="bookSearchLoading" class="p-3 text-muted">Searching books…</p>
+            <p v-else-if="bookSearchError" role="alert" class="p-3 text-muted">{{ bookSearchError }}</p>
+            <template v-else>
+                <BookSearchCard v-for="book in searchResultsBooks" :key="book.key" :book="book" @select="onSelectMedia" />
+                <p v-if="cleanedNoteText.length >= 2 && !searchResultsBooks.length" class="p-3 text-muted">No books found for “{{ cleanedNoteText }}”.</p>
+            </template>
+        </div>
 </template>
 
 <script setup>
@@ -226,6 +238,9 @@ const props = defineProps({
     loadingMedia: { type: Boolean, default: false },
     showMediaDropdown: { type: Boolean, default: false },
     searchResultsMovies: { type: Array, default: () => [] },
+    searchResultsBooks: { type: Array, default: () => [] },
+    bookSearchError: { type: String, default: '' },
+    bookSearchLoading: { type: Boolean, default: false },
     searchResultsGames: { type: Array, default: () => [] },
     isInline: { type: Boolean, default: false },
     drawingSnapshot: { type: Object, default: null },
@@ -263,6 +278,8 @@ const pickerLabel = computed(() => {
 
 const editorPlaceholder = computed(() => {
     switch (props.typeOfNewBookmark) {
+        case 'book':
+            return 'Search books by title, author or ISBN…'
         case 'website':
         case 'empty':
             return t('bookmarks.new_placeholder.link')
