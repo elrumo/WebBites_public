@@ -82,6 +82,8 @@ jobs:
         with:
           bun-version: 1.x
       - run: bun install --frozen-lockfile --ignore-scripts
+      - name: Wishlist gift visibility regression tests
+        run: node app/composables/useWishlistGifts.test.js
       - run: bunx nuxt prepare
       - run: bun run build
         env:

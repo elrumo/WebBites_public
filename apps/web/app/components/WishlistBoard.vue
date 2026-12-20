@@ -42,11 +42,11 @@
 
       <!-- The wishes: Bento's grid -->
       <main class="bento-wrap w-full xl:w-[820px] xl:shrink-0">
-        <p v-if="!items.length" class="py-16 text-muted">{{ gifts ? $t('wishlist.empty') : $t('boards.public.empty') }}</p>
+        <p v-if="!visibleItems.length" class="py-16 text-muted">{{ gifts ? $t('wishlist.empty') : $t('boards.public.empty') }}</p>
 
         <div class="bento mx-auto xl:mx-0">
           <article
-            v-for="(item, index) in items"
+            v-for="(item, index) in visibleItems"
             :key="item.website.id"
             :class="[`tile-${sizeOf(index)}`, sizeOf(index) === 'wide' ? 'flex-row gap-4' : 'flex-col gap-3']"
             class="relative isolate flex overflow-hidden rounded-[28px] bg-default p-4 xl:p-5 shadow-[0_2px_4px_rgba(0,0,0,0.04)] ring-1 ring-black/[0.08] transition-shadow hover:shadow-[0_10px_30px_rgba(0,0,0,0.08)] dark:ring-white/10"
@@ -171,6 +171,7 @@
 <script setup>
 import { ref, reactive, computed, onMounted, watch } from 'vue'
 import { productCardOf, productPriceLabel, productThumbnail } from '~/composables/useProductPage'
+import { useWishlistGifts } from '~/composables/useWishlistGifts'
 
 const props = defineProps({
   board: { type: Object, required: true },
@@ -238,13 +239,7 @@ const revealDate = computed(() => {
 // ─── Gifts ──────────────────────────────────────────────────────────────
 // Off by default, so nobody (the owner on someone else's device included) has
 // the surprise spoiled without asking.
-const showGifted = ref(false)
-/** What this browser said it will get: bookmark id → the token that undoes it. */
-const mine = reactive({})
-/** What changed since the page loaded: true = taken, false = free again. */
-const changed = reactive({})
-/** Taken items the visitor found out about by trying: shown whatever the switch says. */
-const learned = reactive(new Set())
+const { showGifted, mine, changed, stateOf, visibleItems } = useWishlistGifts(props)
 
 const STORE = `wb-wishlist:${props.slug}`
 const NAME_STORE = 'wb-wishlist-name'
@@ -279,15 +274,6 @@ watch(() => props.items, () => {
   forgetUndone()
 })
 
-const isTaken = item => changed[item.website.id] ?? item.gifted ?? false
-const stateOf = (item) => {
-  const id = item.website.id
-  // The owner's own browser may remember a claim made signed out; it stays a secret too.
-  if (mine[id] && !props.isOwner) return 'mine'
-  if (isTaken(item) && (showGifted.value || learned.has(id))) return 'gifted'
-  return 'open'
-}
-
 const claimOpen = ref(false)
 const claiming = ref(null)
 const giverName = ref('')
@@ -319,7 +305,6 @@ const claim = async () => {
     const status = error?.statusCode ?? error?.status
     if (status === 409) {
       changed[id] = true
-      learned.add(id)
       claimOpen.value = false
       toast.add({ title: t('wishlist.taken'), icon: 'i-tabler-gift-off', color: 'warning' })
     } else {
@@ -341,7 +326,6 @@ const unclaim = async (item) => {
     })
     delete mine[id]
     changed[id] = false
-    learned.delete(id)
     save()
     toast.add({ title: t('wishlist.undone') })
   } catch (error) {
