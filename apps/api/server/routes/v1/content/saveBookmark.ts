@@ -1,3 +1,5 @@
+import { bookTarget, applyBook } from '#root/server/utils/book';
+import { fetchBook, bookFromHtml } from '#root/server/utils/fetchBook';
 import { placeProvider, applyPlace } from '#root/server/utils/place';
 import { fetchPlace } from '#root/server/utils/fetchPlace';
 import { captureException } from '#root/server/utils/sentry.js';
@@ -1480,6 +1482,16 @@ class SaveBookmark {
             website.set("savedFrom", savedFrom);
             website.set("baseUrl", new URL(url).origin ? new URL(url).origin : null);
             applyDeviceEnrichment(website, deviceEnrichment);
+            if (bookTarget(url)) {
+                const book = await fetchBook(url);
+                if (book) {
+                    applyBook(website, book);
+                    website.set('saveStage', 'metadata');
+                    return await website.save(null, { useMasterKey: true });
+                }
+                // Provider downtime still leaves a usable book link.
+                website.set('type', 'book');
+            }
             if (placeProvider(url)) {
                 const place = await fetchPlace(url);
                 if (place) applyPlace(website, place);
@@ -1595,6 +1607,8 @@ class SaveBookmark {
                             }
                             website.set("fromCache", false);
                         }
+                        const cachedBook = existingWebsite.get('book');
+                        if (cachedBook) applyBook(website, cachedBook);
                         applyClientMetadata(website, clientMetadata);
                         applyDeviceEnrichment(website, deviceEnrichment);
 
@@ -1891,6 +1905,8 @@ class SaveBookmark {
                     website.set("siteLogo", metadata?.logo || getGoogleFavicon(url));
                     website.set("sitePublisher", metadata?.publisher?.substring(0, 500) || null);
                     website.set("metaData", metadata);
+                    const book = html ? bookFromHtml(html, url) : null;
+                    if (book) applyBook(website, book);
                     applyClientMetadata(website, clientMetadata);
                     applyDeviceEnrichment(website, deviceEnrichment);
                     
@@ -2063,6 +2079,7 @@ class SaveBookmark {
     }
     
     async getPageType(url: string) {
+        if (bookTarget(url)) return { type: "book", subType: ["book"] };
         if (placeProvider(url)) return { type: "place", subType: ["place"] };
         try {
             // Static mappings for domains to their types

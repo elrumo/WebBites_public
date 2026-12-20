@@ -396,6 +396,8 @@
                     <SettingsAutomations />
                 </template>
 
+                <template v-else-if="activeSection === 'reading'"><SettingsReading /></template>
+
                 <!-- Backups -->
                 <template v-else-if="activeSection === 'backups'">
                     <header class="settings-pane-header">
@@ -571,6 +573,7 @@ const sections = computed(() => [
   ...(billingEnabled.value ? [{ id: 'plan', label: t('upgrade_modal.plan_details'), icon: 'i-heroicons-credit-card' }] : []),
   { id: 'data', label: t('settings.other_options.title'), icon: 'i-heroicons-circle-stack' },
   { id: 'automations', label: t('settings_modal.automations_title'), icon: 'i-heroicons-bolt' },
+  { id: 'reading', label: 'Reading libraries', icon: 'i-tabler-books' },
   { id: 'backups', label: t('settings.backups.title'), icon: 'i-heroicons-cloud-arrow-up' },
   { id: 'digest', label: t('digest.settings.title'), icon: 'i-heroicons-newspaper' },
   { id: 'about', label: t('settings_modal.extensions_label'), icon: 'i-heroicons-puzzle-piece' },
@@ -614,6 +617,7 @@ onMounted(async () => {
   if (urlParams.get('settings') === 'true') showSettingsModal.value = true;
   if (urlParams.get('importModal') === 'true' || urlParams.get('importConnect')) showImportBookmarksModal.value = true;
   // Back from connecting Google Drive or Dropbox; AppModals opened the modal.
+  if (urlParams.get('readingConnect')) openSection('reading');
   if (urlParams.get('backupConnect')) openSection('backups');
 })
 

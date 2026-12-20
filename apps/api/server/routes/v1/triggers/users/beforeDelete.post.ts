@@ -70,6 +70,7 @@ const USER_OWNED_CLASSES: Array<{ className: string; column: string }> = [
     { className: 'userOptions', column: 'user' },
     { className: 'UsageStats', column: 'user' },
     { className: 'apiWebhooks', column: 'user' },
+    { className: 'readingConnections', column: 'user' },
     { className: 'backupConfigs', column: 'user' },
     { className: 'digestSettings', column: 'user' },
     { className: 'digests', column: 'user' },

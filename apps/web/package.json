@@ -13,6 +13,7 @@
     "docker-build": "docker build -f Dockerfile -t webbites-front:latest .",
     "docker-start": "npm run docker-build && docker run -p 3000:3000 webbites-front:latest",
     "start": "node .output/server/index.mjs",
+    "test:books": "bun server/utils/bookSearch.test.ts && bun server/utils/mangaSearch.test.ts",
     "test:boardTree": "bun test app/utils/boardTree.test.ts"
   },
   "devDependencies": {

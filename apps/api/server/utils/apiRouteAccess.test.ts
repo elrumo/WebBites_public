@@ -34,7 +34,7 @@ for (const p of [
 for (const p of [
     '/v1/content/getPageContent', '/v1/content/getAiSummary', '/v1/content/saveNote',
     '/v1/content/startSaveProcess', '/v1/content/enrichBookmark',
-    '/v1/import/connect', '/v1/import/connect/raindrop',
+    '/v1/reading', '/v1/import/connect', '/v1/import/connect/raindrop',
     '/v1/boards', '/v1/rss/items', '/v1/audio/getAudio', '/v1/api/bookmarks', '/v1/me/entitlements',
     '/v1/me/email',
 ]) expect(p, 'user');
@@ -43,7 +43,7 @@ for (const p of [
 for (const p of [
     '/v1/auth/login', '/v1/auth/session-login', '/v1/auth/verifyEmailChange',
     '/v1/public/boards/abc', '/v1/audio/streamAudio',
-    '/v1/backups/connect/dropbox/callback', '/v1/import/connect/raindrop/callback',
+    '/v1/backups/connect/dropbox/callback', '/v1/import/connect/raindrop/callback', '/v1/import/connect/anilist/callback',
 ]) expect(p, 'public');
 
 // Re-indexing a bookmark by id costs a master-key read, index writes and

@@ -268,7 +268,9 @@
       "pdf": "PDF",
       "recipe": "レシピ",
       "textNote": "メモ",
-      "website": "ウェブサイト"
+      "website": "ウェブサイト",
+      "book": "本",
+      "books": "本"
     },
     "unpin_success": "ブックマークのピン留めを解除しました",
     "unselect_all": "すべて選択解除",

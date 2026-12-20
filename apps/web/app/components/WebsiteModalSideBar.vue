@@ -154,8 +154,8 @@
         },
         {
             key: 'readerMode',
-            icon: 'i-heroicons-newspaper',
-            label: t('website_modal.sidebar.tabs.reader')
+            icon: webToShow.value.type === 'book' ? 'i-tabler-book' : 'i-heroicons-newspaper',
+            label: webToShow.value.type === 'book' ? t('bookmarks.types.book') : t('website_modal.sidebar.tabs.reader')
         },
         {
             key: 'textNoteView',

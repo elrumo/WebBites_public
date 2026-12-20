@@ -268,7 +268,9 @@
       "pdf": "PDF",
       "recipe": "레시피",
       "textNote": "메모",
-      "website": "웹사이트"
+      "website": "웹사이트",
+      "book": "책",
+      "books": "책"
     },
     "unpin_success": "북마크 고정이 해제되었습니다",
     "unselect_all": "모두 선택 해제",

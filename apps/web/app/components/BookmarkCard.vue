@@ -52,6 +52,7 @@
                 'audio': type == 'audio',
                 'app': isApp,
                 'recipe': type == 'recipe',
+                'book': type == 'book',
                 'stack': imageCount > 1 && isGridView,
                 'media': type == 'movie' || type == 'game',
                 'movie': type == 'movie',
@@ -431,6 +432,9 @@
                         <span class="card-product-price">{{ productPrice }}</span>
                       </p>
 
+                      <p v-if="website.type === 'book'" class="mt-1 flex items-center gap-1 text-xs opacity-70">
+                        <UIcon name="i-tabler-book" /><span>{{ website.book?.kind === 'manga' ? 'Manga · ' : '' }}{{ website.book?.authors?.join(', ') || 'Book' }}<span v-if="website.book?.published"> · {{ website.book.published }}</span></span>
+                      </p>
                       <p v-if="website.type === 'place'" class="mt-1 flex items-center gap-1 text-xs opacity-70">
                         <UIcon name="i-tabler-map-pin" />
                         <span>{{ website.place?.address || 'Place' }}</span>
@@ -965,7 +969,7 @@ const imageCount = computed(() =>
 // A social post that came with pictures. Grid view only: list and compact rows
 // are a title and a thumbnail, and a post's title is what makes its row legible.
 // A saved tweet that still carries its oEmbed markup keeps the embed card.
-const NOT_SOCIAL_MEDIA = ['image', 'textNote', 'drawing', 'pdf', 'audio', 'game', 'movie', 'music', 'spotify', 'youtube', 'recipe', 'place'];
+const NOT_SOCIAL_MEDIA = ['image', 'textNote', 'drawing', 'pdf', 'audio', 'game', 'movie', 'music', 'spotify', 'youtube', 'recipe', 'place', 'book'];
 const socialPlatform = computed(() => socialPlatformFromUrl(props.website?.url));
 const socialBrand = computed(() => SOCIAL_BRANDS[socialPlatform.value]);
 const isSocialMedia = computed(() => {
@@ -1022,7 +1026,7 @@ const appShots = computed(() => (Array.isArray(appCard.value?.screenshots) ? app
 // ---- Product --------------------------------------------------------------
 // A shop page read into a product. `productCard` (picture, name, price) rides
 // in list queries and search documents; the full product loads in the modal.
-const productCard = computed(() => productCardOf(props.website));
+const productCard = computed(() => props.website?.type === 'book' ? null : productCardOf(props.website));
 const isProduct = computed(() => !!productCard.value && !isApp.value && !['game', 'movie', 'recipe'].includes(props.website?.type));
 const productPrice = computed(() => (isProduct.value ? productPriceLabel(productCard.value, locale.value) : null));
 const productRatingCount = computed(() => (productCard.value?.ratingCount
@@ -1145,6 +1149,8 @@ onMounted(() => {
 
 
 <style>
+    .bookmark-card-base.book .card-image { object-fit: contain; background: color-mix(in srgb, currentColor 5%, transparent); }
+
     @reference "../assets/css/tailwind.css";
 
     /* @import "tailwindcss";

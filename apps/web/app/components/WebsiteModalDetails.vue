@@ -578,6 +578,8 @@
                 return t('bookmarks.types.pdf')
             case 'audio':
                 return t('bookmarks.types.audio')
+            case 'book':
+                return t('bookmarks.types.book')
             case 'recipe':
                 return t('bookmarks.types.recipe')
             default:

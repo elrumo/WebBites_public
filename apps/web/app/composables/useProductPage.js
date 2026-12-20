@@ -10,6 +10,7 @@ const list = (value) => (Array.isArray(value) ? value : [])
 
 /** Normalised product for a website row, or null when it is not a product page. */
 export function productOf(website) {
+  if (website?.type === 'book') return null
   let raw = website?.product
   if (typeof raw === 'string') {
     try { raw = JSON.parse(raw) } catch { return null }

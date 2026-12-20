@@ -1,7 +1,7 @@
 import { joinURL } from 'ufo'
 
 // Endpoints that authenticate via Parse session token instead of API key
-const PARSE_SESSION_PATHS = ['boards', 'public/boards', 'bookmarks', 'tags', 'automations', 'backups']
+const PARSE_SESSION_PATHS = ['boards', 'public/boards', 'bookmarks', 'tags', 'automations', 'backups', 'reading']
 
 /**
  * Headers worth passing through to the backend.

@@ -61,6 +61,7 @@ export function bookmarkImageSources(site, preferScreenshot = false) {
   // Search hits carry only the flat URL; the Parse File arrives with the full row.
   const screenshot = resolveFileUrl(site.siteScreenshot) || site.siteScreenshotUrl
   const list = []
+  if (site.type === 'book') list.push(['book', cleanUrl(site.book?.cover || site.OGImage)])
   if (preferScreenshot && screenshot) list.push(['siteScreenshot', screenshot])
   if (site.type === 'image') list.push(['file', bookmarkCoverUrl(site)])
   // A shop page's first product picture, at card size: a page's og:image is

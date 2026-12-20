@@ -114,6 +114,8 @@ export const useStoreConstants = () => {
     { label: $i18n.t('bookmarks.types.game'), value: 'game', icon: 'games', filterType: 'mainType' },
     { label: $i18n.t('bookmarks.types.recipe'), value: 'recipe', icon: 'recipe', filterType: 'mainType' },
     { label: 'Places', value: 'place', icon: 'place', filterType: 'mainType' },
+    { label: $i18n.t('bookmarks.types.books'), value: 'book', icon: 'book', filterType: 'mainType' },
+    { label: 'Manga', value: 'manga', icon: 'book', filterType: 'subType' },
   ];
 
   const typeOptions = [
@@ -127,6 +129,7 @@ export const useStoreConstants = () => {
     { label: $i18n.t('bookmarks.types.game'), value: 'game', icon: 'i-tabler-device-gamepad' },
     { label: $i18n.t('bookmarks.types.recipe'), value: 'recipe', icon: 'i-tabler-chef-hat' },
     { label: 'Place', value: 'place', icon: 'i-tabler-map-pin' },
+    { label: $i18n.t('bookmarks.types.book'), value: 'book', icon: 'i-tabler-book' },
   ];
 
   const viewingOptions = [

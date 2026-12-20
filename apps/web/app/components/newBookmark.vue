@@ -376,6 +376,14 @@
   const showMediaDropdown = ref(false);
   const searchResultsMovies = ref([]);
   const searchResultsGames = ref([]);
+  const searchResultsBooks = ref([]);
+  const bookCatalog = ref('books');
+  watch(bookCatalog, () => { if (typeOfNewBookmark.value === 'book') notesUpdated(); });
+  const bookSearchError = ref('');
+  const bookSearchLoading = ref(false);
+  let bookSearchTimer;
+  let bookSearchRequest = 0;
+  onBeforeUnmount(() => { clearTimeout(bookSearchTimer); bookSearchRequest++; });
   const loadingSave = ref(false);
 
   // A voice note that is still recording or paused has no file yet. The
@@ -388,7 +396,7 @@
   const isStoppingTake = computed(() => typeOfNewBookmark.value === 'audio' && !!composeAudioTake.value);
 
   /** "Save note", "Save image"… on the inline composer's button. */
-  const SAVE_LABEL_TYPES = ['website', 'recipe', 'textNote', 'image', 'pdf', 'movie', 'game', 'drawing', 'audio'];
+  const SAVE_LABEL_TYPES = ['website', 'recipe', 'textNote', 'image', 'pdf', 'movie', 'game', 'book', 'drawing', 'audio'];
   const inlineSaveLabel = computed(() =>
       SAVE_LABEL_TYPES.includes(selectedType.value)
           ? t(`new_bookmark.save_as.${selectedType.value}`)
@@ -749,6 +757,11 @@
       showMediaDropdown: showMediaDropdown.value,
       searchResultsMovies: searchResultsMovies.value,
       searchResultsGames: searchResultsGames.value,
+      searchResultsBooks: searchResultsBooks.value,
+      bookCatalog: bookCatalog.value,
+      onBookCatalog: value => { bookCatalog.value = value; },
+      bookSearchError: bookSearchError.value,
+      bookSearchLoading: bookSearchLoading.value,
       onNotesUpdated: (e) => {
           // This listener runs before the editor's v-model has written the
           // new HTML back, so detection would otherwise judge the field one
@@ -800,6 +813,11 @@
   watch(typeOfNewBookmark, async (newVal, oldVal) => {
       mediaBookmark.value = null;
       searchResultsGames.value = [];
+      searchResultsBooks.value = [];
+      bookSearchRequest++;
+      clearTimeout(bookSearchTimer);
+      bookSearchLoading.value = false;
+      bookSearchError.value = '';
       searchResultsMovies.value = [];
       clearFiles();
 
@@ -809,7 +827,7 @@
       // and there is nothing left to commit.
       if (oldVal === 'drawing' && newVal !== 'drawing') drawingSnapshot.value = null;
 
-      if(newVal == 'movie' || newVal == 'game') await notesUpdated();
+      if(newVal == 'movie' || newVal == 'game' || newVal == 'book') await notesUpdated();
 
       if(newVal != oldVal){
           sitePreview.value = null;
@@ -828,7 +846,7 @@
   const DRAFT_VERSION = 1;
   const DRAFT_WRITE_MS = 400;
   /** Kinds whose draft is the text or the board; the type comes back with it. */
-  const DRAFT_TYPES = ['website', 'textNote', 'movie', 'game', 'drawing'];
+  const DRAFT_TYPES = ['website', 'textNote', 'movie', 'game', 'book', 'drawing'];
 
   const draftKey = () => {
       const userId = Parse.User.current()?.id;
@@ -860,7 +878,7 @@
       const drawing = type === 'drawing' && !isDrawingEmpty(drawingSnapshot.value) ? drawingSnapshot.value : null;
       if (!html && !drawing) return null;
 
-      const media = (type === 'movie' || type === 'game') && mediaBookmark.value && Object.keys(mediaBookmark.value).length
+      const media = (type === 'movie' || type === 'game' || type === 'book') && mediaBookmark.value && Object.keys(mediaBookmark.value).length
           ? mediaBookmark.value
           : null;
 
@@ -964,7 +982,7 @@
           if (url) previousUrl.value = url;
           await notesUpdated(draft.html);
       }
-      if (draft.media && (type === 'movie' || type === 'game')) selectMedia(draft.media);
+      if (draft.media && (type === 'movie' || type === 'game' || type === 'book')) selectMedia(draft.media);
       return true;
   };
 
@@ -1046,6 +1064,11 @@
       mediaBookmark.value = mediaObject;
       searchResultsMovies.value = [];
       searchResultsGames.value = [];
+      searchResultsBooks.value = [];
+      bookSearchRequest++;
+      clearTimeout(bookSearchTimer);
+      bookSearchLoading.value = false;
+      bookSearchError.value = '';
   };
 
   const handleKeydown = (e) => {
@@ -1090,6 +1113,11 @@
 
           mediaBookmark.value = null;
           searchResultsGames.value = [];
+          searchResultsBooks.value = [];
+          bookSearchRequest++;
+          clearTimeout(bookSearchTimer);
+          bookSearchLoading.value = false;
+          bookSearchError.value = '';
           searchResultsMovies.value = [];
           sitePreview.value = null;
 
@@ -1238,6 +1266,27 @@
           typeOfNewBookmark.value = checkTypeOfNewBookmark();
       }
 
+      clearTimeout(bookSearchTimer);
+      const requestId = ++bookSearchRequest;
+      if (typeOfNewBookmark.value === 'book') {
+          mediaBookmark.value = null;
+          searchResultsBooks.value = [];
+          bookSearchError.value = '';
+          bookSearchLoading.value = cleanedNoteText.value.length >= 2;
+          showMediaDropdown.value = true;
+          const query = cleanedNoteText.value;
+          if (query.length >= 2) bookSearchTimer = setTimeout(async () => {
+              try {
+                  const response = await $fetch(bookCatalog.value === 'manga' ? '/api/searchManga' : '/api/searchBook', { method: 'post', body: { bookToSearch: query } });
+                  if (requestId === bookSearchRequest) searchResultsBooks.value = response.books || [];
+              } catch {
+                  if (requestId === bookSearchRequest) bookSearchError.value = 'Book search is unavailable. Try again.';
+              } finally {
+                  if (requestId === bookSearchRequest) bookSearchLoading.value = false;
+              }
+          }, 350);
+      }
+
       if (typeOfNewBookmark.value == 'movie') {
           try{
               showMediaDropdown.value = true;
@@ -1257,6 +1306,11 @@
               showMediaDropdown.value = true;
               if(cleanedNoteText.value.length == 0){
                   searchResultsGames.value = [];
+                  searchResultsBooks.value = [];
+                  bookSearchRequest++;
+                  clearTimeout(bookSearchTimer);
+                  bookSearchLoading.value = false;
+                  bookSearchError.value = '';
               } else if(cleanedNoteText.value.length >= 2){
                   let games = await searchGame(cleanedNoteText.value);
                   searchResultsGames.value = games;
@@ -1639,7 +1693,7 @@
               saved = await saveFiles();
           } else if(options.quickSave || type === 'website') {
               saved = await saveWebsite(isFirstTime.value);
-          } else if(type === 'movie' || type === 'game') {
+          } else if(['movie','game','book'].includes(type)) {
               saved = await saveMedia(cleanedNoteText.value);
           } else if(type === 'textNote') {
               saved = await saveTextNoteToParse();
@@ -1737,6 +1791,7 @@
               return filesToUpload.value.length == 0;
           case 'audio':
               return filesToUpload.value.length == 0 && !composeAudioTake.value;
+          case 'book':
           case 'game':
               return !mediaBookmark.value;
           case 'movie':
