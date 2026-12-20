@@ -450,6 +450,7 @@ export const useStore = defineStore('websitesStore', {
       { label: 'Movie', value: 'movie', icon: 'movie', filterType: 'mainType' },
       { label: 'Game', value: 'game', icon: 'games', filterType: 'mainType' },
       { label: 'Recipe', value: 'recipe', icon: 'recipe', filterType: 'mainType' },
+    { label: 'Places', value: 'place', icon: 'place', filterType: 'mainType' },
     ],
     filterOptions: [...filterOptions],
     viewingOptions: [

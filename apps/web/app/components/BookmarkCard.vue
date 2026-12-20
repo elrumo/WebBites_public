@@ -431,6 +431,11 @@
                         <span class="card-product-price">{{ productPrice }}</span>
                       </p>
 
+                      <p v-if="website.type === 'place'" class="mt-1 flex items-center gap-1 text-xs opacity-70">
+                        <UIcon name="i-tabler-map-pin" />
+                        <span>{{ website.place?.address || 'Place' }}</span>
+                        <span v-if="website.place?.rating != null"> · ★ {{ website.place.rating }}</span>
+                      </p>
                       <!-- A recipe's facts at a glance: time, servings, how much there is to buy. -->
                       <p v-if="recipeMeta.length && !isCompact" class="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs opacity-70">
                         <span v-for="item in recipeMeta" :key="item.icon" class="inline-flex items-center gap-1">
@@ -960,7 +965,7 @@ const imageCount = computed(() =>
 // A social post that came with pictures. Grid view only: list and compact rows
 // are a title and a thumbnail, and a post's title is what makes its row legible.
 // A saved tweet that still carries its oEmbed markup keeps the embed card.
-const NOT_SOCIAL_MEDIA = ['image', 'textNote', 'drawing', 'pdf', 'audio', 'game', 'movie', 'music', 'spotify', 'youtube', 'recipe'];
+const NOT_SOCIAL_MEDIA = ['image', 'textNote', 'drawing', 'pdf', 'audio', 'game', 'movie', 'music', 'spotify', 'youtube', 'recipe', 'place'];
 const socialPlatform = computed(() => socialPlatformFromUrl(props.website?.url));
 const socialBrand = computed(() => SOCIAL_BRANDS[socialPlatform.value]);
 const isSocialMedia = computed(() => {

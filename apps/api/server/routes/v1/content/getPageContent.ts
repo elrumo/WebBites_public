@@ -1,3 +1,5 @@
+import { placeProvider, applyPlace } from '../../../utils/place';
+import { fetchPlace } from '../../../utils/fetchPlace';
 import Parse from 'parse/node.js'
 import { HTTPError } from 'nitro/h3';
 import { validateInternalApiKey } from '#root/server/utils/api-keys';
@@ -225,6 +227,19 @@ export async function getUnifiedPageContent({
 
         if (!targetUrl) {
             return { error: 'No URL provided for content extraction' };
+        }
+
+        // Imports and reprocess jobs use the same place resolver as single saves.
+        if (savedSite && !returnContent && placeProvider(targetUrl)) {
+            const place = !refetch && savedSite.get('place') || await fetchPlace(targetUrl);
+            if (place) {
+                applyPlace(savedSite, place);
+                const siteText = [place.name, place.address, place.phone].filter(Boolean).join('\n');
+                savedSite.set('siteBody', siteText);
+                savedSite.set('saveStage', 'metadata');
+                await savedSite.save(null, { useMasterKey: true });
+                return { success: true, isReadable: false, siteText, content: '', extractionMethod: 'place', endpoint: 'getPageContent' };
+            }
         }
 
         log(`[getPageContent] Extracting content from: ${targetUrl}`);

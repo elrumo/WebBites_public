@@ -67,6 +67,7 @@ export default defineHandler(async (event) => {
         // Only when the owner chose to show them: tags can be personal.
         tags: board.get('shareShowTags') ? website.get('tags') : [],
         // A shop page's picture, name and price, for its product card.
+        place: website.get('place') || null,
         productCard: website.get('productCard') || null,
       } : null,
     };

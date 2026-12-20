@@ -1,3 +1,5 @@
+import { placeProvider, applyPlace } from '#root/server/utils/place';
+import { fetchPlace } from '#root/server/utils/fetchPlace';
 import { captureException } from '#root/server/utils/sentry.js';
 import { defineHandler, readBody, HTTPError } from 'nitro/h3';
 import Parse from 'parse/node.js'
@@ -1478,6 +1480,13 @@ class SaveBookmark {
             website.set("savedFrom", savedFrom);
             website.set("baseUrl", new URL(url).origin ? new URL(url).origin : null);
             applyDeviceEnrichment(website, deviceEnrichment);
+            if (placeProvider(url)) {
+                const place = await fetchPlace(url);
+                if (place) applyPlace(website, place);
+                website.set('saveStage', 'metadata');
+                return await website.save(null, { useMasterKey: true });
+            }
+
             // The saver's own copy of the page: never handed to another saver.
             if (pageHtml) website.set('serverExtracted', false);
             // 'created' = placeholder row so the card shows at once; the afterSave
@@ -2054,6 +2063,7 @@ class SaveBookmark {
     }
     
     async getPageType(url: string) {
+        if (placeProvider(url)) return { type: "place", subType: ["place"] };
         try {
             // Static mappings for domains to their types
             const domainTypeMap = {

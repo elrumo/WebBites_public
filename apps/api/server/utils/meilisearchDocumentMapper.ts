@@ -1,3 +1,4 @@
+import type { Place } from './place';
 /**
  * Shared utility for preparing documents for Meilisearch indexing
  * This ensures consistency between saveToSearchIndex and migrateToMeilisearch
@@ -37,6 +38,7 @@ interface WebsiteInput {
   createdAt?: Date | string;
   updatedAt?: Date | string;
   mediaTypeObject?: any;
+  place?: Place;
   recipeCard?: any;
   productCard?: any;
   images?: any[];
@@ -112,6 +114,8 @@ interface MeilisearchDocument {
   transcriptStatus: string;
   /** An app bookmark's card summary (`appListing.ts`), `null` for every other bite. */
   /** A recipe bookmark's card summary (`recipe.ts`); the full `recipe` stays out of the index. `null` for every other bite. */
+  /** Compact place details are needed by cards and detail views alike. */
+  place: Place | null;
   recipeCard: { image: string; totalMinutes: number | null; yield: string; ingredientCount: number; stepCount: number } | null;
   appCard: { store: string; rating?: number; ratingCount?: number; category?: string; price?: string; subtitle?: string; screenshots?: string[] } | null;
   /** A shop page's card summary (`productPage.ts`); the full `product` stays out of the index. `null` for every other bite. */
@@ -309,6 +313,7 @@ export function prepareMeilisearchDocument(site: WebsiteInput): MeilisearchDocum
     audioPeaks: Array.isArray(site.audioPeaks) ? site.audioPeaks : [],
     transcriptStatus: site.transcriptStatus || '',
     appCard: site.appCard || null,
+    place: site.place || null,
     recipeCard: site.recipeCard || null,
     productCard: site.productCard || null,
 
