@@ -2496,7 +2496,8 @@
       "game": "保存游戏",
       "drawing": "保存手绘",
       "audio": "保存音频",
-      "recipe": "保存食谱"
+      "recipe": "保存食谱",
+      "book": "保存书籍"
     }
   },
   "landing_page": {

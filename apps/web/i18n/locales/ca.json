@@ -2496,7 +2496,8 @@
       "game": "Desa el joc",
       "drawing": "Desa el dibuix",
       "audio": "Desa l’àudio",
-      "recipe": "Desa la recepta"
+      "recipe": "Desa la recepta",
+      "book": "Desa el llibre"
     }
   },
   "landing_page": {

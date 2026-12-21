@@ -2496,7 +2496,8 @@
       "game": "Save game",
       "drawing": "Save drawing",
       "audio": "Save audio",
-      "recipe": "Save recipe"
+      "recipe": "Save recipe",
+      "book": "Save book"
     }
   },
   "landing_page": {
