@@ -2496,7 +2496,8 @@
       "game": "Enregistrer le jeu",
       "drawing": "Enregistrer le dessin",
       "audio": "Enregistrer l’audio",
-      "recipe": "Enregistrer la recette"
+      "recipe": "Enregistrer la recette",
+      "book": "Enregistrer le livre"
     }
   },
   "landing_page": {

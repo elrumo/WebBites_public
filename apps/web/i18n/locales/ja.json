@@ -2496,7 +2496,8 @@
       "game": "ゲームを保存",
       "drawing": "手描きを保存",
       "audio": "音声を保存",
-      "recipe": "レシピを保存"
+      "recipe": "レシピを保存",
+      "book": "本を保存"
     }
   },
   "landing_page": {

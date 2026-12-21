@@ -2496,7 +2496,8 @@
       "game": "게임 저장",
       "drawing": "그림 저장",
       "audio": "오디오 저장",
-      "recipe": "레시피 저장"
+      "recipe": "레시피 저장",
+      "book": "책 저장"
     }
   },
   "landing_page": {

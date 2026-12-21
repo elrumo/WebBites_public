@@ -568,21 +568,30 @@
               // into the button's circle.
               borderRadius: `${own.width / 2}px / ${own.height / 2}px`,
               backgroundColor: trigger.background,
-              opacity: 0,
           },
-          { offset: 0.18, opacity: 1 },
           {
               offset: 1,
               transform: 'none',
               borderRadius: style.borderRadius,
               backgroundColor: style.backgroundColor,
-              opacity: 1,
           },
       ];
   };
 
   const reversed = (frames) =>
       frames.slice().reverse().map(frame => ({ ...frame, offset: 1 - frame.offset }));
+
+  /**
+   * A finished animation is inert in the spec, but Safari keeps the surface on
+   * the compositing layer the animation gave it, and a `backdrop-filter` there
+   * can stay flat — the card reads as a translucent white panel with the grid
+   * showing through sharp. Cancelling it once it has landed hands the surface
+   * back to the ordinary paint path, where the blur is drawn. Only for
+   * animations that end where the CSS already is (no `fill`).
+   */
+  const releaseWhenDone = (animation) => {
+      animation.finished.then(() => animation.cancel(), () => {});
+  };
 
   const morphIn = (sheet, { placed = true } = {}) => {
       cancelSheetAnimations();
@@ -595,10 +604,14 @@
 
       for (const surface of surfaces) {
           if (!trigger) {
-              sheetAnimations.push(surface.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 160, easing: 'ease-out' }));
+              const fading = surface.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 160, easing: 'ease-out' });
+              releaseWhenDone(fading);
+              sheetAnimations.push(fading);
               continue;
           }
-          sheetAnimations.push(surface.animate(morphFrames(surface, trigger), { duration: MORPH_IN_MS, easing: MORPH_EASE }));
+          const growing = surface.animate(morphFrames(surface, trigger), { duration: MORPH_IN_MS, easing: MORPH_EASE });
+          releaseWhenDone(growing);
+          sheetAnimations.push(growing);
           for (const child of surface.children) {
               sheetAnimations.push(child.animate([{ opacity: 0 }, { opacity: 1 }], {
                   duration: 240, delay: 120, easing: 'ease-out', fill: 'backwards',
@@ -622,7 +635,13 @@
               sheetAnimations.push(surface.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 140, easing: 'ease-in', fill: 'forwards' }));
               continue;
           }
-          sheetAnimations.push(surface.animate(reversed(morphFrames(surface, trigger)), {
+          // Leaving, the surface is allowed to fade at the very end so the
+          // button-sized dot does not sit over the "+" until the popover unmounts.
+          const leaving = [...reversed(morphFrames(surface, trigger))];
+          leaving[0] = { ...leaving[0], opacity: 1 };
+          leaving.splice(leaving.length - 1, 0, { offset: 0.82, opacity: 1 });
+          leaving[leaving.length - 1] = { ...leaving[leaving.length - 1], opacity: 0 };
+          sheetAnimations.push(surface.animate(leaving, {
               duration: MORPH_OUT_MS, easing: MORPH_EASE, fill: 'forwards',
           }));
           for (const child of surface.children) {
@@ -2088,7 +2107,7 @@
    Reka places it. See `onSheet`. */
 .nb-sheet[data-morph="pending"] > .nb-card,
 .nb-sheet[data-morph="pending"] > .nb-types {
-  opacity: 0;
+  visibility: hidden;
 }
 
 /* Reka keeps a closing popover mounted for as long as a CSS animation runs on
