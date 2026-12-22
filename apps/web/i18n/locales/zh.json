@@ -165,6 +165,27 @@
       "years_ago": "{count}年前"
     }
   },
+  "book_view": {
+    "saved": "阅读状态已保存。",
+    "source": "查看来源",
+    "status": "阅读状态",
+    "pages_read": "已读页数",
+    "chapters_read": "已读章节数",
+    "volumes_read": "已读卷数",
+    "rating": "评分",
+    "about": "简介",
+    "unavailable": "暂无图书详情。",
+    "sync": "前往设置 → 阅读库，同步 AniList 或导入和导出 Goodreads 和 Fable 文件。",
+    "pages": "{count} 页 | {count} 页",
+    "chapters": "{count} 章 | {count} 章",
+    "volumes": "{count} 卷 | {count} 卷",
+    "PLANNING": "想读",
+    "CURRENT": "在读",
+    "COMPLETED": "已读",
+    "PAUSED": "暂停",
+    "DROPPED": "弃读",
+    "REPEATING": "重读中"
+  },
   "bookmarks": {
     "add_files": "添加文件",
     "cards": "书签",

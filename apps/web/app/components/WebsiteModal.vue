@@ -161,7 +161,7 @@
                     :key="webToShow.objectId"
                   />
 
-                  <BookView v-else-if="activeTab == 'readerMode' && webToShow?.type === 'book'" :bookmark="webToShow" />
+                  <BookView v-else-if="activeTab == 'readerMode' && webToShow?.type === 'book'" :key="webToShow.objectId" :bookmark="webToShow" />
                   <PlaceView v-else-if="activeTab == 'readerMode' && webToShow?.type === 'place'" :bookmark="webToShow" />
 
                   <!-- Saved recipe: ingredients and method, laid out to cook from -->

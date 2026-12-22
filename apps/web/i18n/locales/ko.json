@@ -165,6 +165,27 @@
       "years_ago": "{count}년 전"
     }
   },
+  "book_view": {
+    "saved": "독서 상태를 저장했습니다.",
+    "source": "출처 보기",
+    "status": "독서 상태",
+    "pages_read": "읽은 페이지 수",
+    "chapters_read": "읽은 화 수",
+    "volumes_read": "읽은 권 수",
+    "rating": "평점",
+    "about": "줄거리",
+    "unavailable": "도서 정보가 없습니다.",
+    "sync": "설정 → 독서 라이브러리에서 AniList를 동기화하거나 Goodreads 및 Fable 파일을 가져오고 내보낼 수 있습니다.",
+    "pages": "{count}페이지 | {count}페이지",
+    "chapters": "{count}화 | {count}화",
+    "volumes": "{count}권 | {count}권",
+    "PLANNING": "읽고 싶어요",
+    "CURRENT": "읽는 중",
+    "COMPLETED": "다 읽음",
+    "PAUSED": "잠시 멈춤",
+    "DROPPED": "중단함",
+    "REPEATING": "다시 읽는 중"
+  },
   "bookmarks": {
     "add_files": "파일 추가",
     "cards": "북마크",
