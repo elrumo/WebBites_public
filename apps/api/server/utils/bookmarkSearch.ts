@@ -17,11 +17,14 @@ import { log } from './bookmarkLogger'
 
 /** Meilisearch keyword search. */
 export async function performRegularSearch(index: any, query: string, userId: string, filters: any, limit: number, offset: number, orderBy: string, attributesToRetrieve: string[], scope: SearchScope) {
+  // Without words nothing can match, but Meilisearch still tokenises every field of every hit to say
+  // so: half the time of the search that opens the library.
+  const blank = !query.trim();
   const searchOptions: any = {
     limit,
     offset,
     attributesToRetrieve,
-    showMatchesPosition: true
+    showMatchesPosition: !blank
   };
 
   if (orderBy) searchOptions.sort = [orderBy];
@@ -30,7 +33,9 @@ export async function performRegularSearch(index: any, query: string, userId: st
 
   log('[SEARCH:MEILISEARCH] final search filter:', searchOptions.filter);
 
-  return await index.search(query, searchOptions);
+  const results = await index.search(query, searchOptions);
+  if (blank) for (const hit of results.hits) hit._matchesPosition = {}; // what Meilisearch answers
+  return results;
 }
 
 /** Meilisearch hybrid search: keywords plus the query's embedding. */

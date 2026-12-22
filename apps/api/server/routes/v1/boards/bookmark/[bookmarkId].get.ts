@@ -1,6 +1,6 @@
 import { defineHandler, getRouterParam } from 'nitro/h3';
 import {
-  initParseForBoards, requireAuth, getBookmarkBoardMemberships, sanitizeBoard,
+  initParseForBoards, requireAuthId, getBookmarkBoardMemberships, sanitizeBoard,
 } from '#root/server/utils/boardUtils';
 import { defineRouteMeta } from 'nitro'
 
@@ -18,10 +18,10 @@ defineRouteMeta({
 
 export default defineHandler(async (event) => {
   initParseForBoards();
-  const auth = await requireAuth(event);
+  const userId = await requireAuthId(event);
   const bookmarkId = getRouterParam(event, 'bookmarkId')!;
 
-  const memberships = await getBookmarkBoardMemberships(bookmarkId, auth.userId);
+  const memberships = await getBookmarkBoardMemberships(bookmarkId, userId);
 
   const boards = memberships.map((m) => {
     const board = m.get('board');

@@ -54,7 +54,7 @@ Boards are layered as a new organizational abstraction over existing `websites` 
 }
 ```
 
-**Recommended indexes:** `owner`, `owner + mode`, `publicSlug` (unique), `isDeleted + deletedAt`
+**Indexes** (built by `apps/parse/src/indexes.js` when Parse starts): `owner + updatedAt`, `publicSlug`
 
 ### `boardBookmarks` (new join class)
 
@@ -76,7 +76,7 @@ Boards are layered as a new organizational abstraction over existing `websites` 
 - Soft-delete and reactivation support
 - Filter by source (`manual` vs `smart`)
 
-**Recommended indexes:** `owner + board`, `owner + website`, `membershipKey` (unique), `isDeleted + deletedAt`
+**Indexes** (same file): `board + createdAt`, `website`, `membershipKey`
 
 ---
 
@@ -225,7 +225,7 @@ User saves bookmark
 ## 6. Data Migration Plan
 
 1. Parse classes `boards` and `boardBookmarks` are auto-created on first use.
-2. Add indexes and unique constraints on `membershipKey` and `publicSlug`.
+2. Indexes are built when Parse starts (`apps/parse/src/indexes.js`). `membershipKey` and `publicSlug` are not unique in the database.
 3. No migration needed for existing `websites` class — boards are a layer on top.
 4. Optionally backfill a default "Inbox" board for existing users.
 

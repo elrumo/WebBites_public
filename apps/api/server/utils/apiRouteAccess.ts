@@ -115,6 +115,20 @@ export function routeAccess(path: string): RouteAccess {
   return 'user'
 }
 
+/**
+ * The reads a client sends when it opens or switches view. For a session this server has seen before, the
+ * route may start while the session is being checked (middleware/api-key.ts). Reads only: the route has
+ * run by the time an ended session is refused, so nothing here may save anything without `requireAuth` first.
+ * (/v1/me/entitlements is left out: it may expire import access or start a month's counters.)
+ */
+const STARTS_BEFORE_CHECK =
+  /^\/v1\/(tags|boards(\/[^/]+|\/bookmark\/[^/]+)?|rss\/(subscriptions|items)|me\/notifications)$/
+
+/** `path` must already be normalised by normalisePath. */
+export function startsBeforeCheck(method: string, path: string): boolean {
+  return method === 'GET' ? STARTS_BEFORE_CHECK.test(path) : method === 'POST' && path === '/v1/search'
+}
+
 /** Lowercase, decode, collapse `//`, drop trailing `/`. Throws on bad encoding. */
 export function normalisePath(pathname: string): string {
   return norm(decodeURIComponent(pathname)).replace(/\/{2,}/g, '/').replace(/\/$/, '')

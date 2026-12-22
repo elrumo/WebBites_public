@@ -40,7 +40,7 @@ Classes are auto-created on first write. Every write goes through the master key
 
 **ACL:** public read, no public write.
 
-**Recommended indexes:** `feedUrl` (unique), `nextFetchAt`, `status + subscriberCount + nextFetchAt`
+**Indexes:** `feedUrl` (unique), `nextFetchAt`
 
 ### `rssItems` (new class, shared — public read)
 
@@ -68,7 +68,7 @@ Classes are auto-created on first write. Every write goes through the master key
 
 **Retention:** newest 300 items or 120 days per feed, whichever bites first.
 
-**Recommended indexes:** `dedupKey` (unique), `feed + publishedAt` (descending)
+**Indexes:** `dedupKey` (unique), `feed + publishedAt + _id` (newest first)
 
 ### `rssSubscriptions` (new class, per-user)
 
@@ -88,7 +88,7 @@ Classes are auto-created on first write. Every write goes through the master key
 
 **ACL:** owner read/write, via `makeOwnerAcl` (shared with boards).
 
-**Recommended indexes:** `subscriptionKey` (unique), `user + isDeleted`, `feed + isDeleted`
+**Indexes:** `subscriptionKey` (unique), `user`, `feed`
 
 ### `rssReadMarks` (new class, per-user)
 
@@ -102,9 +102,9 @@ Classes are auto-created on first write. Every write goes through the master key
 
 **ACL:** owner read/write.
 
-**Recommended indexes:** `markKey` (unique), `user + feed`
+**Indexes:** `markKey` (unique), `user + feed`
 
-> **Ops note:** Parse auto-creates classes but not the unique and compound indexes above. Create them in Mongo by hand after the first deploy. `dedupKey`, `subscriptionKey` and `markKey` in particular are load-bearing — each one is what makes a concurrent write idempotent instead of a duplicate row.
+> **Ops note:** `apps/parse/src/indexes.js` builds these indexes each time Parse starts, in the background; none are made by hand. `dedupKey`, `subscriptionKey` and `markKey` in particular are load-bearing — each one is what makes a concurrent write idempotent instead of a duplicate row. Where duplicates already exist the unique index cannot be built: Parse logs it and builds a plain one, which keeps lookups fast but does not stop new duplicates.
 
 ---
 
@@ -315,13 +315,7 @@ body); `description` is the AI one-liner or an excerpt.
 ## 10. Deployment checklist
 
 1. Deploy. Parse creates the four classes on first write.
-2. Create the Mongo indexes listed in §1 by hand, especially the four unique ones. Parse's schema API cannot create unique indexes. `createIndex` fails if duplicates already exist; fix those first.
-   ```js
-   db.rssFeeds.createIndex({ feedUrl: 1 }, { unique: true })
-   db.rssItems.createIndex({ dedupKey: 1 }, { unique: true })
-   db.rssSubscriptions.createIndex({ subscriptionKey: 1 }, { unique: true })
-   db.rssReadMarks.createIndex({ markKey: 1 }, { unique: true })
-   ```
+2. Look for `[indexes]` in Parse's start-up log. If it says a unique index has duplicate rows, remove them, drop the plain index it built instead, and restart Parse.
 3. Once only: `bun run scripts/decode-rss-entities.ts`, then run it again with `--apply` (see §7).
 4. Confirm `VITE_WEBBITES_AUTH_REDIS_HOST` is reachable from every instance; without Redis the poller skips every round rather than running six times.
 5. Watch `TaskExecution` for `rss:pollFeeds` — one row per tick, not six.

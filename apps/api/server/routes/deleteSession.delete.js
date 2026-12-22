@@ -1,6 +1,6 @@
 import { defineHandler, readBody, HTTPError, getHeader } from 'nitro/h3'
 import Parse from 'parse/node.js'
-import { invalidateSession, verifySession } from '../utils/sessionCache.js'
+import { verifySession } from '../utils/sessionCache.js'
 import { defineRouteMeta } from 'nitro'
 
 // Initialize Parse
@@ -212,16 +212,8 @@ export default defineHandler(async (event) => {
         })
       }
       
-      // Get session token before destroying
-      const sessionToken = session.get('sessionToken')
-
       // Delete the session
       await session.destroy({ useMasterKey: true })
-
-      // Invalidate from cache
-      if (sessionToken) {
-        invalidateSession(sessionToken)
-      }
 
       console.log(`Session ${sessionId} deleted successfully for user ${userId}`)
       

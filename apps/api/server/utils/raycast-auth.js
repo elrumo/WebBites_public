@@ -16,6 +16,9 @@ export async function validateParseToken(event) {
 
   const sessionToken = authHeader.substring(7)
 
+  // The api-key middleware has already checked this request's session.
+  if (event.context.session?.sessionToken === sessionToken) return event.context.session
+
   // Throws 503 when the lookup fails: that is not a bad token, so not a 401.
   const user = await verifySession(sessionToken)
 
@@ -26,13 +29,14 @@ export async function validateParseToken(event) {
     })
   }
 
-  return {
+  event.context.session = {
     userId: user.id,
     username: user.get('username'),
     email: user.get('email'),
     sessionToken: sessionToken,
     user: user
   }
+  return event.context.session
 }
 
 export async function requireRaycastAuth(event) {

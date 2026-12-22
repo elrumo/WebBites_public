@@ -6,7 +6,7 @@
  * Run with:  npm run test:apiRouteAccess
  */
 
-import { routeAccess, normalisePath, registerPublicPrefixes } from './apiRouteAccess';
+import { routeAccess, normalisePath, registerPublicPrefixes, startsBeforeCheck } from './apiRouteAccess';
 
 let pass = 0, fail = 0;
 const expect = (path: string, want: string) => {
@@ -93,6 +93,19 @@ for (const p of ['/mcpx', '/mcp-admin', '/oauthx', '/oauth-debug', '/.well-known
 
 // The consent and connected-assistant APIs need a signed-in user
 for (const p of ['/v1/oauth/requests/abc', '/v1/oauth/authorize/confirm', '/v1/oauth/grants', '/v1/oauth/grants/abc']) expect(p, 'user');
+
+// Started before the session check has finished: plain reads and nothing else
+for (const [method, path, early] of [
+    ['GET', '/v1/boards', true], ['GET', '/v1/boards/abc', true], ['GET', '/v1/boards/bookmark/abc', true],
+    ['GET', '/v1/rss/items', true], ['GET', '/v1/rss/subscriptions', true], ['GET', '/v1/tags', true],
+    ['GET', '/v1/me/entitlements', false], ['GET', '/v1/me/notifications', true], ['POST', '/v1/search', true],
+    ['POST', '/v1/boards', false], ['DELETE', '/v1/boards/abc', false], ['PATCH', '/v1/boards/abc', false],
+    ['GET', '/v1/boards/abc/sharing', false], ['POST', '/v1/me/notifications', false], ['GET', '/v1/search', false],
+    ['GET', '/v1/backups', false], ['GET', '/raycast-user', false], ['GET', '/v1/tagsx', false],
+] as const) {
+    if (startsBeforeCheck(method, normalisePath(path)) === early) pass++;
+    else { fail++; console.log(`FAIL: ${method} ${path} should ${early ? '' : 'not '}start before the check`); }
+}
 
 let threw = false;
 try { normalisePath('/v1/%E0%A4%A'); } catch { threw = true; }

@@ -14,6 +14,12 @@ export async function requireUserId(event: H3Event): Promise<string> {
   const token = getHeader(event, 'authorization')?.replace(/^Bearer\s+/i, '').trim()
   if (!token) throw new HTTPError({ statusCode: 401, statusMessage: 'Missing Authorization header' })
 
+  // What the api-key middleware has already checked for this request is not asked again.
+  const { session, sessionOwner, apiKey } = event.context
+  if (sessionOwner && token.startsWith('r:')) return sessionOwner
+  if (session?.sessionToken === token) return session.userId
+  if (apiKey?.key === token && apiKey.userId !== 'custom') return apiKey.userId
+
   if (token.startsWith('r:')) {
     const user = await verifySession(token)
     if (user) return user.id

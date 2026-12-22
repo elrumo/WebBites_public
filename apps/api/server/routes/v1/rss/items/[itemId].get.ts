@@ -36,12 +36,11 @@ export default defineHandler(async (event) => {
     const itemId = getRouterParam(event, 'itemId');
     if (!itemId) throw new HTTPError({ statusCode: 400, statusMessage: 'itemId is required' });
 
-    const item = await getItemOrThrow(itemId);
-    const subscription = await getSubscriptionForItem(userId, item);
-
-    const [marks, savedForLater] = await Promise.all([
-        fetchReadMarks(userId, [item.id]),
-        fetchReadLaterMarks(userId, [item.id]),
+    // The caller's own marks, read alongside the access check: its 403 or 404 still rejects the whole call.
+    const [{ item, subscription }, marks, savedForLater] = await Promise.all([
+        getItemOrThrow(itemId).then(async (item) => ({ item, subscription: await getSubscriptionForItem(userId, item) })),
+        fetchReadMarks(userId, [itemId]),
+        fetchReadLaterMarks(userId, [itemId]),
     ]);
     const read = isItemRead(item.get('publishedAt') || null, subscription, marks, item.id);
 

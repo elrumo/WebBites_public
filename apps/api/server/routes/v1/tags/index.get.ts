@@ -1,5 +1,5 @@
 import { defineHandler, getQuery } from 'nitro/h3';
-import { requireAuth } from '#root/server/utils/boardUtils';
+import { requireAuthId } from '#root/server/utils/boardUtils';
 import { listUserTags } from '#root/server/utils/tagList';
 import { defineRouteMeta } from 'nitro'
 
@@ -22,14 +22,14 @@ defineRouteMeta({
 });
 
 export default defineHandler(async (event) => {
-  const auth = await requireAuth(event);
+  const userId = await requireAuthId(event);
   const query = getQuery(event);
   const q = String(query.q ?? '').trim();
   const page = Math.max(0, Number(query.page) || 0);
   const limit = Math.min(Math.max(1, Number(query.limit) || 100), 500);
   const sort = query.sort === 'name' ? 'name' : 'count';
 
-  const all = await listUserTags(auth.userId, { q, sort });
+  const all = await listUserTags(userId, { q, sort });
 
   const start = page * limit;
   return {
