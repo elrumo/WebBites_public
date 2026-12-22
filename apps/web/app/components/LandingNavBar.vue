@@ -1,5 +1,5 @@
 <template>
-  <AuthModal/>
+  <LazyAuthModal v-if="authModalMounted" />
 
   <div
     :class="{
@@ -108,6 +108,7 @@ import { storeToRefs } from 'pinia'
 import { onMounted } from 'vue'
 import { useWindowScroll } from '@vueuse/core'
 import { TESTFLIGHT_URL } from '~/utils/appLinks'
+import { LazyAuthModal } from '#components'
 
 const props = defineProps({
     isLandingPage: {
@@ -156,6 +157,12 @@ watch(currentUser, (newVal) => {
 })
 
 
+
+// Signing in is a click away on every page with this bar, so the modal is fetched once the page is
+// idle rather than in front of it, and mounted the first time it opens.
+const authModalMounted = ref(false)
+watch(showAuthModal, (open) => { if (open) authModalMounted.value = true }, { immediate: true })
+preloadOnIdle(LazyAuthModal)
 
 const setLoginModal = () => {
     showAuthModal.value = !showAuthModal.value

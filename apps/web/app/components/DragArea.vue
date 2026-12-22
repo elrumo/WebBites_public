@@ -19,7 +19,7 @@
                 <img
                     class="w-20 h-auto object-contain transition-all"
                     :class="isDragOver ? 'scale-125' : ''"
-                    src="@/assets/images/WebBites-Icon.png"
+                    src="@/assets/images/WebBites-Icon-small.webp"
                     alt=""
                 />
                 {{ $t('common.drop_image') }}
