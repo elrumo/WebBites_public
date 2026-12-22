@@ -13,7 +13,12 @@ const PARSE_SESSION_PATHS = ['boards', 'public/boards', 'bookmarks', 'tags', 'au
  * `404 Page not found: /v1/boards`. `content-length`, `connection` and
  * `accept-encoding` are equally unsafe to copy onto a re-encoded request body.
  */
-const FORWARDED_HEADERS = ['accept-language', 'user-agent', 'x-request-id', 'bypass-tunnel-reminder', 'x-board-unlock']
+const FORWARDED_HEADERS = ['accept-language', 'user-agent', 'x-request-id', 'bypass-tunnel-reminder', 'x-board-unlock', 'if-none-match']
+
+/** An error's JSON body. The answer is read as bytes, so `data` is not parsed yet. */
+const errorBody = (error: any) => {
+  try { return JSON.parse(new TextDecoder().decode(error.data)) } catch { return undefined }
+}
 
 export default defineEventHandler(async (event) => {
   const apiKeyCookie = getCookie(event, 'wb_api_key')
@@ -41,6 +46,8 @@ export default defineEventHandler(async (event) => {
         })
         return Buffer.from(image._data as ArrayBuffer)
       }
+      // With a session the answer can be the visitor's own (their gifts on a wishlist).
+      if (parseSessionCookie) setResponseHeader(event, 'cache-control', 'private, no-cache')
       return await $fetch(joinURL(backendBaseUrl(), 'v1', path), {
         method: publicMethod as 'GET' | 'POST' | 'DELETE',
         headers: {
@@ -90,16 +97,34 @@ export default defineEventHandler(async (event) => {
   const query = getQuery(event)
   const body = method !== 'GET' && method !== 'HEAD' ? await readBody(event) : undefined
 
-  const requestWith = (token: string) => $fetch(backendPath, {
-    method,
-    headers: {
-      ...passThrough,
-      'Content-Type': 'application/json',
-      Authorization: `Bearer ${token}`
-    },
-    body,
-    query
-  })
+  // The body goes through as the bytes it came in, so an ETag from the backend
+  // still describes it.
+  const requestWith = async (token: string) => {
+    const answer = await $fetch.raw(backendPath, {
+      method,
+      responseType: 'arrayBuffer',
+      headers: {
+        ...passThrough,
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`
+      },
+      body,
+      query
+    })
+    // One user's data: no CDN may keep it, and a browser only to ask with its
+    // ETag whether it still holds. `Vary` keeps the next user to sign in from
+    // asking with this one's copy. What an unlock opened is not kept at all.
+    setResponseHeaders(event, {
+      'cache-control': passThrough['x-board-unlock'] ? 'private, no-store' : 'private, no-cache',
+      vary: 'x-parse-session-token'
+    })
+    for (const name of ['content-type', 'etag']) {
+      const value = answer.headers.get(name)
+      if (value) setResponseHeader(event, name, value)
+    }
+    setResponseStatus(event, answer.status)
+    return answer._data ? Buffer.from(answer._data as ArrayBuffer) : null
+  }
 
   try {
     return await requestWith(primaryToken as string)
@@ -127,14 +152,15 @@ export default defineEventHandler(async (event) => {
     // spent quota or a plan gate with `{errorType: 'UsageError', quotaKind}`,
     // and the client decides which upgrade prompt to show from those fields —
     // dropping them here turns every one of them into a generic failure.
+    const data = errorBody(error)
     throw createError({
       statusCode: error.status || error.statusCode || 500,
-      statusMessage: error.data?.message
-        || error.data?.statusMessage
-        || (typeof error.data?.error === 'string' ? error.data.error : undefined)
+      statusMessage: data?.message
+        || data?.statusMessage
+        || (typeof data?.error === 'string' ? data.error : undefined)
         || error.message
         || 'Internal server error',
-      data: error.data
+      data
     })
   }
 })

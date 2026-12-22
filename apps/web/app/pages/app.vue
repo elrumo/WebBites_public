@@ -55,6 +55,7 @@ import Parse from 'parse'
 import { storeToRefs } from 'pinia'
 import { useStore } from '~/stores/myStore'
 import { useScopeUrlSync, parseScopeQuery, typeFilterExpression } from '~/composables/useScopeUrlSync'
+import { boardSites } from '~/composables/useBoards'
 
 definePageMeta({
     middleware: 'auth'
@@ -87,6 +88,8 @@ const {
   getBookmarksToImport,
   fetchUserOptions,
   initialFetch,
+  refreshOnReturn,
+  startFor,
   checkStripeStatus,
   fetchSingleWebsite,
   fetchPinnedSites,
@@ -97,8 +100,8 @@ const {
 // Capture Nuxt composables synchronously before any async work
 const runtimeConfig = useRuntimeConfig()
 const ssrSessionToken = useCookie('parse.session')
-const ssrApiKey = useCookie('wb_api_key')
-const requestHadApiKey = useState('auth:hasApiKey', () => false)
+// What the server fetched is for this first paint only, not for a later visit to /app.
+const isFirstPaint = import.meta.server || useNuxtApp().isHydrating
 const getParse = () => (import.meta.client && window.Parse ? window.Parse : Parse)
 
 // Sidebar scope ↔ URL query (?feed / ?board / ?type / ?private). Registering it
@@ -106,21 +109,6 @@ const getParse = () => (import.meta.client && window.Parse ? window.Parse : Pars
 // auth is ready — before the init batch, so a deep-linked view never paints the
 // library first — and is usually already hydrated from the server prefetch.
 const { applyScopeFromRoute } = useScopeUrlSync()
-
-const mapBoardMembershipItems = (items) => (items || [])
-  .filter(item => item?.website?.id)
-  .map(item => ({
-    ...item.website,
-    objectId: item.website.id,
-    _boardMembership: {
-      membershipId: item.membershipId,
-      source: item.source,
-      aiTopic: item.aiTopic,
-      aiConfidence: item.aiConfidence,
-      addedAt: item.addedAt,
-      addedBy: item.addedBy
-    }
-  }))
 
 // Async setup — fetch config + the scope the URL asks for server-side, so the
 // client paints the reader/board/type grid directly instead of swapping into it.
@@ -144,39 +132,57 @@ const { data: ssrData } = await useAsyncData('app-ssr', async () => {
   // Server-side only: fetch content directly from backend
   if (import.meta.server) {
     try {
-      const authToken = ssrApiKey.value || ssrSessionToken.value
-
-      if (authToken && ssrSessionToken.value) {
-        // Resolve userId from session token
-        const { verifySession } = await import('../../server/utils/sessionCache')
-        const sessionUser = await verifySession(ssrSessionToken.value)
-        const userId = sessionUser?.id
-
-        if (userId) {
+      if (ssrSessionToken.value) {
           // Server-side render: use the in-network address when there is one.
           const backendUrl = String(runtimeConfig.backendInternalUrl || runtimeConfig.public.backendUrl)
           const baseUrl = backendUrl.endsWith('/') ? backendUrl : `${backendUrl}/`
+          // The session, never the API key: the API checks it in the same
+          // request, so a session that was revoked renders nothing, and there
+          // is no separate lookup to wait for first.
           const headers = {
             'Content-Type': 'application/json',
-            'Authorization': `Bearer ${authToken}`
+            'Authorization': `Bearer ${ssrSessionToken.value}`
+          }
+          const { slimHits } = await import('../../server/utils/searchHits')
+          const fetchBookmarks = async (filters) => {
+            const result = await $fetch(`${baseUrl}v1/search`, {
+              method: 'POST',
+              headers,
+              body: {
+                attributesToRetrieve: ['*'],
+                query: '',
+                useEmbeddings: false,
+                orderBy: 'newFirst',
+                hitsPerPage: 40,
+                page: 0,
+                filters
+              }
+            })
+            // The API answers a failed search with 200 and `success: false`.
+            const answer = result?.search || result
+            const hits = answer?.hits || answer?.results
+            if (!Array.isArray(hits)) throw new Error(answer?.error || 'search returned no hits')
+            return { hits: slimHits(hits), allLoaded: hits.length < 40 }
           }
 
           if (scope.kind === 'feed') {
-            // Subscriptions first so a dead ?feed=<id> can fall back to the
-            // library instead of painting an empty reader.
-            const subsRes = await $fetch(`${baseUrl}v1/rss/subscriptions`, { headers })
-            const subscriptions = subsRes?.subscriptions || []
             const isDigest = scope.value === 'digest'
             const isPseudoScope = isDigest || scope.value === 'all' || scope.value === 'unread'
+            const params = new URLSearchParams({ limit: '50' })
+            if (!isPseudoScope) params.set('subscriptionId', scope.value)
+            if (scope.value === 'unread') params.set('unreadOnly', 'true')
+
+            // Together, though only the subscriptions tell a dead ?feed=<id>
+            // (which falls back to the library) from a live one.
+            const [subsRes, itemsRes] = await Promise.all([
+              $fetch(`${baseUrl}v1/rss/subscriptions`, { headers }),
+              // The digest pane loads its own list; only the sidebar's feeds come with the page.
+              isDigest ? null : $fetch(`${baseUrl}v1/rss/items?${params}`, { headers }).catch(() => null)
+            ])
+            const subscriptions = subsRes?.subscriptions || []
             const known = isPseudoScope || subscriptions.some(sub => sub?.id === scope.value)
 
             if (known) {
-              const params = new URLSearchParams({ limit: '50' })
-              if (!isPseudoScope) params.set('subscriptionId', scope.value)
-              if (scope.value === 'unread') params.set('unreadOnly', 'true')
-
-              // The digest pane loads its own list; only the sidebar's feeds come with the page.
-              const itemsRes = isDigest ? null : await $fetch(`${baseUrl}v1/rss/items?${params}`, { headers })
               rss = {
                 items: itemsRes?.items || [],
                 nextCursor: itemsRes?.nextCursor || null,
@@ -205,7 +211,7 @@ const { data: ssrData } = await useAsyncData('app-ssr', async () => {
             } else if (boardRecord?.id) {
               board = {
                 board: boardRecord,
-                items: mapBoardMembershipItems(boardRes?.items),
+                items: boardSites(boardRes?.items),
                 totalBookmarks: boardRes?.totalBookmarks || 0,
                 boards: boardsList
               }
@@ -226,68 +232,15 @@ const { data: ssrData } = await useAsyncData('app-ssr', async () => {
               scope.kind = 'none'
               scope.value = ''
             } else {
-              const result = await $fetch(`${baseUrl}v1/search`, {
-                method: 'POST',
-                headers,
-                body: {
-                  userId,
-                  attributesToRetrieve: ['*'],
-                  query: '',
-                  useEmbeddings: false,
-                  orderBy: 'newFirst',
-                  hitsPerPage: 40,
-                  page: 0,
-                  filters: typeFilterExpression(scope.value)
-                }
-              })
-
-              let searchData = result
-              if (searchData.search) {
-                searchData = searchData.search
-              }
-
-              const hits = searchData.hits || searchData.results || []
-              bookmarks = {
-                hits,
-                nbHits: searchData.totalHits || 0,
-                allLoaded: hits.length < 40
-              }
-              log('[APP SSR] Type scope', scope.value, 'items', hits.length)
+              bookmarks = await fetchBookmarks(typeFilterExpression(scope.value))
+              log('[APP SSR] Type scope', scope.value, 'items', bookmarks.hits.length)
             }
           }
 
           if (scope.kind === 'none') {
-            const result = await $fetch(`${baseUrl}v1/search`, {
-              method: 'POST',
-              headers,
-              body: {
-                userId,
-                attributesToRetrieve: ['*'],
-                query: '',
-                useEmbeddings: false,
-                orderBy: 'newFirst',
-                hitsPerPage: 40,
-                page: 0
-              }
-            })
-
-            let searchData = result
-            if (searchData.search) {
-              searchData = searchData.search
-            }
-
-            const hits = searchData.hits || searchData.results || []
-            log('[APP SSR] Fetched', hits.length, 'bookmarks')
-
-            if (hits.length > 0) {
-              bookmarks = {
-                hits,
-                nbHits: searchData.totalHits || 0,
-                allLoaded: hits.length < 40
-              }
-            }
+            bookmarks = await fetchBookmarks()
+            log('[APP SSR] Fetched', bookmarks.hits.length, 'bookmarks')
           }
-        }
       }
     } catch (error) {
       console.error("[APP SSR] Error fetching content:", error?.message || error)
@@ -296,68 +249,55 @@ const { data: ssrData } = await useAsyncData('app-ssr', async () => {
 
   const config = await configPromise
   return { config, bookmarks, board, rss, privatePrompt, scope }
-})
+}, { lazy: true }) // coming to /app from another page opens it at once; the server still waits
+
+watch(() => ssrData.value?.config, (config) => {
+  if (config) parseConfig.value = config
+}, { immediate: true })
 
 // Apply SSR data to store before the first render, so a deep-linked scope shows
-// its own surface immediately rather than the library swapping in later.
-if (ssrData.value?.config) {
-  parseConfig.value = ssrData.value.config
-}
+// its own surface immediately rather than the library swapping in later. Each
+// of these is refreshed by `initialFetch` as soon as the page is mounted.
+if (isFirstPaint) {
+  const { scope, rss, board, bookmarks } = ssrData.value || {}
+  const kind = scope?.kind || 'none'
+  const type = kind === 'type' ? store.bookmarkTypes.find(t => t.value === scope.value) : null
 
-const ssrScope = ssrData.value?.scope?.kind || 'none'
-if (ssrScope === 'feed' && ssrData.value?.rss) {
-  const { items, nextCursor, subscriptions, totalUnread } = ssrData.value.rss
-  store.rssScope = ssrData.value.scope.value
-  store.rssUnreadOnly = ssrData.value.scope.value === 'unread'
-  store.activeRssItem = null
-  store.rssItems = items
-  store.rssCursor = nextCursor
-  store.rssAllLoaded = !nextCursor
-  store.rssLoading = false
-  store.rssSubscriptions = subscriptions
-  store.rssTotalUnread = totalUnread
-  store.rssSubscriptionsLoaded = true
-  store.loading = false
-} else if (ssrScope === 'board' && ssrData.value?.board) {
-  const { board: boardRecord, items, totalBookmarks, boards: boardsList } = ssrData.value.board
-  store.activeBoard = boardRecord
-  store.activeBoardBookmarks = items
-  store.activeBoardTotalBookmarks = totalBookmarks
-  store.activeBoardPage = 0
-  store.activeBoardAllLoaded = items.length < 40
-  store.filteredSites = items
-  store.savedSites = items
-  store.websiteCount = totalBookmarks
-  store.boards = boardsList
-  store.boardsLoaded = true
-  store.loading = false
-} else if (ssrScope === 'type' && ssrData.value?.bookmarks) {
-  const typeDef = store.bookmarkTypes.find(t => t.value === ssrData.value.scope.value)
-  const filter = typeDef
-    ? { label: typeDef.label, value: typeDef.value, icon: typeDef.icon, filterType: typeDef.filterType }
-    : null
-  store.typesFilter = filter && filter.filterType === 'mainType' ? [filter] : []
-  store.subTypesFilter = filter && filter.filterType === 'subType' ? [filter] : []
-  store.filteredSites = ssrData.value.bookmarks.hits
-  store.savedSites = ssrData.value.bookmarks.hits
-  store.loading = false
-  if (ssrData.value.bookmarks.allLoaded) {
-    store.allSitesLoaded = true
+  if (kind === 'feed' && rss) {
+    store.rssScope = scope.value
+    store.rssUnreadOnly = scope.value === 'unread'
+    store.activeRssItem = null
+    store.rssItems = rss.items
+    store.rssCursor = rss.nextCursor
+    store.rssAllLoaded = !rss.nextCursor
+    store.rssLoading = false
+    store.rssSubscriptions = rss.subscriptions
+    store.rssTotalUnread = rss.totalUnread
+    store.rssSubscriptionsLoaded = true
+  } else if (kind === 'board' && board) {
+    store.activeBoard = board.board
+    store.activeBoardBookmarks = board.items
+    store.activeBoardTotalBookmarks = board.totalBookmarks
+    store.filteredSites = board.items
+    store.websiteCount = board.totalBookmarks
+    store.boards = board.boards
+    store.boardsLoaded = true
+  } else if ((type || kind === 'none') && bookmarks?.hits.length) {
+    if (type) {
+      const filter = { label: type.label, value: type.value, icon: type.icon, filterType: type.filterType }
+      store.typesFilter = type.filterType === 'mainType' ? [filter] : []
+      store.subTypesFilter = type.filterType === 'subType' ? [filter] : []
+    }
+    store.filteredSites = bookmarks.hits
+    store.allSitesLoaded = bookmarks.allLoaded
+  } else if (kind === 'private') {
+    // Empty grid now; the unlock dialog opens on the client (setting it here
+    // would desync the modal's SSR markup).
+    store.filteredSites = []
   }
-} else if (ssrScope === 'private') {
-  // Empty grid now; the unlock dialog opens on the client (setting it here
-  // would desync the modal's SSR markup).
-  store.filteredSites = []
-  store.savedSites = []
-  store.loading = false
-} else if (ssrData.value?.bookmarks?.hits?.length) {
-  store.filteredSites = ssrData.value.bookmarks.hits
-  store.savedSites = ssrData.value.bookmarks.hits
-  store.loading = false
-  if (ssrData.value.bookmarks.allLoaded) {
-    store.allSitesLoaded = true
-  }
-  store._ssrHydrated = true
+
+  store._ssrHydrated = Boolean(kind === 'feed' ? rss : kind === 'board' ? board : bookmarks?.hits.length)
+  if (store._ssrHydrated || kind === 'private') store.loading = false
 }
 
 // Methods
@@ -377,6 +317,10 @@ const handleScroll = () => {
     scrolled.value = false;
   //   searchContainer.classList.remove('scrolled')
   }
+}
+
+const onVisibilityChange = () => {
+  if (!document.hidden) refreshOnReturn()
 }
 
 const fetchCurrentUser = () => {
@@ -448,18 +392,33 @@ onMounted(async () => {
   const currentUser = getParse().User?.current?.()
   const sessionToken = currentUser?.getSessionToken?.() || useCookie('parse.session').value || null
 
-  // if (!currentUser) {
-  //   log('No user found on mount, redirecting')
-  //   router.push({ name: 'index' })
-  //   return
-  // }
-
   log('[APP] currentUser: ', currentUser?.id ?? null)
 
   if (!currentUser && !sessionToken) {
     router.push({ name: 'index' })
     return
   }
+
+  window.addEventListener('scroll', handleScroll)
+  window.addEventListener('dragenter', onDragEnter)
+  document.addEventListener('visibilitychange', onVisibilityChange)
+  window.addEventListener('online', refreshOnReturn)
+
+  startFor(currentUser?.id)
+
+  // The list first: its request carries the cookies, so it has no reason to
+  // wait for the Parse user or a new API key below. A server-rendered scope is
+  // already in the store (the URL changes nothing then) and only refreshed;
+  // Private raises the unlock dialog without flashing the library first.
+  const listReady = applyScopeFromRoute()
+    .catch((error) => console.error('[APP] Error applying the scope of the URL:', error))
+    .then(initialFetch)
+
+  // Make sure the wb_api_key cookie exists and still works. Nothing waits for
+  // it: the /api/v1 routes fall back on the Parse session.
+  useAuth().ensureApiKey().catch((error) => {
+    console.error('[APP] Error generating API key:', error)
+  })
 
   // A current user without a session token makes every Parse request and
   // LiveQuery subscription anonymous; restore it from the cookie too.
@@ -475,40 +434,13 @@ onMounted(async () => {
 
   fetchCurrentUser()
 
-  // Make sure the wb_api_key cookie exists and still works. Without one the
-  // data calls below need it minted first. With one (every visit but the first
-  // after signing in) checking it costs a backend round trip that nothing has
-  // to wait for: the /api/v1 proxy retries with the Parse session if the key
-  // turns out to be dead, and this call replaces it.
-  const { ensureApiKey } = useAuth()
-  const apiKeyReady = ensureApiKey().catch((error) => {
-    console.error('[APP] Error generating API key:', error)
-  })
-  if (!requestHadApiKey.value) await apiKeyReady
-
-  // Apply the URL scope before the init batch. A server-prefetched scope is
-  // already in the store (this is a no-op then); a client-side navigation or a
-  // missing prefetch gets its content here. Private raises the unlock dialog
-  // immediately instead of flashing the library first.
-  try {
-    await applyScopeFromRoute()
-  } catch (error) {
-    console.error('error applying scope from URL: ', error)
-  }
-
-  window.addEventListener('scroll', handleScroll)
-  window.addEventListener('dragenter', onDragEnter)
-
-  // InititalFetch
   try {
     await Promise.all([
       // fetchPinnedSites(),
+      listReady,
       fetchUserOptions(),
-      initialFetch(),
       subscribeToParse(),
       checkStripeStatus(),
-      // Fetch boards after main init — the API key cookie needs time to be set after login
-      // fetchBoards()
     ])
   } catch (error) {
     console.error("error in onMounted: ", error)
@@ -533,9 +465,11 @@ onMounted(async () => {
 onBeforeUnmount(() => {
   try {
     window.removeEventListener('scroll', handleScroll)
+    window.removeEventListener('dragenter', onDragEnter)
+    document.removeEventListener('visibilitychange', onVisibilityChange)
+    window.removeEventListener('online', refreshOnReturn)
 
-    // Reset the initialization flag so that fresh data is fetched
-    // when the user navigates back to /app
+    // Keep a copy of the view, and fetch it afresh when the user comes back to /app
     const { resetInitialization } = store
     if (resetInitialization) {
       resetInitialization()

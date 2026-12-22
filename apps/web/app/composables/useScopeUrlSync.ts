@@ -12,6 +12,7 @@
  * write those with `history.pushState` and bypass vue-router, so the live
  * `window.location` is the source of truth for "what is already in the URL".
  */
+import { until } from '@vueuse/core'
 import { computed, watch, nextTick } from 'vue'
 import { storeToRefs } from 'pinia'
 import { useStore } from '~/stores/myStore'
@@ -167,9 +168,9 @@ export const useScopeUrlSync = () => {
 
     const isPseudoScope = feed === 'all' || feed === 'unread' || feed === 'digest'
     if (!isPseudoScope) {
-      if (!rssSubscriptionsLoaded.value && !rssSubscriptionsLoading.value) {
-        await store.fetchRssSubscriptions()
-      }
+      // The sidebar may have asked already: a list still loading is not one without this feed.
+      if (rssSubscriptionsLoading.value) await until(rssSubscriptionsLoading).toBe(false)
+      else if (!rssSubscriptionsLoaded.value) await store.fetchRssSubscriptions()
       const known = rssSubscriptions.value.some((sub: { id?: string }) => sub.id === feed)
       if (!known) {
         if (rssScope.value !== null) store.clearRss()
@@ -184,9 +185,8 @@ export const useScopeUrlSync = () => {
   const applyBoard = async (boardId: string): Promise<'ok' | 'invalid'> => {
     if (activeBoard.value?.id === boardId) return 'ok'
 
-    if (!boardsLoaded.value && !boardsLoading.value) {
-      await store.fetchBoards()
-    }
+    if (boardsLoading.value) await until(boardsLoading).toBe(false)
+    else if (!boardsLoaded.value) await store.fetchBoards()
     const board = boards.value.find((b: { id?: string }) => b.id === boardId)
     if (!board) {
       if (activeBoard.value) store.clearActiveBoard()

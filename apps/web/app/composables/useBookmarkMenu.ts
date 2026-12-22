@@ -1,6 +1,7 @@
 import { computed, ref, toValue, type MaybeRefOrGetter } from 'vue'
 import { storeToRefs } from 'pinia'
 import { useStore } from '~/stores/myStore'
+import { allowItems, forgetItems } from '~/composables/useViewCache'
 
 /**
  * The actions on one bookmark, as Nuxt UI menu items: the card's ⋯ menu and
@@ -45,9 +46,12 @@ export const useBookmarkMenu = (
     }
   }
 
-  const bumpCount = (boardId: string, by: number) => {
+  /** A bookmark joins (+1) or leaves (-1) a board: its count, and the copy kept of its cards. */
+  const bumpCount = (boardId: string, by: number, websiteId: string) => {
     const board = boards.value.find((b: any) => b.id === boardId)
     if (board) board.bookmarkCount = Math.max(0, (board.bookmarkCount || 0) + by)
+    if (by < 0) forgetItems([websiteId], [`board ${boardId}`])
+    else allowItems([websiteId])
   }
 
   /**
@@ -85,7 +89,7 @@ export const useBookmarkMenu = (
     const setMember = (on: boolean) => on ? memberBoardIds.value?.add(board.id) : memberBoardIds.value?.delete(board.id)
 
     setMember(!removing)
-    bumpCount(board.id, removing ? -1 : 1)
+    bumpCount(board.id, removing ? -1 : 1, websiteId)
     const putCardBack = removing && activeBoard.value?.id === board.id ? dropFromActiveBoard(websiteId) : () => {}
     store.showAlert({
       message: removing
@@ -98,7 +102,7 @@ export const useBookmarkMenu = (
     request.catch((error: unknown) => {
       console.error('Error toggling board membership:', error)
       setMember(removing)
-      bumpCount(board.id, removing ? 1 : -1)
+      bumpCount(board.id, removing ? 1 : -1, websiteId)
       putCardBack()
       store.showAlert({ message: t('boards.add_to.update_error'), type: 'danger' })
     })
@@ -111,11 +115,11 @@ export const useBookmarkMenu = (
       const websiteId = website.value?.objectId
       const boardId = activeBoard.value?.id
       if (!websiteId || !boardId) return
-      bumpCount(boardId, -1)
+      bumpCount(boardId, -1, websiteId)
       const putCardBack = dropFromActiveBoard(websiteId)
       store.showAlert({ message: t('bookmark_options.removed_from_board') })
       useBoards().removeBookmarkFromBoard(boardId, websiteId).catch(() => {
-        bumpCount(boardId, 1)
+        bumpCount(boardId, 1, websiteId)
         putCardBack()
         store.showAlert({ message: t('bookmark_options.remove_error'), type: 'danger' })
       })

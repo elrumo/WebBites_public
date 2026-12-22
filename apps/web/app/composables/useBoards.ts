@@ -1,5 +1,21 @@
 import type { AutomationCondition } from '~/composables/useAutomations'
 
+/** A board's items as the cards the grid draws: the bookmark, with how it came to be in the board. */
+export const boardSites = (items?: any[]) => (items || [])
+  .filter(item => item?.website?.id)
+  .map(item => ({
+    ...item.website,
+    objectId: item.website.id,
+    _boardMembership: {
+      membershipId: item.membershipId,
+      source: item.source,
+      aiTopic: item.aiTopic,
+      aiConfidence: item.aiConfidence,
+      addedAt: item.addedAt,
+      addedBy: item.addedBy
+    }
+  }))
+
 /**
  * Composable for board API operations.
  * Thin wrapper around useBackendFetch() — returns raw promises, no store coupling.

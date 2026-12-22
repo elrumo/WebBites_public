@@ -1,4 +1,5 @@
 import Parse from 'parse'
+import { clearViewCache } from '~/composables/useViewCache'
 
 /**
  * Authentication composable for WebBites
@@ -100,6 +101,8 @@ export const useAuth = () => {
    * Logout current user
    */
   const logout = async () => {
+    // First, so a failure further down cannot leave a copy behind.
+    clearViewCache()
     try {
       const apiUrl = getApiUrl('/api/auth/logout')
       await $fetch(apiUrl, { method: 'POST' })

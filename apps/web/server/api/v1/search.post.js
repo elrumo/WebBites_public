@@ -7,8 +7,9 @@ export default defineEventHandler(async (event) => {
 
     let filters = body.filters
 
-    let results = await backendFetch(event, 'v1/search', {
+    const search = (headers) => backendFetch(event, 'v1/search', {
       method: 'POST',
+      headers,
       body: {
         userId: body.userId,
         attributesToRetrieve: ['*'],
@@ -26,16 +27,21 @@ export default defineEventHandler(async (event) => {
         // here is a flag the backend never sees.
         hiddenOnly: body.hiddenOnly || false
       }
-    });
+    }).then((answer) => answer.search || answer);
 
-    
-    if(results.search) {
-      results = results.search
-      results.results = results.hits || []
+    // The API answers a failed search, a dead API key included, with 200 and
+    // `success: false`. That is not an empty library, and must not be shown as
+    // one. The session may still be good when the key is not.
+    const hitsOf = (answer) => answer.hits || answer.results
+    const session = getHeader(event, 'x-parse-session-token') || getCookie(event, 'parse.session')
+    let results = await search()
+    if (!hitsOf(results) && session && getCookie(event, 'wb_api_key')) {
+      results = await search({ Authorization: `Bearer ${session}` })
     }
+    if (!hitsOf(results)) throw createError({ statusCode: 502, message: results.error || 'Search failed' })
 
     let searchResults = {
-      hits: results.results || [],
+      hits: slimHits(hitsOf(results)),
       searchType: results.searchType || '',
       nbHits: results.totalHits || 0,
       page: results.page || 0,

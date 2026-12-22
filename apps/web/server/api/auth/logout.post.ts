@@ -15,6 +15,9 @@ export default defineEventHandler(async (event) => {
     
     // Clear Parse session cookie
     deleteCookie(event, 'parse.session')
+
+    // And the API answers the browser kept to ask about again by ETag
+    setResponseHeader(event, 'clear-site-data', '"cache"')
     
     return { 
       success: true, 
