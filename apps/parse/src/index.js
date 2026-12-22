@@ -4,6 +4,7 @@ const Parse = require('parse/node');
 const { keyForFileName, saltUploadUrl } = require('./fileKeys');
 const settings = require('./settings');
 const { ensureClientClasses } = require('./clientSchema');
+const indexes = require('./indexes');
 
 const BASE_PORT = parseInt(process.env.PORT || '1337', 10);
 // How long a shutdown waits for requests in flight before it closes what is left. Docker sends
@@ -159,6 +160,9 @@ async function startServer(port) {
 
   // Start the Express server
   const httpServer = require('http').createServer(app);
+  // The API keeps its connections open between queries (apps/api/server/utils/parseTransport.ts);
+  // Node's default closes an idle one after 5 seconds.
+  httpServer.keepAliveTimeout = 75_000;
 
   httpServer.listen(port, BIND_HOST, function() {
     console.log(`Parse Server running on port ${port} (PID: ${process.pid})`);
@@ -167,6 +171,9 @@ async function startServer(port) {
     ensureClientClasses(Parse)
       .catch((e) => console.error('Could not prepare the client-writable classes:', e))
       .then(() => settings.markStarted());
+    // In the background: a build on a large collection takes a while, and requests are served meanwhile.
+    indexes.run(instanceConfig.databaseURI)
+      .catch((e) => console.error('[indexes] not checked:', e.message));
   });
 
   // LiveQuery (the web app's live updates), on the same port

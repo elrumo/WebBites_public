@@ -4,6 +4,9 @@
  * indexes) at startup. Classes only the servers touch have every permission
  * empty, so the master key is the only way in.
  *
+ * In `indexes` a pointer goes by its MongoDB column (`_p_user`, not `user`): Parse accepts the bare
+ * name, but no row has such a column and the index is never used.
+ *
  * Moved verbatim from config.js.
  */
 module.exports = {
@@ -16,7 +19,7 @@ module.exports = {
         viewerId: { type: 'Number' }, name: { type: 'String' },
         expiresAt: { type: 'Date' }, lastSyncAt: { type: 'Date' },
       },
-      indexes: { user_provider: { user: 1, provider: 1 } },
+      indexes: { user_provider: { _p_user: 1, provider: 1 } },
       classLevelPermissions: { find: {}, get: {}, count: {}, create: {}, update: {}, delete: {}, addField: {} },
     },
     {
@@ -70,7 +73,7 @@ module.exports = {
         refreshToken: { type: 'String' },
       },
       indexes: {
-        user_1: { user: 1 },
+        user_1: { _p_user: 1 },
       },
       classLevelPermissions: {
         find: {}, get: {}, count: {}, create: {}, update: {}, delete: {}, addField: {},
@@ -111,7 +114,7 @@ module.exports = {
         vector: { type: 'String' },
       },
       indexes: {
-        user_1: { user: 1 },
+        user_1: { _p_user: 1 },
         websiteId_1: { websiteId: 1 },
       },
       classLevelPermissions: {
@@ -139,8 +142,8 @@ module.exports = {
         membershipKey: { type: 'String' },
       },
       indexes: {
-        board_1: { board: 1 },
-        user_1: { user: 1 },
+        board_1: { _p_board: 1 },
+        user_1: { _p_user: 1 },
         email_1: { email: 1 },
         tokenHash_1: { tokenHash: 1 },
         membershipKey_1: { membershipKey: 1 },
@@ -165,7 +168,7 @@ module.exports = {
         name: { type: 'String' },
       },
       indexes: {
-        board_1: { board: 1 },
+        board_1: { _p_board: 1 },
         giftKey_1: { giftKey: 1 },
       },
       classLevelPermissions: {
@@ -186,7 +189,7 @@ module.exports = {
       },
       indexes: {
         boardId_1: { boardId: 1 },
-        user_1: { user: 1 },
+        user_1: { _p_user: 1 },
       },
       classLevelPermissions: {
         find: {}, get: {}, count: {}, create: {}, update: {}, delete: {}, addField: {},
@@ -207,7 +210,7 @@ module.exports = {
         rev: { type: 'Number' },
       },
       indexes: {
-        board_1: { board: 1 },
+        board_1: { _p_board: 1 },
       },
       classLevelPermissions: {
         find: { '*': true }, get: { '*': true }, count: {}, create: {}, update: {}, delete: {}, addField: {},
@@ -233,8 +236,8 @@ module.exports = {
         lastEventAt: { type: 'Date' },
       },
       indexes: {
-        recipient_lastEventAt: { recipient: 1, lastEventAt: -1 },
-        board_1: { board: 1 },
+        recipient_lastEventAt: { _p_recipient: 1, lastEventAt: -1 },
+        board_1: { _p_board: 1 },
       },
       classLevelPermissions: {
         find: {}, get: {}, count: {}, create: {}, update: {}, delete: {}, addField: {},
