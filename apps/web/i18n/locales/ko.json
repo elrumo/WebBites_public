@@ -2951,6 +2951,10 @@
       }
     }
   },
+  "ios_app_banner": {
+    "subtitle": "TestFlight 베타",
+    "get": "받기"
+  },
   "open_source_banner": {
     "title": "WebBites가 이제 완전한 오픈 소스입니다",
     "body": "모든 기능을 내 서버에서 자유롭게 호스팅하세요.",

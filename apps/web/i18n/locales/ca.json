@@ -2951,6 +2951,10 @@
       }
     }
   },
+  "ios_app_banner": {
+    "subtitle": "Beta a TestFlight",
+    "get": "Obtén"
+  },
   "open_source_banner": {
     "title": "WebBites ja és totalment de codi obert",
     "body": "Totes les funcions, lliures per allotjar al teu propi servidor.",

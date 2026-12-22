@@ -2951,6 +2951,10 @@
       }
     }
   },
+  "ios_app_banner": {
+    "subtitle": "TestFlight 测试版",
+    "get": "获取"
+  },
   "open_source_banner": {
     "title": "WebBites 现已完全开源",
     "body": "所有功能，都可以免费托管在你自己的服务器上。",

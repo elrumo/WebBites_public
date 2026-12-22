@@ -2951,6 +2951,10 @@
       }
     }
   },
+  "ios_app_banner": {
+    "subtitle": "TestFlight ベータ版",
+    "get": "入手"
+  },
   "open_source_banner": {
     "title": "WebBites は完全にオープンソースになりました",
     "body": "すべての機能を、自分のサーバーで自由にホストできます。",

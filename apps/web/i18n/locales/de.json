@@ -2951,6 +2951,10 @@
       }
     }
   },
+  "ios_app_banner": {
+    "subtitle": "Beta auf TestFlight",
+    "get": "Laden"
+  },
   "open_source_banner": {
     "title": "WebBites ist jetzt vollständig Open Source",
     "body": "Alle Funktionen, frei auf deinem eigenen Server zu hosten.",

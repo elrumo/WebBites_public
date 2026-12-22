@@ -28,9 +28,9 @@ const isNativeApp = computed(() => isNativePlatform);
 
 const config = useRuntimeConfig();
 
-// Safari's own Smart App Banner replaces the hand-rolled one we used to render.
-// It needs the numeric App Store id, so without `appleAppId` configured we emit
-// no tag at all rather than a banner that points nowhere. `app-argument` carries
+// Safari's own Smart App Banner. It needs the numeric App Store id, so without
+// `appleAppId` configured we emit no tag at all, and /app shows IosAppBanner
+// (TestFlight) instead. `app-argument` carries
 // the current URL so the native app can open on the same page.
 const smartBannerRoute = useRoute();
 const smartBannerMeta = computed(() => {

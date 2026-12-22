@@ -1,5 +1,6 @@
 <template>
   <div>
+      <IosAppBanner/>
       <AppModals/>
       <OpenSourceBanner/>
 
