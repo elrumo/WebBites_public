@@ -1,10 +1,9 @@
-import { MeiliSearch } from 'meilisearch';
 import { askJev } from '#root/server/utils/aiClients';
 import { jevOn, rerankRequest, rerankBy } from '#root/server/utils/jevJudgments';
 import { defineHandler, readBody, H3Event } from 'nitro/h3';
 import { validateParseToken } from '../../../utils/raycast-auth';
 import Parse from 'parse/node.js';
-import { areFlagsFilterable, dropOutOfScopeHits } from '#root/server/utils/meilisearchTrash';
+import { areFlagsFilterable, dropOutOfScopeHits, meilisearchTargets, READ_TIMEOUT_MS } from '#root/server/utils/meilisearchTrash';
 import type { SearchScope } from '#root/server/utils/meilisearchTrash';
 import { sanitizeMeilisearchFilters } from '#root/server/utils/meilisearchFilter';
 import { performRegularSearch, performEmbeddingSearch } from '#root/server/utils/bookmarkSearch';
@@ -20,8 +19,6 @@ Parse.serverURL = process.env.VITE_PARSE_URL as string;
 
 
 // Meilisearch configuration
-const MEILISEARCH_HOST = process.env.MEILISEARCH_HOST || 'http://localhost:7700';
-const MEILISEARCH_API_KEY = process.env.MEILISEARCH_API_KEY || 'masterKey';
 // Page 0 of a semantic search is reordered by Jev unless JEV_SEARCH_RERANK=false.
 const JEV_RERANK_ENABLED = searchEmbeddingsEnabled() && jevOn('JEV_SEARCH_RERANK');
 const JEV_RERANK_TIMEOUT_MS = 1500;
@@ -398,13 +395,7 @@ async function handleMeilisearch(body: SearchBody, userId: string) {
     });
   }
 
-  // Initialize Meilisearch client
-  const client = new MeiliSearch({
-    host: MEILISEARCH_HOST,
-    apiKey: MEILISEARCH_API_KEY,
-  });
-
-  const index = client.index(MEILISEARCH_INDEX_NAME);
+  const index = meilisearchTargets(READ_TIMEOUT_MS)[0].client.index(MEILISEARCH_INDEX_NAME);
 
   // Cheap after the first call of the process: a cached answer, or a settings
   // read. A `false` here only costs accuracy in the total-hit count — the hits

@@ -9,8 +9,9 @@
  *   npm run test:meiliScope
  */
 
+import { createServer } from 'node:net';
 import {
-    dropOutOfScopeHits, isHiddenDocument,
+    areFlagsFilterable, dropOutOfScopeHits, isHiddenDocument,
     NOT_DELETED_FILTER, DELETED_ONLY_FILTER,
     NOT_HIDDEN_FILTER, HIDDEN_ONLY_FILTER,
     type SearchScope,
@@ -94,5 +95,21 @@ check('the hidden-only filter names both levels',
 check('the trash filters are unchanged',
     NOT_DELETED_FILTER.includes('isDeleted NOT EXISTS') && DELETED_ONLY_FILTER === 'isDeleted = true');
 
-console.log(`\nmeilisearch search scope: ${pass} passed, ${fail} failed`);
-process.exit(fail > 0 ? 1 : 0);
+// --- a search server that never answers -------------------------------------
+// Every search waits for this check until it has succeeded once. With no time limit, one connection that
+// never opened right after a deploy held every search on that server for 135 seconds (2026-12-22).
+async function searchServerThatNeverAnswers() {
+    const silent = createServer(() => {}).listen(0, '127.0.0.1');
+    await new Promise((resolve) => silent.once('listening', resolve));
+    process.env.MEILISEARCH_HOST = `http://127.0.0.1:${(silent.address() as any).port}`;
+    const answer = await Promise.race([
+        areFlagsFilterable(),
+        new Promise((resolve) => setTimeout(resolve, 5000, 'still waiting')),
+    ]);
+    check('a search server that never answers does not hold up searches', answer === false);
+}
+
+searchServerThatNeverAnswers().then(() => {
+    console.log(`\nmeilisearch search scope: ${pass} passed, ${fail} failed`);
+    process.exit(fail > 0 ? 1 : 0);
+});

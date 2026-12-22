@@ -106,6 +106,9 @@ export interface MeiliTarget {
   label: 'primary' | 'alt';
 }
 
+/** How long a search may take. Without a limit, a connection that never opens takes over two minutes to fail. */
+export const READ_TIMEOUT_MS = 10_000;
+
 function sanitize(value?: string): string | undefined {
   const trimmed = value?.trim().replace(/^['"]|['"]$/g, '');
   return trimmed || undefined;
@@ -117,16 +120,18 @@ function sanitize(value?: string): string | undefined {
  * `saveWebsiteToSearchIndices` indexes into the primary *and* the alt host, so
  * a delete that only marked the primary would leave the alt index serving a
  * bookmark the user threw away.
+ *
+ * Pass `timeout` for anything someone is waiting on (see READ_TIMEOUT_MS). Bulk writes go without.
  */
-export function meilisearchTargets(): MeiliTarget[] {
+export function meilisearchTargets(timeout?: number): MeiliTarget[] {
   const host = sanitize(process.env.MEILISEARCH_HOST) || 'http://localhost:7700';
   const apiKey = sanitize(process.env.MEILISEARCH_API_KEY) || 'masterKey';
   const altHost = sanitize(process.env.MEILISEARCH_HOST_ALT);
   const altApiKey = sanitize(process.env.MEILISEARCH_API_KEY_ALT) || apiKey;
 
-  const list: MeiliTarget[] = [{ client: new MeiliSearch({ host, apiKey }), label: 'primary' }];
+  const list: MeiliTarget[] = [{ client: new MeiliSearch({ host, apiKey, timeout }), label: 'primary' }];
   if (altHost && altHost !== host) {
-    list.push({ client: new MeiliSearch({ host: altHost, apiKey: altApiKey }), label: 'alt' });
+    list.push({ client: new MeiliSearch({ host: altHost, apiKey: altApiKey, timeout }), label: 'alt' });
   }
   return list;
 }
@@ -256,6 +261,8 @@ export async function removeFromMeilisearch(ids: string[]): Promise<void> {
  * dropped forever.
  */
 const PROBE_RETRY_MS = 60_000;
+// Every search waits for the first probe, and "not yet" is a safe answer: the hits are filtered either way.
+const PROBE_TIMEOUT_MS = 2_000;
 
 let filterable = false;
 let probeInFlight: Promise<boolean> | null = null;
@@ -283,7 +290,7 @@ export function areFlagsFilterable(): Promise<boolean> {
 }
 
 async function probeFlagsFilterable(): Promise<boolean> {
-  const [primary] = meilisearchTargets();
+  const [primary] = meilisearchTargets(PROBE_TIMEOUT_MS);
   const index = primary.client.index(MEILISEARCH_CONFIG.INDEX_NAME);
 
   const current = await index.getFilterableAttributes();

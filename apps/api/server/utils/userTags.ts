@@ -1,5 +1,5 @@
 import { MEILISEARCH_CONFIG } from '#root/server/config/meilisearchConfig';
-import { NOT_DELETED_FILTER, NOT_HIDDEN_FILTER, areFlagsFilterable, meilisearchTargets } from '#root/server/utils/meilisearchTrash';
+import { NOT_DELETED_FILTER, NOT_HIDDEN_FILTER, areFlagsFilterable, meilisearchTargets, READ_TIMEOUT_MS } from '#root/server/utils/meilisearchTrash';
 
 /**
  * Where a user's tags live: the search index, scoped like every search to the
@@ -13,7 +13,7 @@ export async function userTagScope(userId: string) {
     filter.push(NOT_DELETED_FILTER);
     filter.push(NOT_HIDDEN_FILTER);
   }
-  return { filter, index: meilisearchTargets()[0].client.index(MEILISEARCH_CONFIG.INDEX_NAME) };
+  return { filter, index: meilisearchTargets(READ_TIMEOUT_MS)[0].client.index(MEILISEARCH_CONFIG.INDEX_NAME) };
 }
 
 /** The user's tags with bookmark counts: a facet distribution, so case variants collapse into one row. */

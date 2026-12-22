@@ -1,5 +1,5 @@
 import { buildFilter } from './meilisearchFilter'
-import { areFlagsFilterable, dropOutOfScopeHits, meilisearchTargets } from './meilisearchTrash'
+import { areFlagsFilterable, dropOutOfScopeHits, meilisearchTargets, READ_TIMEOUT_MS } from './meilisearchTrash'
 import type { SearchScope } from './meilisearchTrash'
 import { MEILISEARCH_CONFIG } from '../config/meilisearchConfig'
 import { embedSearchQuery, searchEmbeddingsEnabled } from './searchEmbedding'
@@ -82,7 +82,7 @@ export async function searchUserBookmarks(
   userId: string,
   options: UserSearchOptions,
 ): Promise<{ hits: any[]; estimatedTotalHits: number }> {
-  const index = meilisearchTargets()[0].client.index(MEILISEARCH_CONFIG.INDEX_NAME)
+  const index = meilisearchTargets(READ_TIMEOUT_MS)[0].client.index(MEILISEARCH_CONFIG.INDEX_NAME)
   const scope: SearchScope = {
     deletedOnly: false,
     hiddenOnly: false,
