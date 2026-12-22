@@ -129,7 +129,6 @@ export default defineNuxtConfig({
         '@vue/devtools-kit',
         'vue-easy-lightbox',
         'vue-virtual-scroller',
-        '@braks/revue-draggable',
         'parse', // CJS
         'file-saver', // CJS
         'fuse.js',
@@ -141,7 +140,6 @@ export default defineNuxtConfig({
         'interactjs', // CJS
         'gsap',
         'vue-sound',
-        'vue3-circle-progress', // CJS
       ]
     },
     css: {
@@ -372,7 +370,6 @@ export default defineNuxtConfig({
     '@nuxtjs/i18n',
     '@pinia/nuxt',
     
-    // 'z-vue-scan-nuxt-module',
     // '@sentry/nuxt/module',
   ],
 
