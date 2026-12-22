@@ -18,7 +18,7 @@
                 </UButton>
 
                 <template #content>
-                    <ViewOptionsPanel class="p-4 min-w-80" />
+                    <LazyViewOptionsPanel class="p-4 min-w-80" />
                 </template>
             </UPopover>
         </UTooltip>
@@ -31,6 +31,9 @@ const { t } = useI18n();
 import { ref, computed, watch, onMounted } from 'vue'
 import { storeToRefs } from 'pinia'
 import { useStore } from '~/stores/myStore'
+import { LazyViewOptionsPanel } from '#components'
+
+preloadOnIdle(LazyViewOptionsPanel)
 
 const store = useStore()
 

@@ -2,7 +2,7 @@
     <!-- Right-click opens the card's actions (the same as its ⋯ menu). Touch
          keeps long-press-to-select, and a readonly card the browser's menu. -->
     <UContextMenu
-        :items="contextMenuItems"
+        :items="menuArmed ? contextMenuItems : undefined"
         :disabled="contextMenuDisabled"
         @update:open="onContextMenuOpen"
     >
@@ -498,9 +498,20 @@
     </UContextMenu>
 </template>
 
+<script>
+import { createSharedComposable, useMouse, useWindowSize } from '@vueuse/core';
+
+// One set of window listeners for every card on the page, not one per card.
+const useCardPointer = createSharedComposable(() => {
+    const { x, y } = useMouse({ type: 'client', touch: false });
+    const { width: windowWidth, height: windowHeight } = useWindowSize();
+    return { x, y, windowWidth, windowHeight };
+});
+</script>
+
 <script setup>
 import { useI18n } from 'vue-i18n';
-import { useElementBounding, useMouse, useWindowSize } from '@vueuse/core';
+import { useElementSize } from '@vueuse/core';
 import { useImageCache } from '~/composables/useImageCache';
 import { bookmarkCoverUrl, bookmarkImageCount, bookmarkImageSources } from '~/composables/useBookmarkImages';
 import { productCardOf, productPriceLabel } from '~/composables/useProductPage';
@@ -590,15 +601,11 @@ const showCardOptions = ref(false);
 const timer = ref(null);
 const summaryCardRef = ref(null);
 
-const { x: mouseX, y: mouseY } = useMouse({
-    type: 'client',
-    touch: false
-});
-const { width: windowWidth, height: windowHeight } = useWindowSize();
+const { x: mouseX, y: mouseY, windowWidth, windowHeight } = useCardPointer();
 const {
     width: summaryCardWidth,
     height: summaryCardHeight
-} = useElementBounding(summaryCardRef);
+} = useElementSize(summaryCardRef, undefined, { box: 'border-box' });
 
 // const actionsItems = ref([[
 //         {
@@ -728,8 +735,12 @@ const handleRightClick = () =>{
 // press still selects the card.
 const contextMenuDisabled = computed(() => props.readonly || isMobile.value || !props.website?.objectId);
 const { items: contextMenuItems, loadMemberships } = useBookmarkMenu(() => props.website, { open: true });
+// The menu has a row per board, so a card only builds it once it has been opened.
+const menuArmed = ref(false);
 const onContextMenuOpen = (open) => {
-    if (open) loadMemberships();
+    if (!open) return;
+    menuArmed.value = true;
+    loadMemberships();
 };
 
 const onContextMenu = (event) => {

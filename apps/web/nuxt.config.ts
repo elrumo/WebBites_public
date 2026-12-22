@@ -5,6 +5,17 @@ import { fileURLToPath } from 'node:url'
 // when another project extends this one (the hosted overlay) it would look in the wrong place.
 const here = (path: string) => fileURLToPath(new URL(path, import.meta.url))
 
+// The browser's own version of a core-js module: `object/keys` is `Object.keys`, and
+// `instance/map` a function that returns the `map` method of what it is given.
+const nativeBuiltin = (path: string) => {
+  const camel = (name: string) => name.replace(/-(\w)/g, (_, letter) => letter.toUpperCase())
+  const pascal = (name: string) => camel(`-${name}`)
+  const [base, name] = path.split('/') as [string, string?]
+  if (base === 'instance') return `it => it.${camel(name!)}`
+  const owner = base === 'json' ? 'JSON' : /^(set-|parse-|global-)/.test(base) ? camel(base) : pascal(base)
+  return name && name !== 'index' ? `${owner}.${camel(name)}` : owner
+}
+
 const disableSourceMaps = process.env.NUXT_DISABLE_SOURCEMAPS === '1';
 
 export default defineNuxtConfig({
@@ -85,12 +96,10 @@ export default defineNuxtConfig({
   telemetry: false,
 
   // ─── Components ─────────────────────────────────────────────────────
-  // In Nuxt 4, components in ~/components/global/ are auto-registered
-  // as global. The default config handles this, but if you need ALL
-  // components to be global:
+  // Not `global`: that makes every component a dynamic import of the entry chunk, whether a page
+  // uses it or not. Nothing here renders a component by a name in a string.
   components: [
     {
-      global: true,
       path: here('./app/components'),
       pathPrefix: false,
     },
@@ -176,6 +185,28 @@ export default defineNuxtConfig({
           },
         },
       },
+
+      // Parse's browser build carries core-js replacements for Promise, Map, Object.keys and so on,
+      // and crypto-js for encrypting the stored user, which we never turn on. Every page paid for
+      // both. The browser has the first built in; the second becomes a clear error.
+      {
+        name: 'webbites:lean-parse',
+        apply: 'build',
+        enforce: 'pre',
+        applyToEnvironment: environment => environment.name === 'client',
+        resolveId(id, importer) {
+          const builtin = id.match(/^(?:@babel\/runtime-corejs3\/core-js(?:-stable)?|core-js-pure\/features)\/(.+?)(?:\.js)?$/)
+          if (builtin) return `\0native-builtin/${builtin[1]}`
+          if (id === './CryptoController' && importer?.includes('/parse/lib/browser/')) return '\0parse-crypto'
+        },
+        load(id) {
+          if (id.startsWith('\0native-builtin/')) return `module.exports = ${nativeBuiltin(id.slice(16))}`
+          if (id === '\0parse-crypto') {
+            return `const off = () => { throw new Error('Parse user encryption is not part of this build (nuxt.config.ts)') }
+              module.exports = { __esModule: true, default: { encrypt: off, decrypt: off } }`
+          }
+        },
+      },
     ],
 
     build: {
@@ -231,6 +262,8 @@ export default defineNuxtConfig({
         size: 'sm',
       },
     },
+    // Only the styles of the U* components this app (and a project extending it) uses.
+    experimental: { componentDetection: true },
   },
 
   // ─── i18n ───────────────────────────────────────────────────────────
@@ -340,8 +373,19 @@ export default defineNuxtConfig({
     },
   },
 
+  // ─── Build ──────────────────────────────────────────────────────────
+  hooks: {
+    // Every page listed all the chunks it might ever import (about 200 `<link rel=prefetch>`, half
+    // a megabyte) and the browser fetched them while the page was still loading. Links prefetch
+    // their page when they come into view, and `preloadOnIdle` fetches the modals.
+    'build:manifest'(manifest) {
+      for (const file of Object.values(manifest)) file.prefetch = false
+    },
+  },
+
   // ─── Nitro ──────────────────────────────────────────────────────────
   nitro: {
+    plugins: [here('./i18n/cacheMessages.ts')],
     experimental: {
       openAPI: true,
     },

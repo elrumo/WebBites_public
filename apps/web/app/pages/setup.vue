@@ -5,7 +5,7 @@
   <div class="min-h-screen w-full bg-neutral-50 dark:bg-neutral-900 px-4 py-10 sm:py-16">
     <div v-if="isAdmin" class="mx-auto flex w-full max-w-3xl flex-col gap-8">
       <header class="flex flex-col gap-3">
-        <img src="@/assets/images/WebBites-Icon.png" alt="WebBites" class="h-12 w-12">
+        <img src="@/assets/images/WebBites-Icon-small.webp" alt="WebBites" class="h-12 w-12">
         <h1 class="text-2xl font-bold">Set up your WebBites server</h1>
         <p class="text-sm opacity-70">
           Your account is the administrator of this server. Choose who else can create an account, and

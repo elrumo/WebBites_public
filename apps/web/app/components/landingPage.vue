@@ -171,7 +171,7 @@
 
           <template #card>
             <div ref="browserFrameRef">
-              <motion.div class="browser-frame" :style="{ y: browserParallaxY }">
+              <div v-motion-style="{ y: browserParallaxY }" class="browser-frame">
                 <div class="browser-frame-bar">
                   <div class="browser-frame-dots">
                     <span></span><span></span><span></span>
@@ -184,8 +184,9 @@
                   :alt="$t('landing_page.scroll.browser_alt')"
                   height="880"
                   width="1400"
+                  format="webp"
                 />
-              </motion.div>
+              </div>
             </div>
           </template>
         </ContainerScroll>
@@ -197,10 +198,10 @@
         <!-- Main Features -->
         <div id="features" class="features-section pt-10 pb-12" ref="featuresSectionRef">
           <div class="flex flex-col md:flex-row flex-wrap justify-center gap-10 max-w-4xl mx-auto">
-            <motion.div
+            <div
               v-for="(feature, index) in mainFeatures"
               :key="index"
-              :style="{
+              v-motion-style="{
                 y: featureYPositions[index],
                 scale: featureScaleValues[index],
               }"
@@ -225,16 +226,16 @@
                   <img :src="feature.image" loading="lazy" decoding="async" alt="" />
                 </div>
               </CardSpotlight>
-            </motion.div>
+            </div>
           </div>
         </div>
 
         <!-- Save anything -->
         <ClientOnly>
           <div class="mx-auto h-[80vh] flex items-center justify-center z-[5]">
-            <motion.div
+            <div
               class="sticky md:top-[40vh] md:pb-24"
-              :style="{
+              v-motion-style="{
                 scale: textScrollRevealProgress,
                 opacity: textScrollRevealProgress,
                 y: textScrollRevealY
@@ -285,7 +286,7 @@
                   </template>
                 </i18n-t>
               </p>
-            </motion.div>
+            </div>
           </div>
         </ClientOnly>
 
@@ -319,7 +320,7 @@
           </div>
 
           <div class="native-stage" ref="nativeStageRef">
-            <motion.div class="native-mac" :style="{ y: macParallaxY }">
+            <div v-motion-style="{ y: macParallaxY }" class="native-mac">
               <NuxtImg
                 src="/images/native/macos-dark.jpg"
                 :alt="$t('landing_page.native.mac_alt')"
@@ -329,9 +330,9 @@
                 quality="70"
                 loading="lazy"
               />
-            </motion.div>
+            </div>
 
-            <motion.div class="native-phone" :style="{ y: phoneParallaxY }">
+            <div v-motion-style="{ y: phoneParallaxY }" class="native-phone">
               <div class="phone-frame-notch"></div>
               <NuxtImg
                 src="/images/native/ios-dark.jpg"
@@ -342,7 +343,7 @@
                 quality="70"
                 loading="lazy"
               />
-            </motion.div>
+            </div>
           </div>
         </section>
 
@@ -751,9 +752,10 @@ import { useStore } from '~/stores/myStore'
 import { ref, onMounted, onBeforeUnmount, onUnmounted, computed, watchEffect, nextTick } from 'vue'
 import { useI18n } from 'vue-i18n';
 import { storeToRefs } from 'pinia';
-import { useScroll, useTransform, useSpring, motion, useMotionValue } from 'motion-v'
+import { useScroll, useTransform } from 'motion-v'
 import landingPageData from './landingPageData.js'
 import { vTilt } from '~/utils/vanillaTilt'
+import { vMotionStyle } from '~/utils/motionStyle'
 import { TESTFLIGHT_URL } from '~/utils/appLinks'
 /* import * as Sentry from '@sentry/nuxt' */
 const { t } = useI18n();

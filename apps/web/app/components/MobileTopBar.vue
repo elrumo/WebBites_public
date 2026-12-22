@@ -49,7 +49,7 @@
 
             <template #content>
                 <div class="mobile-menu">
-                    <ViewOptionsPanel class="p-4 pb-3" />
+                    <LazyViewOptionsPanel class="p-4 pb-3" />
 
                     <div class="mobile-menu-divider" />
 

@@ -1,4 +1,4 @@
-import { setApiOrigin } from '~/utils/devApi'
+import { setApiOrigin } from '~/lib/apiOrigin'
 
 // The /developers pages show the address of this installation's API, not a hosted one.
 export default defineNuxtPlugin(() => {

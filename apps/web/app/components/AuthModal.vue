@@ -25,7 +25,7 @@
 
         <div class="relative flex flex-col gap-6">
           <img
-            src="@/assets/images/WebBites-Icon.png"
+            src="@/assets/images/WebBites-Icon-small.webp"
             alt="WebBites"
             class="auth-mark"
           >
@@ -183,7 +183,6 @@ import { ref, watch, computed, onMounted } from 'vue';
 import Parse from 'parse';
 import { useStore } from '~/stores/myStore';
 import { storeToRefs } from 'pinia';
-import party from "party-js";
 import { useRouter, useRoute } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 const { t } = useI18n();
@@ -352,10 +351,6 @@ const primaryLabel = computed(() => {
 });
 
 // Methods
-const confetti = (target) => {
-  party.confetti(target);
-};
-
 const resetPassword = () => {
   Parse.User.requestPasswordReset(email.value)
     .then(() => {
@@ -621,7 +616,8 @@ watch(showAuthModal, (val) => {
       if(emailInput) emailInput.focus();
     }, 10);
   }
-});
+  // `immediate`: LandingNavBar mounts this modal already open.
+}, { immediate: true });
 
 watch(email, (val) => {
   email.value = val.toLowerCase().trim();
@@ -642,6 +638,9 @@ watch(waitListUser, (val) => {
     userName.value = val.name;
   }
 }, { deep: true });
+
+// Whoever is signing in is on their way to the library.
+onNuxtReady(() => preloadRouteComponents('/app'));
 
 // Lifecycle hooks
 onMounted(() => {
