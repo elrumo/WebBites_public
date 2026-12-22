@@ -32,7 +32,6 @@
   "dependencies": {
     "@anthropic-ai/sdk": "^0.80.0",
     "@quickdrawjs/core": "^0.2.0",
-    "@braks/revue-draggable": "^0.5.1",
     "@iconify-json/fa6-brands": "^1.2.6",
     "@iconify-json/tabler": "^1.2.31",
     "@nuxt/image": "^2.0.0",
@@ -59,7 +58,6 @@
     "@tiptap/vue-3": "^3.35.0",
     "@types/parse": "^6.1.0",
     "@vueuse/core": "^14.2.1",
-    "algoliasearch": "^5.49.2",
     "chart.js": "^4.5.1",
     "cheerio": "1.2.0",
     "clsx": "^2.1.1",
@@ -73,7 +71,6 @@
     "jose": "^6.2.2",
     "lodash": "^4.17.23",
     "lowlight": "^3.3.0",
-    "lz-string": "^1.5.0",
     "micromark": "^4.0.2",
     "motion-v": "^2.0.1",
     "ofetch": "^1.5.1",
@@ -81,16 +78,12 @@
     "party-js": "^2.2.0",
     "pinia": "^3.0.4",
     "tailwind-merge": "^3.5.0",
-    "tiptap-extension-global-drag-handle": "^0.1.18",
     "tmdb-ts": "^2.3.0",
-    "v-calendar": "^3.1.2",
     "vanilla-tilt-vue": "^0.1.3",
     "vue-chartjs": "^5.3.3",
     "vue-easy-lightbox": "^1.19.0",
     "vue-sound": "^0.1.10",
-    "vue-virtual-scroller": "^2.0.0-beta.10",
-    "vue3-circle-progress": "^1.0.7",
-    "z-vue-scan-nuxt-module": "^0.0.37"
+    "vue-virtual-scroller": "^2.0.0-beta.10"
   },
   "overrides": {
     "vue": "3.5.46",

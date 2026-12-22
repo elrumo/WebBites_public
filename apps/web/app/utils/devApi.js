@@ -5,21 +5,8 @@
  * a new endpoint or a changed limit is a one-line edit rather than three.
  */
 
-// Where the API lives is a property of the installation, so these are filled in at startup by
-// app/plugins/dev-api-origin.ts from the configured backend address (live bindings: importers
-// see the updated value).
-export let API_BASE_URL = '/v1/api'
-export let OPENAPI_URL = '/_docs/scalar'
-export let MCP_URL = '/mcp'
-export let MCP_RESOURCE_METADATA_URL = '/.well-known/oauth-protected-resource/mcp'
-
-export function setApiOrigin(origin) {
-  const base = String(origin || '').replace(/\/+$/, '')
-  API_BASE_URL = `${base}/v1/api`
-  OPENAPI_URL = `${base}/_docs/scalar`
-  MCP_URL = `${base}/mcp`
-  MCP_RESOURCE_METADATA_URL = `${base}/.well-known/oauth-protected-resource/mcp`
-}
+import { API_BASE_URL } from '../lib/apiOrigin.js'
+export { API_BASE_URL, OPENAPI_URL, MCP_URL, MCP_RESOURCE_METADATA_URL } from '../lib/apiOrigin.js'
 
 // The open-source, self-hosted edition (the landing page and the self-hosting docs link to it).
 export const SELF_HOST_REPO_URL = 'https://github.com/elrumo/webbites_public'

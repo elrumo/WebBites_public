@@ -47,10 +47,15 @@
         </div>
     </div>
 
-    <node-view-wrapper
+    <!-- What tiptap's NodeViewWrapper renders, written out: importing that one
+         component put the whole editor in front of the library's first paint. -->
+    <div
         v-else
+        data-node-view-wrapper
+        style="white-space: normal"
         class="bookmark-preview-wrapper bookmark-preview-node relative"
-        :class="!previewData && !isImage ? 'is-skeleton' : ''"
+        :class="[decorationClasses, !previewData && !isImage ? 'is-skeleton' : '']"
+        @dragstart="onDragStart?.($event)"
     >
         <UButton
             icon="i-heroicons-x-mark"
@@ -99,19 +104,20 @@
                 </div>
             </Transition>
         </div>
-    </node-view-wrapper>
+    </div>
 </template>
 
 <script>
 import { mapActions, mapWritableState } from 'pinia'
 import { useStore } from '~/stores/myStore'
-import { NodeViewWrapper } from '@tiptap/vue-3'
 
 export default {
     name: 'PreviewBookmarkCard',
 
-    components: {
-        NodeViewWrapper
+    // Provided by tiptap's VueNodeViewRenderer when this is a node in a note.
+    inject: {
+        onDragStart: { default: null },
+        decorationClasses: { default: null }
     },
 
     props: {

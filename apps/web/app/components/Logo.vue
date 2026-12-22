@@ -6,7 +6,7 @@
       <img
         v-if="isImage || !isText"
         :class="getImageSize()"
-        src="@/assets/images/WebBites-Icon.png"
+        src="@/assets/images/WebBites-Icon-small.webp"
         style="transform: translateZ(20px)"
         alt="WebBites Logo"
       >

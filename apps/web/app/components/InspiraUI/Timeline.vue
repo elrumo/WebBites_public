@@ -34,14 +34,14 @@
         }"
         class="z-[5] absolute left-1/2 -translate-x-1/2 -translate-y-[200px] top-0 w-1 overflow-hidden bg-[linear-gradient(to_bottom,var(--tw-gradient-stops))] from-transparent from-0% via-neutral-500 to-transparent to-[99%] [mask-image:linear-gradient(to_bottom,transparent_0%,black_10%,black_90%,transparent_100%)]"
       >
-        <motion.div
-          :style="{
+        <div
+          v-motion-style="{
             height: heightTransform,
             opacity: opacityTransform,
           }"
           class="absolute inset-x-0 top-0 w-full rounded-full bg-gradient-to-t from-emerald-500 from-0% via-emerald-400 via-40% to-cyan-400"
         >
-        </motion.div>
+        </div>
       </div>
 
       <!-- Timeline items -->
@@ -107,7 +107,8 @@
 </template>
 
 <script lang="ts" setup>
-  import { motion, useScroll, useTransform } from "motion-v";
+  import { useScroll, useTransform } from "motion-v";
+  import { vMotionStyle } from '~/utils/motionStyle';
   import type { HTMLAttributes } from "vue";
   import { ref, onMounted, nextTick, watch, reactive, onBeforeUnmount } from "vue";
 

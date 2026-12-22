@@ -49,6 +49,20 @@ const smartBannerMeta = computed(() => {
 const { locale } = useI18n();
 useHead({ meta: smartBannerMeta, htmlAttrs: { lang: locale } });
 
+// The browser needs the language's messages before the page responds, but only asked for them once
+// all the JavaScript had run. This fetches the two side by side.
+/* global __I18N_LOCALE_HASHES__ -- filled in by @nuxtjs/i18n at build time */
+if (import.meta.server && !import.meta.dev) {
+  useHead({
+    link: [{
+      rel: 'preload',
+      as: 'fetch',
+      crossorigin: 'anonymous',
+      href: `/_i18n/${__I18N_LOCALE_HASHES__[locale.value]}/${locale.value}/messages.json`,
+    }],
+  });
+}
+
 if (import.meta.client) {
   Parse.initialize(config.public.parseAppId, config.public.parseJsKey);
 

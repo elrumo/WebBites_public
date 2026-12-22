@@ -16,12 +16,12 @@
     <LazyTagManagerModal v-if="tagManagerModalOpened" />
     <LazyPrivateUnlockModal v-if="privateUnlockModalOpened" />
     <LazyBoardUnlockModal v-if="boardUnlockModalOpened" />
-    <LazyOnboardingWizard/>
-    <LazyQuestionnaireModal/>
+    <LazyOnboardingWizard v-if="welcomeModalOpened"/>
+    <LazyQuestionnaireModal v-if="questionnaireOpened"/>
     <LazyNewBookmark :isQuickSave="true"/>
     <!-- Not server-rendered: the bookmark view (interactjs, gsap, the media and
          reader views) would otherwise be preloaded ahead of the library on
-         every /app load. It mounts right after hydration instead. -->
+         every /app load. It mounts once the page is idle instead. -->
     <LazyWebsiteModal v-if="websiteModalMounted"/>
 
     <UModal
@@ -65,6 +65,8 @@ const {
   showPrivateUnlockModal,
   showBoardUnlockModal,
   showWebsiteModal,
+  showWelcomeModal,
+  showQuestionnaireModal,
 } = storeToRefs(store)
 
 // Lazy load modals for better initial page load performance
@@ -104,6 +106,8 @@ const trashModalOpened = ref(false)
 const tagManagerModalOpened = ref(false)
 const privateUnlockModalOpened = ref(false)
 const websiteModalMounted = ref(false)
+const welcomeModalOpened = ref(showWelcomeModal.value)
+const questionnaireOpened = ref(showQuestionnaireModal.value)
 
 
 // Watch store state to mark modals as opened
@@ -123,11 +127,30 @@ watch(showPrivateUnlockModal, (val) => { if (val) privateUnlockModalOpened.value
 const boardUnlockModalOpened = ref(false)
 watch(showBoardUnlockModal, (val) => { if (val) boardUnlockModalOpened.value = true })
 watch(showWebsiteModal, (val) => { if (val) websiteModalMounted.value = true })
+watch(showWelcomeModal, (val) => { if (val) welcomeModalOpened.value = true })
+watch(showQuestionnaireModal, (val) => { if (val) questionnaireOpened.value = true })
+
+// Nothing above is needed to use the library, so none of it is fetched in front of it. Once the
+// page is idle the likely ones are, in this order, so that opening one stays instant.
+preloadOnIdle(
+  LazyWebsiteModal,
+  LazySettingsModal,
+  LazyBoardModal,
+  LazyFolderModal,
+  LazyTagManagerModal,
+  LazyAddFeedModal,
+  LazyShareBoardModal,
+  LazyShortcutsModal,
+  LazyTrashModal,
+  LazyImportBookmarksModal,
+  LazyFeedSettingsModal,
+  LazyPrivateUnlockModal,
+)
+onNuxtReady(() => { websiteModalMounted.value = true })
 
 // Back from an OAuth round trip. The modals that read these params are lazy
 // and would not mount until something else opened them, so open them here.
 onMounted(() => {
-  websiteModalMounted.value = true
   const params = new URLSearchParams(window.location.search)
   if (params.has('importConnect')) showImportBookmarksModal.value = true
   if (params.has('backupConnect')) showSettingsModal.value = true

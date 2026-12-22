@@ -18,11 +18,11 @@
            top bar visibly swaps surfaces instead of stacking them. -->
       <Transition name="blur-in" mode="out-in">
         <div v-if="rssScope === 'digest'" class="bookmark-area-wrapper w-full">
-            <DigestPane />
+            <LazyDigestPane />
         </div>
 
         <div v-else-if="isRssActive" class="bookmark-area-wrapper w-full">
-            <RssPane />
+            <LazyRssPane />
         </div>
 
         <div
@@ -45,6 +45,7 @@ import { ref, computed, onMounted, onUnmounted, watch } from 'vue'
 // import { mapState, mapActions, mapWritableState } from 'pinia'
 import { useStore } from '~/stores/myStore'
 import { useI18n } from 'vue-i18n';
+import { LazyDigestPane, LazyRssPane } from '#components'
 const { t } = useI18n();
 
 const store = useStore()
@@ -66,6 +67,8 @@ const {
 } = storeToRefs(store)
 
 const isRssActive = computed(() => rssScope.value !== null)
+
+preloadOnIdle(LazyRssPane, LazyDigestPane)
 
 watch(isFirstTime, (val) => {
   showWelcomeModal.value = val

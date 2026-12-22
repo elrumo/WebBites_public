@@ -84,7 +84,7 @@
                             </div>
 
                             <div class="nb-card-body" :class="'nb-card-body--' + selectedType">
-                                <BookmarkEditor v-bind="editorBindings" />
+                                <LazyBookmarkEditor v-bind="editorBindings" />
                             </div>
 
                             <!-- The note written with the pencil pill below. Only a
@@ -128,7 +128,7 @@
                                      as Save for every kind of bookmark — the native
                                      composer's two buttons. -->
                                 <div class="nb-card-meta">
-                                    <ComposeTagPicker v-model="pickedTags" />
+                                    <LazyComposeTagPicker v-model="pickedTags" />
                                     <ComposeBoardPicker v-model="selectedBoard" />
                                     <button
                                         v-if="canAddNotes"
@@ -217,7 +217,7 @@
     <!-- A recipe typed in by hand. Outside the popover, which closes when this opens. -->
     <UModal v-model:open="recipeFormOpen" :title="$t('recipe.write_title')" :ui="{ content: 'sm:max-w-2xl' }">
         <template #body>
-            <RecipeForm :saving="savingRecipe" @submit="saveWrittenRecipe" @cancel="recipeFormOpen = false" />
+            <LazyRecipeForm :saving="savingRecipe" @submit="saveWrittenRecipe" @cancel="recipeFormOpen = false" />
         </template>
     </UModal>
 
@@ -239,7 +239,7 @@
                     </UBadge>
                 </div>
 
-                <BookmarkEditor v-bind="editorBindings" :is-inline="true" />
+                <LazyBookmarkEditor v-bind="editorBindings" :is-inline="true" />
             </div>
 
             <!-- Buttons -->
@@ -279,7 +279,8 @@
          Mounted outside the popover so it survives the composer tearing
          down. Driven by `expandPayload`; see ComposeExpandModal.
     ==================================================================== -->
-    <ComposeExpandModal
+    <LazyComposeExpandModal
+        v-if="expandOpened"
         :payload="expandPayload"
         @close="expandPayload = null"
     />
@@ -289,10 +290,10 @@
   import { ref, shallowRef, nextTick, onMounted, onBeforeUnmount, watch, computed, provide } from 'vue'
   import { storeToRefs } from 'pinia'
   import { useStore } from '~/stores/myStore';
-  import party from "party-js";
   import Parse from 'parse';
   import { useI18n } from 'vue-i18n';
   import { splitByKind, unsupportedFileMessage } from '~/composables/useFileKinds';
+  import { LazyBookmarkEditor, LazyComposeExpandModal, LazyComposeTagPicker, LazyRecipeForm, LazyTiptap } from '#components';
   const { t } = useI18n();
 
   const {
@@ -323,6 +324,10 @@
           default: ''
       },
   });
+
+  // The editor and its types are only needed once the composer opens. Fetched when the page is
+  // idle, so it opens with everything in it.
+  preloadOnIdle(LazyBookmarkEditor, LazyComposeTagPicker, LazyTiptap, LazyComposeExpandModal, LazyRecipeForm);
 
   const store = useStore();
 
@@ -432,6 +437,9 @@
   // sheet can grow out of it.
   const composeSurfaceEl = ref(null);
   const expandPayload = ref(null);
+  // Mounted from the first use on, so the sheet can still animate closed.
+  const expandOpened = ref(false);
+  watch(expandPayload, (payload) => { if (payload) expandOpened.value = true; });
   const loadingExpand = ref(false);
 
   // Names of what was picked, so the panel can say what it is about to save.
@@ -1462,6 +1470,7 @@
   };
 
   async function confetti(e) {
+      const { default: party } = await import('party-js');
       party.confetti(e.target);
   };
 
@@ -1688,6 +1697,7 @@
       // previously created duplicate bookmarks.
       if (loadingSave.value) return;
       loadingSave.value = true;
+      if (options.confetti) import('party-js').catch(() => {}); // so it is there by the time the save is
       try {
           const type = typeOfNewBookmark.value;
           const isWebsite = options.quickSave || type === 'website';
