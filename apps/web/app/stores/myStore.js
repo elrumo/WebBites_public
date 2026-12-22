@@ -1,14 +1,12 @@
 import Parse from 'parse';
-import pkg from 'file-saver';
 import { nextTick } from 'vue';
 const { log } = useDevLog()
-const { saveAs } = pkg;
 
 import { bookmarkUrlVariants } from '~/utils/bookmarkUrl'
 import { vaporize } from '~/utils/vaporize'
 import { expandImageMarkers } from '~/utils/imageMarkers'
 import { applyMove } from '~/utils/boardTree'
-import Fuse from 'fuse.js'
+import isEqual from 'lodash/isEqual.js'
 
 // Meilisearch needs the value quoted: a tag with a space broke `tags IN [x]`.
 const tagFilter = (tag) => `tags = "${String(tag).replace(/["\\]/g, '\\$&')}"`
@@ -24,6 +22,11 @@ import {
 import { toUploadableImages, unreadableImageMessage } from '~/composables/useImageUploads'
 import { splitByKind, unsupportedFileMessage } from '~/composables/useFileKinds'
 import { useFeedbackApi, mergeFeedbackPost } from '~/composables/useFeedbackApi'
+import { boardSites } from '~/composables/useBoards'
+import {
+  EVERYWHERE, HIDDEN_PLACES, allowItems, clearViewCache, forgetItems, forgetViews, isGone, isIn,
+  noteAdded, recallView, recentlyAdded, reconcileList, removeOldCopies, saveView, wasAdded
+} from '~/composables/useViewCache'
 
 /** `options` with each label translated from `<ns>.<value>` (hyphens become underscores). */
 const localisedOptions = (options, ns) => options.map(option => ({
@@ -88,6 +91,31 @@ const onNotificationsVisible = () => {
   if (!document.hidden) useStore().fetchNotifications()
 }
 
+/**
+ * The list on screen, as `openView` and `refreshView` track it. Not state:
+ * nothing draws from it, and it is only touched in the browser.
+ */
+const view = {
+  name: null,        // the view opened last; null when /app has none yet
+  key: null,         // what its copy is kept under, once there is an answer to keep
+  run: 0,            // the latest request; answers to earlier ones are dropped
+  refresh: null,     // that request's promise, while it runs
+  boardSearch: ''    // text typed while a board is open, which narrows its cards
+}
+
+// The user the live subscriptions belong to, and their connection: 'new', 'up'
+// or 'down'. Copies of a view are only kept and painted while it is up, since it
+// is what takes a bookmark deleted or hidden on another device out of them.
+let liveUserId = null
+let liveListening = false
+let liveState = 'new'
+
+// Loaded with the first text typed on a board, not with every page.
+let Fuse = null
+
+// The article asked for last, so a slower answer for another one is not shown over it.
+let openRssItemId = null
+
 export const useStore = defineStore('websitesStore', {
   state: () => ({
     modalState: {
@@ -102,7 +130,6 @@ export const useStore = defineStore('websitesStore', {
       audioLoading: false,
       audio: null
     },
-    savedSites: [],
     filteredSites: [],
     trashedSites: [],
     trashLoading: false,
@@ -176,14 +203,6 @@ export const useStore = defineStore('websitesStore', {
 
     globalAudioInstance: null,
 
-    // Guard flag to prevent double initialization
-    _isInitializing: false,
-    _hasInitialized: false,
-    _lastSearchKey: null,
-    /** The search request identical callers join instead of re-issuing. */
-    _inFlightSearch: null,
-    _lastInitialFetchRunId: null,
-    _lastInitialFetchStartedAt: null,
     allSitesLoaded: false,
 
     // Board state
@@ -193,8 +212,6 @@ export const useStore = defineStore('websitesStore', {
     activeBoard: null,           // null = "All Bookmarks" view; object = board view
     activeBoardBookmarks: [],
     activeBoardTotalBookmarks: 0,
-    activeBoardPage: 0,
-    activeBoardAllLoaded: false,
     boardsLoaded: false,
     boardsLoading: false,
     showBoardModal: false,
@@ -411,7 +428,7 @@ export const useStore = defineStore('websitesStore', {
     useEmbeddings: false,
     isSearching: false,
 
-    websiteCount: 0,
+    websiteCount: 0, // how many the view holds; 0 when only paging to the end tells
 
     activeElement: null,
     pasteBoard: null,
@@ -473,7 +490,7 @@ export const useStore = defineStore('websitesStore', {
     
     showLinkDialog: false,
 
-    // Flag set by SSR when bookmarks were pre-fetched server-side
+    // Set when the server rendered the view the page opened on
     _ssrHydrated: false,
 
   }),
@@ -526,6 +543,19 @@ export const useStore = defineStore('websitesStore', {
         this.typesFilter.length > 0 ||
         this.subTypesFilter.length > 0
       )
+    },
+
+    /** Which list is on screen. Holds everything that changes what the server answers. */
+    viewName() {
+      if (this.rssScope !== null) return `feed ${this.rssScope}${this.rssUnreadOnly ? ' unread' : ''}`
+      if (this.activeBoard) return `board ${this.activeBoard.id}`
+      if (this.privateScope) return `private ${this.searchValue.trim()}`
+      const values = (filters) => filters.map(filter => filter.value)
+      const text = this.searchValue.trim()
+      return `library ${JSON.stringify([
+        this.userOptions.orderBy, values(this.typesFilter), values(this.subTypesFilter),
+        this.selectedTags, this.selectedColors.map(color => color.name), ...(text ? [text, this.useEmbeddings] : [])
+      ])}`
     },
 
     /**
@@ -687,6 +717,270 @@ export const useStore = defineStore('websitesStore', {
       };
     },
 
+    // ── The list on screen ──────────────────────────────────────────
+    //
+    // Every switch goes through `openView`: the copy kept of that view is
+    // painted at once, and the server's answer, which is always asked for,
+    // replaces it in place. `refreshView` is the second half alone, for a view
+    // that is already up. The copies and the merging live in `useViewCache`.
+
+    /** What the view's copy is kept under; null for one that is never kept. */
+    viewKey() {
+      const userId = Parse.User.current()?.id
+      if (!userId || this.rssScope === 'digest') return null
+      if (this.rssScope === null) {
+        if (this.privateScope && !this.activeBoard) return null
+        if (this.activeBoard) {
+          // The sidebar's copy is the one that knows the lock.
+          const listed = this.boards.find(board => board.id === this.activeBoard.id)
+          if (this.activeBoard.lockType || listed?.lockType) return null
+        } else if (this.searchValue.trim() || this.selectedColors.length) return null
+      }
+      return `${userId} ${this.viewName}`
+    },
+
+    /** The view's own cards: the grid's, unless text typed on a board is narrowing them. */
+    viewSites() {
+      return view.boardSearch ? this.activeBoardBookmarks : this.filteredSites
+    },
+
+    setViewSites(sites) {
+      if (this.activeBoard) this.activeBoardBookmarks = sites
+      this.filteredSites = view.boardSearch
+        ? new Fuse(sites, { keys: ['siteTitle', 'siteDescription', 'url', 'tags'], threshold: 0.3 })
+          .search(view.boardSearch).map(result => result.item)
+        : sites
+    },
+
+    /** Keep a copy of what is on screen, before its lists are handed to another view. */
+    rememberView() {
+      if (!view.key) return
+      const isFeed = isIn(view.name, ['feed'])
+      const items = isFeed ? this.rssItems : this.viewSites().filter(site => !site.isPlaceholder)
+      // First page only: the rest is asked for again as the user scrolls.
+      if (liveState === 'up') saveView(view.key, items.slice(0, isFeed ? 50 : this.hitsPerPage))
+      view.key = null
+    },
+
+    /** Show what the scope and the filters now ask for. */
+    openView() {
+      // One click can get here twice: the action itself, and a watcher on what it changed.
+      if (view.name === this.viewName) return view.refresh ?? this.refreshView()
+
+      this.rememberView()
+      const key = this.viewKey()
+      let copy = liveState === 'up' ? recallView(key) : null
+      // Results of the last search stay up while the next one runs.
+      const isTyping = Boolean(this.searchValue.trim()) && !this.activeBoard
+        && view.name?.split(' ')[0] === this.viewName.split(' ')[0]
+
+      view.name = this.viewName
+      view.boardSearch = ''
+      this.currentPage = 0
+      this.allSitesLoaded = false
+      this.websiteCount = 0
+
+      if (this.rssScope !== null) {
+        if (this.rssUnreadOnly) copy = copy?.filter(item => !item.isRead)
+        this.rssItems = copy ?? []
+        this.rssCursor = null
+        this.rssAllLoaded = false
+      } else {
+        this.activeBoardBookmarks = []
+        this.activeBoardTotalBookmarks = this.activeBoard?.bookmarkCount ?? 0
+        if (copy || !isTyping) this.setViewSites(copy ?? [])
+        this.loading = !copy
+      }
+      if (copy) view.key = key
+      return this.refreshView()
+    },
+
+    /** Ask the server for the view on screen, and lay its answer over what is there. */
+    refreshView() {
+      const refresh = this.askForView(++view.run).finally(() => {
+        if (view.refresh === refresh) view.refresh = null
+      })
+      view.refresh = refresh
+      return refresh
+    },
+
+    async askForView(run) {
+      this.rssLoading = this.rssScope !== null && this.rssScope !== 'digest'
+      if (this.rssScope === 'digest') return // its pane loads its own
+
+      for (let attempt = 1; run === view.run; attempt++) {
+        try {
+          const answer = await this.fetchView()
+          if (run === view.run) this.showAnswer(answer)
+          break
+        } catch (error) {
+          if (run !== view.run) return
+          const status = error?.statusCode || error?.status
+          if (this.activeBoard && isBoardLockedError(error)) return this.reopenLockedBoard()
+          if (attempt === 1 && !(status >= 400 && status < 500)) {
+            await new Promise(resolve => setTimeout(resolve, 250))
+            continue
+          }
+          console.error('[MYSTORE] Could not load the view:', error)
+          // Gone, or no longer shared with this user: its copy goes too.
+          if (status === 403 || status === 404) {
+            view.key = null
+            if (this.rssScope !== null) this.rssItems = []
+            else this.setViewSites([])
+          }
+          break
+        }
+      }
+
+      if (run !== view.run) return
+      this.loading = false
+      this.rssLoading = false
+    },
+
+    /** From the server: everything the view has loaded so far, or one further `page` of it. */
+    async fetchView(page = null) {
+      if (this.rssScope !== null) {
+        const { fetchItems } = useRssFeeds()
+        const wanted = this.rssItems.length
+        const request = {
+          subscriptionId: this.rssSubscriptionId,
+          unreadOnly: this.rssUnreadOnly || this.rssScope === 'unread',
+          limit: wanted > 50 ? 100 : 50
+        }
+        const items = []
+        let cursor = null
+        do {
+          const answer = await fetchItems({ ...request, cursor })
+          items.push(...(answer.items || []))
+          cursor = answer.nextCursor || null
+        } while (cursor && items.length < wanted)
+        return { items, cursor }
+      }
+
+      const ask = this.activeBoard ? this.fetchBoardPage : this.fetchSearchPage
+      if (page !== null) return ask(page, this.hitsPerPage)
+
+      // 400 a request keeps clear of the API's caps (500 for a board, 1000 for a search).
+      const wanted = (this.currentPage + 1) * this.hitsPerPage
+      const limit = Math.min(wanted, 400)
+      const answers = await Promise.all(
+        Array.from({ length: Math.ceil(wanted / limit) }, (_, index) => ask(index, limit))
+      )
+      return { total: answers[0].total, items: answers.flatMap(answer => answer.items).slice(0, wanted) }
+    },
+
+    async fetchBoardPage(page, limit) {
+      const { id } = this.activeBoard
+      const { board, items, totalBookmarks } = await useBoards().fetchBoard(id, limit, page * limit, this.boardUnlockToken(id))
+      // Only the device can check a biometric lock, so the server answers anyway.
+      if (board?.lockType && !this.isBoardUnlocked(board)) throw Object.assign(new Error('Board locked'), { statusCode: 423 })
+      return { items: boardSites(items), total: totalBookmarks || 0 }
+    },
+
+    async fetchSearchPage(page, hitsPerPage) {
+      const filters = [
+        ...this.selectedTags.map(tagFilter),
+        ...this.selectedColors.map(color => `colorDescription CONTAINS ${color.name}`),
+        ...this.typesFilter.filter(type => type.value !== 'default').map(type => `type = ${type.value}`),
+        ...this.subTypesFilter.map(type => `subType = ${type.value}`)
+      ]
+      const answer = await this.search({ filters: filters.join(' AND '), page, hitsPerPage })
+      if (!Array.isArray(answer?.search?.hits)) throw new Error('search returned no hits')
+      // The search's total is an estimate, so paging ends on a short page instead.
+      return { items: answer.search.hits, total: 0 }
+    },
+
+    showAnswer({ items, total, cursor }) {
+      const name = this.viewName
+
+      if (this.rssScope !== null) {
+        this.rssItems = reconcileList(this.rssItems, items, { id: 'id' })
+        this.rssCursor = cursor
+        this.rssAllLoaded = !cursor
+        const details = this.rssItemDetails
+        this.rssItemDetails = Object.fromEntries(
+          this.rssItems.filter(item => details[item.id]).map(item => [item.id, details[item.id]])
+        )
+        this.prefetchRssItemDetails(this.rssItems)
+      } else {
+        this.setViewSites(reconcileList(
+          this.viewSites(),
+          items.filter(site => !isGone(site.objectId, name)),
+          { extra: this.unlistedSites(items), extraLast: this.userOptions.orderBy === 'oldFirst' }
+        ))
+        this.websiteCount = total
+        if (this.activeBoard) this.activeBoardTotalBookmarks = total
+        this.allSitesLoaded = this.activeBoard ? items.length === 0 : items.length < this.hitsPerPage
+      }
+
+      view.name = name
+      view.key = this.viewKey()
+    },
+
+    /** Cards an answer may not have yet: saves still in flight, and new ones the search index has yet to take. */
+    unlistedSites(items) {
+      if (this.privateScope || this.searchValue.trim() && !this.activeBoard || this.selectedColors.length) return []
+      const saved = new Set(items.map(site => site.customId).filter(Boolean))
+      const pending = this.viewSites().filter(site => site.isPlaceholder && !saved.has(site.customId))
+      // Only the grid knows which new ones are in this board.
+      if (this.activeBoard) return [...pending, ...this.viewSites().filter(site => !site.isPlaceholder && wasAdded(site.objectId))]
+
+      const has = (value, wanted) => [].concat(value ?? []).includes(wanted)
+      return [...pending, ...recentlyAdded().filter(site =>
+        !isGone(site.objectId, this.viewName)
+        && this.typesFilter.every(type => type.value === 'default' || site.type === type.value)
+        && this.subTypesFilter.every(type => has(site.subType, type.value))
+        && this.selectedTags.every(tag => has(site.tags, tag))
+      )]
+    },
+
+    /**
+     * Take bookmarks out of `places`: off the screen when it shows one of them,
+     * and out of every copy. Returns what puts them back, for a change the
+     * server then refuses.
+     */
+    dropSites(ids, places = EVERYWHERE) {
+      const name = this.viewName
+      const before = [this.viewSites(), this.pinnedSites]
+      forgetItems(ids, places)
+      if (isIn(name, places)) {
+        const stays = site => !ids.includes(site.objectId)
+        this.setViewSites(before[0].filter(stays))
+        this.pinnedSites = before[1].filter(stays)
+      }
+      return () => {
+        allowItems(ids)
+        if (this.viewName !== name) return
+        this.setViewSites(before[0])
+        this.pinnedSites = before[1]
+      }
+    },
+
+    /** Back on this tab, or back online: anything on screen may have changed meanwhile. */
+    refreshOnReturn() {
+      if (view.name === null) return
+      this.refreshView()
+      this.fetchBoards()
+      if (this.rssSubscriptionsLoaded) this.fetchRssSubscriptions()
+    },
+
+    /** Sign-out: nothing this user has loaded is left for the next one. */
+    forgetUserData() {
+      clearViewCache()
+      this.closeLiveQuery()
+      Object.assign(view, { name: null, key: null, run: view.run + 1, boardSearch: '' })
+      Object.assign(this, {
+        filteredSites: [], pinnedSites: [], trashedSites: [], sitesSelected: [], webToShow: {}, loading: true,
+        boards: [], boardsLoaded: false, boardUnlocks: {}, activeBoard: null, activeBoardBookmarks: [], activeBoardTotalBookmarks: 0,
+        rssSubscriptions: [], rssSubscriptionsLoaded: false, rssTotalUnread: 0, rssScope: null, rssItems: [], rssItemDetails: {}, activeRssItem: null,
+        privateScope: false, privateUnlocked: false, searchValue: '',
+        typesFilter: [], subTypesFilter: [], selectedTags: [], selectedColors: [],
+        entitlements: null, usage: null, userPlan: {}, features: {}
+      })
+    },
+
+    // ── End of the list on screen ───────────────────────────────────
+
     setFilterType(type) {
       // only add if it does not already exist
       this.searchValue = this.searchValue.replace(':', '')
@@ -699,11 +993,7 @@ export const useStore = defineStore('websitesStore', {
       // section the same way it clears an active board.
       this.privateScope = false
       // Clear active board when using type filters — they apply globally
-      if (this.activeBoard) {
-        this.activeBoard = null
-        this.activeBoardBookmarks = []
-        this.activeBoardTotalBookmarks = 0
-      }
+      this.activeBoard = null
       this.leaveReader()
 
       let filter = {
@@ -836,26 +1126,15 @@ export const useStore = defineStore('websitesStore', {
       if (ids.length === 0) return 'error';
 
       const previous = list.map((site) => site.hiddenFrom || '');
-      const leavingView = this.privateScope ? hiddenFrom === '' : hiddenFrom !== '';
 
       // Snapshot before the arrays change, the way deleteItems does, so the
       // card animates out rather than blinking.
-      if (process.client && leavingView) {
+      if (process.client && isIn(this.viewName, HIDDEN_PLACES[hiddenFrom])) {
         vaporize(ids.flatMap((id) => [...document.querySelectorAll(`[id^="bookmarkCard-${id}"]`)]));
       }
 
-      const filteredSitesCopy = this.filteredSites;
-      const pinnedSitesCopy = this.pinnedSites;
-      const savedSitesCopy = this.savedSites;
-
       list.forEach((site) => { site.hiddenFrom = hiddenFrom; });
-
-      if (leavingView) {
-        this.filteredSites = this.filteredSites.filter((site) => !ids.includes(site.objectId));
-        this.savedSites = this.savedSites.filter((site) => !ids.includes(site.objectId));
-        this.pinnedSites = this.pinnedSites.filter((site) => !ids.includes(site.objectId));
-        this.cacheSitesLocally();
-      }
+      const putBack = this.dropSites(ids, HIDDEN_PLACES[hiddenFrom]);
 
       try {
         const { backendFetch } = useBackendFetch();
@@ -876,10 +1155,7 @@ export const useStore = defineStore('websitesStore', {
         return 'done';
       } catch (error) {
         list.forEach((site, index) => { site.hiddenFrom = previous[index]; });
-        this.filteredSites = filteredSitesCopy;
-        this.pinnedSites = pinnedSitesCopy;
-        this.savedSites = savedSitesCopy;
-        this.cacheSitesLocally();
+        putBack();
         this.showAlert({ message: useNuxtApp().$i18n.t('alerts.bookmark.hide_error'), type: 'danger' });
         log('error setting bookmark visibility: ', error);
         return 'error';
@@ -889,134 +1165,48 @@ export const useStore = defineStore('websitesStore', {
     /** Show the Private section. The caller is responsible for the unlock. */
     async enterPrivateScope() {
       this.leaveReader();
-      // Cleared directly rather than through clearActiveBoard, which fires a
-      // library search of its own — the wrong one, and a wasted round trip.
       this.activeBoard = null;
-      this.activeBoardBookmarks = [];
-      this.activeBoardTotalBookmarks = 0;
-      this.activeBoardPage = 0;
-      this.activeBoardAllLoaded = false;
       this.typesFilter = [];
       this.subTypesFilter = [];
       this.privateScope = true;
       this.searchValue = '';
-      this.currentPage = 0;
-      this.allSitesLoaded = false;
-      this.loading = true;
-      // Whatever is on screen belongs to the library; drop it before the
-      // private bookmarks arrive so the two never appear in one grid.
-      this.filteredSites = [];
-      this.savedSites = [];
-      const results = await this.search({ searchTerm: '' });
-      this.filteredSites = results?.search?.hits || [];
-      this.savedSites = this.filteredSites;
-      this.websiteCount = results?.search?.nbHits ?? this.filteredSites.length;
-      this.loading = false;
+      await this.openView();
     },
 
     /** Back to the library. */
     async exitPrivateScope() {
       if (!this.privateScope) return;
       this.privateScope = false;
-      this.currentPage = 0;
-      this.allSitesLoaded = false;
-      this.loading = true;
-      this.filteredSites = [];
-      this.savedSites = [];
-      const results = await this.search({ searchTerm: '' });
-      this.filteredSites = results?.search?.hits || [];
-      this.savedSites = this.filteredSites;
-      this.websiteCount = results?.search?.nbHits ?? this.filteredSites.length;
-      this.loading = false;
+      this.searchValue = '';
+      await this.openView();
     },
 
     async loadMoreSites() {
-      // Delegate to board-specific pagination when a board is active
-      if (this.activeBoard) {
-        return this.loadMoreBoardBookmarks()
-      }
-
+      if (this.isLoadingMore || this.filteredSites.length === 0) return;
       this.isLoadingMore = true;
-
-      // Build filters so pagination respects the active type/tag/color filters
-      let meilisearchFilters = [];
-      this.typesFilter.forEach(filter => {
-        meilisearchFilters.push(`type = ${filter.value}`);
-      });
-      this.subTypesFilter.forEach(filter => {
-        meilisearchFilters.push(`subType = ${filter.value}`);
-      });
-      this.selectedTags.forEach(tag => {
-        meilisearchFilters.push(tagFilter(tag));
-      });
-      this.selectedColors.forEach(color => {
-        meilisearchFilters.push(`colorDescription CONTAINS ${color.name}`);
-      });
-      const hasFilters = meilisearchFilters.length > 0;
-
       try {
-        // Check if we already have all sites (only reliable when unfiltered and count is known).
-        // `websiteCount` is the library total, so it says nothing about the
-        // Private section — trusting it there stops paging after page one.
-        if (!hasFilters && !this.privateScope && this.websiteCount > 0 && this.filteredSites.length >= this.websiteCount) {
-          log('[MYSTORE] loadMoreSites: All sites loaded, skipping');
-          this.allSitesLoaded = true;
-          return 'all_loaded';
-        }
+        // A refresh still under way decides what the next page is.
+        await view.refresh;
+        if (this.allSitesLoaded) return;
 
-        // Check if there are any sites to load more FROM
-        if (this.filteredSites.length === 0) {
-          log('[MYSTORE] loadMoreSites: No sites to load more from, skipping');
-          return 'empty';
-        }
+        const run = view.run;
+        const page = this.currentPage + 1;
+        const { items, total } = await this.fetchView(page);
+        // Another view, or a refresh of all of this one, took over.
+        if (run !== view.run) return;
 
-        // Prevent race condition with initialFetch
-        if (this._isInitializing) {
-          log('[MYSTORE] loadMoreSites: Initializing, skipping');
-          return 'initializing';
-        }
-
-        // Prevent concurrent calls
-        if (this._isLoadingMore) {
-          log('[MYSTORE] loadMoreSites: Already loading, skipping');
-          return 'loading';
-        }
-
-        this._isLoadingMore = true;
-
-        // Increment page BEFORE calling search
-        this.currentPage += 1;
-        log('[MYSTORE] loadMoreSites: Loading page', this.currentPage);
-
-        let response = await this.search(
-          hasFilters
-            ? { filters: meilisearchFilters.join(' AND ') }
-            : undefined
-        )
-
-        if (Array.isArray(response?.search?.hits)) {
-          const newItems = response.search.hits;
-
-          // If no new items returned, we've reached the end
-          if (newItems.length === 0) {
-            log('[MYSTORE] loadMoreSites: No more items available');
-            this._isLoadingMore = false;
-            this.allSitesLoaded = true;
-            return 'no_more';
-          }
-
-          this.filteredSites.push(...newItems);
-          log('[MYSTORE] loadMoreSites: Added', newItems.length, 'sites. Total:', this.filteredSites.length);
-          this._isLoadingMore = false;
-          return 'done';
-        }
-
-        throw new Error('No search results found');
+        this.currentPage = page;
+        this.allSitesLoaded = items.length === 0;
+        this.websiteCount = total;
+        const sites = this.viewSites();
+        const listed = new Set(sites.map((site) => site.objectId));
+        this.setViewSites([
+          ...sites,
+          ...items.filter((site) => !listed.has(site.objectId) && !isGone(site.objectId, this.viewName))
+        ]);
       } catch (error) {
-        console.error(error);
-        this._isLoadingMore = false;
-        throw error;
-      } finally{
+        console.error('[MYSTORE] Error loading more bookmarks:', error);
+      } finally {
         this.isLoadingMore = false;
       }
     },
@@ -1030,7 +1220,7 @@ export const useStore = defineStore('websitesStore', {
         const { fetchBoards: useFetchBoards } = useBoards()
         // console.log('[MYSTORE] fetchBoards: ', useFetchBoards)
         const response = await useFetchBoards()
-        this.boards = response.boards || []
+        this.boards = reconcileList(this.boards, response.boards || [], { id: 'id' })
         this.boardsLoaded = true
         // A board someone shared with you can vanish between two fetches.
         if (this.activeBoard && !this.boards.some(b => b.id === this.activeBoard.id)) this.clearActiveBoard()
@@ -1085,60 +1275,35 @@ export const useStore = defineStore('websitesStore', {
       const lock = this.boards.find(b => b.id === board.id)?.lockType ?? board.lockType
       if (lock && !this.isBoardUnlocked({ ...board, lockType: lock })) {
         const unlocked = await this.ensureBoardUnlocked({ ...board, lockType: lock })
-        if (!unlocked) return
-        return this.selectBoard(board)
+        if (unlocked) return this.selectBoard(board)
+        // Closed without unlocking, with nothing else on screen: show the library.
+        if (view.name === null) this.openView()
+        return
       }
 
-      this.activeBoard = board
       this.leaveReader()
       // A board and the Private section are two different places; picking one
       // leaves the other.
       this.privateScope = false
-      this.activeBoardBookmarks = []
-      this.activeBoardPage = 0
-      this.activeBoardAllLoaded = false
-      // Empty the grid at once so it shows skeletons, not the last board's cards.
-      this.filteredSites = []
-      this.loading = true
       this.typesFilter = []
       this.subTypesFilter = []
+      this.activeBoard = board
+      this.openView()
+    },
 
-      try {
-        const { fetchBoard } = useBoards()
-        const response = await fetchBoard(board.id, this.hitsPerPage, 0, this.boardUnlockToken(board.id))
-        // Another board was picked while this one loaded: its answer is stale.
-        if (this.activeBoard?.id !== board.id) return
-
-        this.activeBoardBookmarks = (response.items || [])
-          .filter(item => item?.website?.id)
-          .map(item => ({
-            ...item.website,
-            objectId: item.website.id,
-            _boardMembership: {
-              membershipId: item.membershipId,
-              source: item.source,
-              aiTopic: item.aiTopic,
-              aiConfidence: item.aiConfidence,
-              addedAt: item.addedAt,
-              addedBy: item.addedBy
-            }
-          }))
-        this.activeBoardTotalBookmarks = response.totalBookmarks || 0
-        this.filteredSites = this.activeBoardBookmarks
-        this.websiteCount = this.activeBoardTotalBookmarks
-      } catch (error) {
-        // The server says the lock is up (the unlock lapsed, or the password
-        // was changed elsewhere): back to the unlock dialog.
-        if (isBoardLockedError(error) && this.activeBoard?.id === board.id) {
-          this.relockBoard(board.id)
-          this.activeBoard = null
-          this.loading = false
-          return this.selectBoard({ ...board, lockType: board.lockType || 'password' })
-        }
-        console.error('[MYSTORE] Error selecting board:', error)
-      } finally {
-        if (this.activeBoard?.id === board.id) this.loading = false
-      }
+    /**
+     * The server says the open board is locked (the unlock lapsed, or a lock
+     * was set elsewhere): take it off the screen and ask for the unlock.
+     */
+    reopenLockedBoard() {
+      const board = this.activeBoard
+      this.relockBoard(board.id)
+      this.activeBoard = null
+      Object.assign(view, { name: null, key: null, boardSearch: '' })
+      this.activeBoardBookmarks = []
+      this.filteredSites = []
+      this.loading = false
+      return this.selectBoard({ ...board, lockType: board.lockType || 'password' })
     },
 
     // ── Locked boards ──
@@ -1186,53 +1351,9 @@ export const useStore = defineStore('websitesStore', {
     clearActiveBoard() {
       if (this.activeBoard?.lockType) this.relockBoard(this.activeBoard.id)
       this.activeBoard = null
-      this.activeBoardBookmarks = []
-      this.activeBoardTotalBookmarks = 0
-      this.activeBoardPage = 0
-      this.activeBoardAllLoaded = false
-      // Reload all bookmarks
-      this.searchSites(this.searchValue)
+      this.openView()
     },
 
-    async loadMoreBoardBookmarks() {
-      if (this.activeBoardAllLoaded || this.isLoadingMore) return
-      if (!this.activeBoard?.id) return
-      this.isLoadingMore = true
-
-      try {
-        this.activeBoardPage += 1
-        const { fetchBoard } = useBoards()
-        const skip = this.activeBoardPage * this.hitsPerPage
-        const response = await fetchBoard(this.activeBoard.id, this.hitsPerPage, skip, this.boardUnlockToken(this.activeBoard.id))
-
-        const newItems = (response.items || [])
-          .filter(item => item?.website?.id)
-          .map(item => ({
-            ...item.website,
-            objectId: item.website.id,
-            _boardMembership: {
-              membershipId: item.membershipId,
-              source: item.source,
-              aiTopic: item.aiTopic,
-              aiConfidence: item.aiConfidence,
-              addedAt: item.addedAt,
-              addedBy: item.addedBy
-            }
-          }))
-
-        if (newItems.length === 0) {
-          this.activeBoardAllLoaded = true
-          return
-        }
-
-        this.activeBoardBookmarks.push(...newItems)
-        this.filteredSites = this.activeBoardBookmarks
-      } catch (error) {
-        console.error('[MYSTORE] Error loading more board bookmarks:', error)
-      } finally {
-        this.isLoadingMore = false
-      }
-    },
 
     // ── Board menu actions (sidebar context menu and the edit modal share these) ──
 
@@ -1245,8 +1366,14 @@ export const useStore = defineStore('websitesStore', {
     replaceBoard(board) {
       if (!board?.id) return
       const idx = this.boards.findIndex(b => b.id === board.id)
-      if (idx !== -1) this.boards[idx] = { ...this.boards[idx], ...board }
+      const before = this.boards[idx]
+      if (idx !== -1) this.boards[idx] = { ...before, ...board }
       if (this.activeBoard?.id === board.id) this.activeBoard = { ...this.activeBoard, ...board }
+      // Its bookmarks have just left the library, or returned to it.
+      if (['lockType', 'showInEverything'].some(key => key in board && board[key] !== before?.[key])) {
+        forgetViews()
+        this.refreshView()
+      }
     },
 
     /** Drop a board and everything under it from the sidebar, closing its view if open. */
@@ -1475,7 +1602,7 @@ export const useStore = defineStore('websitesStore', {
       try {
         const { fetchSubscriptions } = useRssFeeds()
         const response = await fetchSubscriptions()
-        this.rssSubscriptions = response.subscriptions || []
+        this.rssSubscriptions = reconcileList(this.rssSubscriptions, response.subscriptions || [], { id: 'id' })
         this.rssTotalUnread = response.totalUnread ?? 0
         this.rssSubscriptionsLoaded = true
       } catch (error) {
@@ -1511,42 +1638,18 @@ export const useStore = defineStore('websitesStore', {
       // would otherwise silently hide articles in the next feed opened.
       this.rssUnreadOnly = scope === 'unread'
       this.activeRssItem = null
-      // The digest pane loads its own digests; it only borrows the reader.
-      if (scope === 'digest') {
-        this.rssItems = []
-        return
-      }
-      await this.loadRssItems()
+      this.openView()
     },
 
-    async loadRssItems() {
-      this.rssLoading = true
-      // Drop the previous scope's rows at once so the list shows skeletons for the
-      // new one instead of stale articles until the request returns.
-      this.rssItems = []
-      this.rssCursor = null
-      this.rssAllLoaded = false
-      try {
-        const { fetchItems } = useRssFeeds()
-        const response = await fetchItems({
-          subscriptionId: this.rssSubscriptionId,
-          unreadOnly: this.rssUnreadOnly || this.rssScope === 'unread'
-        })
-        this.rssItems = response.items || []
-        this.rssCursor = response.nextCursor || null
-        this.rssAllLoaded = !response.nextCursor
-        this.rssItemDetails = {}
-        this.prefetchRssItemDetails(this.rssItems)
-      } catch (error) {
-        console.error('[MYSTORE] Error loading RSS items:', error)
-      } finally {
-        this.rssLoading = false
-      }
+    /** Ask for the open feed again, over the rows already shown. */
+    loadRssItems() {
+      return this.refreshView()
     },
 
     async loadMoreRssItems() {
       if (this.rssLoadingMore || this.rssAllLoaded || !this.rssCursor) return
       this.rssLoadingMore = true
+      const run = view.run
       try {
         const { fetchItems } = useRssFeeds()
         const response = await fetchItems({
@@ -1554,6 +1657,8 @@ export const useStore = defineStore('websitesStore', {
           unreadOnly: this.rssUnreadOnly || this.rssScope === 'unread',
           cursor: this.rssCursor
         })
+        // Another feed, or a refresh of all of this one, took over.
+        if (run !== view.run) return
         // A page can come back empty while more remains — the server's cursor
         // counts rows scanned, not rows returned. Only a null cursor ends it.
         const known = new Set(this.rssItems.map(item => item.id))
@@ -1572,7 +1677,7 @@ export const useStore = defineStore('websitesStore', {
     async setRssUnreadOnly(value) {
       if (this.rssUnreadOnly === value) return
       this.rssUnreadOnly = value
-      await this.loadRssItems()
+      await this.openView()
     },
 
     /**
@@ -1582,6 +1687,8 @@ export const useStore = defineStore('websitesStore', {
      * if it fails — the same optimistic contract bookmark edits use. An
      * already-read article is a no-op, so re-opening one cannot decrement the
      * counter twice.
+     *
+     * A detail that was prefetched is shown at once and fetched again behind it.
      */
     async openRssItem(item) {
       if (!item?.id) return
@@ -1589,6 +1696,7 @@ export const useStore = defineStore('websitesStore', {
       const cached = this.rssItemDetails[item.id]
       this.activeRssItem = cached || null
       this.activeRssItemLoading = !cached
+      openRssItemId = item.id
 
       const wasUnread = !item.isRead
       const previousTotal = this.rssTotalUnread
@@ -1597,11 +1705,11 @@ export const useStore = defineStore('websitesStore', {
 
       try {
         const { fetchItem, markItemRead } = useRssFeeds()
-        if (!cached) {
-          const response = await fetchItem(item.id)
-          this.rssItemDetails[item.id] = response.item
-          this.activeRssItem = response.item || null
-        }
+        const response = await fetchItem(item.id)
+        this.rssItemDetails[item.id] = response.item
+        // Another article may have been opened, or the reader left, meanwhile.
+        const stillOpen = openRssItemId === item.id && (cached ? this.activeRssItem : this.rssScope !== null)
+        if (stillOpen && !isEqual(this.activeRssItem, response.item)) this.activeRssItem = response.item || null
 
         if (wasUnread) {
           const readResponse = await markItemRead(item.id)
@@ -1616,7 +1724,7 @@ export const useStore = defineStore('websitesStore', {
           this.rssTotalUnread = previousTotal
         }
       } finally {
-        this.activeRssItemLoading = false
+        if (openRssItemId === item.id) this.activeRssItemLoading = false
       }
     },
 
@@ -1700,6 +1808,9 @@ export const useStore = defineStore('websitesStore', {
       try {
         const { unsubscribeFromFeed } = useRssFeeds()
         await unsubscribeFromFeed(subscriptionId)
+        // The other feed views had its articles too.
+        forgetViews()
+        if (this.rssScope !== null) this.openView()
       } catch (error) {
         console.error('[MYSTORE] Error unsubscribing:', error)
         this.rssSubscriptions = previousSubscriptions
@@ -1716,6 +1827,7 @@ export const useStore = defineStore('websitesStore', {
      */
     leaveReader() {
       if (this.rssScope === null) return
+      this.rememberView()
       this.rssScope = null
       this.activeRssItem = null
       this.rssItems = []
@@ -1724,13 +1836,9 @@ export const useStore = defineStore('websitesStore', {
 
     /** Returns to the bookmark grid without touching the feed data. */
     clearRss() {
-      this.rssScope = null
-      this.activeRssItem = null
-      this.rssItems = []
-      this.rssCursor = null
-      this.rssAllLoaded = false
+      this.leaveReader()
       this.rssFilterText = ''
-      this.searchSites(this.searchValue)
+      this.openView()
     },
 
     // Internal helpers — not called from components.
@@ -1904,7 +2012,8 @@ export const useStore = defineStore('websitesStore', {
         // Use FileSaver.js to save the bookmarks as a .html file
         const blob = new Blob([bookmarksHtml], { type: 'text/html;charset=utf-8' });
         const filename = 'bookmarks.html';
-        saveAs(blob, filename);
+        const { default: FileSaver } = await import('file-saver');
+        FileSaver.saveAs(blob, filename);
       }
 
       try {
@@ -1943,64 +2052,24 @@ export const useStore = defineStore('websitesStore', {
       }
     },
 
-    /**
-     * The offline copy of the grid.
-     *
-     * One place rather than four, because the copy has to move with the grid:
-     * a delete that only dropped the bites from memory put them straight back
-     * on the next load, which reads this cache before the search lands.
-     *
-     * Nothing is written while the Private section is open. The grid holds
-     * hidden bookmarks then, and this cache is read on the next load before
-     * anyone has been asked for a password — writing it would put the hidden
-     * bookmarks on screen to whoever opens the browser next, and leave them
-     * sitting in localStorage in the meantime. The guard is here rather than at
-     * the callers because every one of them would need it.
-     */
-    cacheSitesLocally(sites = this.filteredSites) {
-      if (this.privateScope) return;
-      setTimeout(() => {
-        try {
-          localStorage.setItem('filteredSites', JSON.stringify(sites));
-          localStorage.setItem('filteredSitesMeta', JSON.stringify({ updatedAt: Date.now() }));
-        } catch {}
-      }, 0);
-    },
-
     async deleteItems(ids) {
-      try {
-        // Snapshot the cards before they leave the arrays and the grid reflows.
-        if (process.client) vaporize(ids.flatMap(id => [...document.querySelectorAll(`[id^="bookmarkCard-${id}"]`)]))
-        let filteredSitesCopy = this.filteredSites;
-        let pinnedSitesCopy = this.pinnedSites;
-        let savedSitesCopy = this.savedSites;
+      // Snapshot the cards before they leave the arrays and the grid reflows.
+      if (process.client) vaporize(ids.flatMap(id => [...document.querySelectorAll(`[id^="bookmarkCard-${id}"]`)]))
+      const putBack = this.dropSites(ids);
 
-        this.filteredSites = this.filteredSites.filter((site) => !ids.includes(site.objectId));
-        this.pinnedSites = this.pinnedSites.filter((site) => !ids.includes(site.objectId));
-        this.savedSites = this.savedSites.filter((site) => !ids.includes(site.objectId));
-        this.cacheSitesLocally();
-
-        // TODO: call backend directly isntead of using qstash
-        let deleteObjects = await $fetch('/api/qstash', {
-          method: 'post',
-          body: {
-            data: ids,
-            userId: Parse.User.current().id,
-            topic: 'batch-delete'
-          }
-        })
-
-        if(!deleteObjects.success){
-          this.showAlert({ message: useNuxtApp().$i18n.t('alerts.import.error'), type: 'danger' });
-          this.filteredSites = filteredSitesCopy;
-          this.pinnedSites = pinnedSitesCopy;
-          this.savedSites = savedSitesCopy;
-          this.cacheSitesLocally();
-          return
+      // TODO: call backend directly isntead of using qstash
+      const deleteObjects = await $fetch('/api/qstash', {
+        method: 'post',
+        body: {
+          data: ids,
+          userId: Parse.User.current().id,
+          topic: 'batch-delete'
         }
+      }).catch((error) => log("error deleting 2: ", error))
 
-      } catch (error) {
-        log("error deleting 2: ", error);
+      if (!deleteObjects?.success) {
+        this.showAlert({ message: useNuxtApp().$i18n.t('alerts.import.error'), type: 'danger' });
+        putBack();
       }
     },
 
@@ -2015,17 +2084,8 @@ export const useStore = defineStore('websitesStore', {
     async mergeImageBookmarks(ids) {
       if (!Array.isArray(ids) || ids.length < 2) return null;
 
-      const filteredSitesCopy = this.filteredSites;
-      const pinnedSitesCopy = this.pinnedSites;
-      const savedSitesCopy = this.savedSites;
-
       // Everything but the target leaves the grid immediately.
-      const absorbed = ids.slice(1);
-      const drop = (list) => list.filter((site) => !absorbed.includes(site.objectId));
-      this.filteredSites = drop(this.filteredSites);
-      this.pinnedSites = drop(this.pinnedSites);
-      this.savedSites = drop(this.savedSites);
-      this.cacheSitesLocally();
+      const putBack = this.dropSites(ids.slice(1));
 
       try {
         const { backendFetch } = useBackendFetch();
@@ -2042,9 +2102,7 @@ export const useStore = defineStore('websitesStore', {
         return response;
       } catch (error) {
         console.error('error merging bookmarks: ', error);
-        this.filteredSites = filteredSitesCopy;
-        this.pinnedSites = pinnedSitesCopy;
-        this.savedSites = savedSitesCopy;
+        putBack();
         this.showAlert({ message: useNuxtApp().$i18n.t('bookmarks.merge_failed'), type: 'danger' });
         return null;
       }
@@ -2073,11 +2131,10 @@ export const useStore = defineStore('websitesStore', {
         const { backendFetch } = useBackendFetch();
         await backendFetch('bookmarks/restore', { method: 'POST', body: { ids } });
 
-        // Put them straight back in the grid instead of waiting for the search
-        // index write to land on a refetch.
-        this.filteredSites = [...restoring, ...this.filteredSites];
-        this.savedSites = [...restoring, ...this.savedSites];
-        this.cacheSitesLocally();
+        // They count as new, so the refresh lists them before the search index does.
+        allowItems(ids);
+        restoring.forEach(noteAdded);
+        this.refreshView();
       } catch (error) {
         log('error restoring: ', error);
         this.trashedSites = [...restoring, ...this.trashedSites];
@@ -2412,8 +2469,10 @@ export const useStore = defineStore('websitesStore', {
       try {
         const router = useRouter();
         log("logout");
-        this._hasInitialized = false;
-        
+        // First, so a failure further down cannot leave a copy behind.
+        clearViewCache();
+        view.key = null;
+
         // Use the new auth logout endpoint that clears both Parse and API key cookies
         await $fetch('/api/auth/logout', { method: 'POST' });
         
@@ -2422,10 +2481,6 @@ export const useStore = defineStore('websitesStore', {
         this.currentUser = null;
         this.userId = '';
         this.stopNotificationsPolling();
-
-        localStorage.removeItem('filteredSites');
-        localStorage.removeItem('filteredSitesMeta');
-        localStorage.removeItem('pinnedSites');
 
         this.showAlert({ message: useNuxtApp().$i18n.t('navigation.logout_success') });
 
@@ -2610,38 +2665,14 @@ export const useStore = defineStore('websitesStore', {
       }
     },
 
-    async search({searchTerm = null, filters = null, userId} = {}) {
-      if(searchTerm === null) searchTerm = this.searchValue;
-
-      // Deduplication: an identical search already in flight is awaited, not
-      // skipped. Returning nothing here is what left the grid on stale cached
-      // data — initialFetch asked for the newest bookmarks while another
-      // identical search was running, got `undefined` back, and kept whatever
-      // localStorage had until the user reloaded the page.
-      const currentSearchKey = JSON.stringify({ searchTerm, filters, userId, page: this.currentPage, orderBy: this.userOptions.orderBy, hiddenOnly: this.privateScope });
-      if (this._inFlightSearch && this._lastSearchKey === currentSearchKey) {
-        log('Joining in-flight search call');
-        return this._inFlightSearch;
-      }
-
+    /** One search request. Resolves to `{ search: { hits } }`, or to nothing when it failed. */
+    async search({ filters = '', page = 0, hitsPerPage = this.hitsPerPage } = {}) {
       this.isSearching = true;
-      this._lastSearchKey = currentSearchKey;
+      const searchTerm = this.searchValue;
 
-      const request = this._runSearch({ searchTerm, filters, userId });
-      this._inFlightSearch = request;
-      try {
-        return await request;
-      } finally {
-        if (this._inFlightSearch === request) this._inFlightSearch = null;
-      }
-    },
-
-    /** The search request itself. Always resolves to `{ search: { hits } }`. */
-    async _runSearch({searchTerm, filters, userId}) {
-
-      let currentUser = Parse.User.current().id
-      userId = userId || currentUser;
-      log('userId: ', userId)
+      // Not needed for the search itself: the API goes by the credentials. On a
+      // first load with only the cookie, Parse has no user yet.
+      const userId = Parse.User.current()?.id
 
       let performanceStartTime = performance.now()
 
@@ -2655,8 +2686,8 @@ export const useStore = defineStore('websitesStore', {
             query: searchTerm,
             useEmbeddings: this.useEmbeddings,
             orderBy: this.userOptions.orderBy,
-            page: this.currentPage,
-            hitsPerPage: this.hitsPerPage,
+            page,
+            hitsPerPage,
             filters: filters,
             // The Private section, and nothing else, asks for hidden bookmarks.
             // Every other search leaves this off and the backend excludes them.
@@ -2688,122 +2719,29 @@ export const useStore = defineStore('websitesStore', {
       }
     },
 
-    async searchSites(searchTerm) {
-      try{
-        this.leaveReader()
-        // When a board is active, filter within board bookmarks client-side
-        if (this.activeBoard) {
-          if (searchTerm && searchTerm.trim() !== '') {
-            const fuse = new Fuse(this.activeBoardBookmarks, {
-              keys: ['siteTitle', 'siteDescription', 'url', 'tags'],
-              threshold: 0.3
-            })
-            this.filteredSites = fuse.search(searchTerm).map(r => r.item)
-          } else {
-            this.filteredSites = this.activeBoardBookmarks
-          }
-          this.loading = false
-          return
-        }
-
-        this.loading = true;
-        this.currentPage = 0;
-        this.allSitesLoaded = false;
-
-        // log("searchTerm: ", searchTerm);
-
-        const debouncedSetRecentSearch = this.createDebounce();
-        // Recent searches are kept in localStorage and shown on the empty
-        // search screen, so a term typed inside the Private section would put
-        // what the user was looking for in front of the next person to open a
-        // tab — the one thing the section exists to avoid.
-        if (!this.privateScope && !searchTerm.startsWith('color:') && searchTerm.slice(6).length > 3) {
-          debouncedSetRecentSearch(() => this.setRecentSearch(searchTerm), 700);
-        }
-
-        if (searchTerm == '' || searchTerm == ' ' && this.typesFilter.length == 0 && this.subTypesFilter.length == 0) {
-          this.filteredSites = [];
-        }
-
-        // Build filters using only whitelisted fields (server adds user.objectId automatically)
-        let filters = '';
-        let filterParts = [];
-        let meilisearchFilters = [];
-
-        let selectedTags = this.selectedTags.map((tag) => {
-          return tag.replace(/ /g, '_');
-        })
-
-        if (this.selectedTags.length > 0) {
-          filterParts.push(`tags:${selectedTags.join(' AND tags:')}`);
-          log('filterParts: ', filterParts)
-          this.selectedTags.forEach((tag) => {
-            meilisearchFilters.push(tagFilter(tag));
-          })
-        }
-
-        if (this.selectedColors.length > 0) {
-          this.selectedColors.forEach((color) => {
-            filterParts.push(`siteColors.colorName: ${color.name}`);
-            meilisearchFilters.push(`colorDescription CONTAINS ${color.name}`);
-          })
-          log('meilisearchFilters: ', meilisearchFilters)
-        }
-
-        // Handle main type filters (type is whitelisted)
-        if (this.typesFilter.length > 0){
-          this.typesFilter.forEach(filter =>{
-            if (filter.value == 'default') {
-              // Note: OR operators are blocked for security, so we need to handle this differently
-              // The server will need to support multiple filter calls or we need to adjust this logic
-              filterParts.push(`type:default`);
-            } else {
-              filterParts.push(`type:${filter.value}`);
-              meilisearchFilters.push(`type = ${filter.value}`);
-            }
-          })
-        }
-
-        // Handle sub type filters
-        if (this.subTypesFilter.length > 0){
-          this.subTypesFilter.forEach(filter =>{
-            filterParts.push(`subType:${filter.value}`);
-            meilisearchFilters.push(`subType = ${filter.value}`);
-          })
-        }
-
-        // Join all filter parts with AND
-        filters = filterParts.join(' AND ');
-
-        let searchResults;
-
-        if(searchTerm.trim().length == 0 && filters.length == 0 && this.savedSites.length > 0){
-          // await nextTick so the DynamicScroller has time to mount
-          // before receiving items (prevents cards stacking on top of each other)
-          await nextTick();
-          searchResults = this.savedSites;
-        } else{
-          const response = await this.search({searchTerm, filters: meilisearchFilters.join(' AND ')})
-          const hits = response?.search?.hits
-          if (!Array.isArray(hits)) throw new Error('search returned no hits')
-          searchResults = hits
-        }
-
-        log('searchSites filters: ', filters)
-        log('searchSites meilisearchFilters: ', meilisearchFilters)
-        log('searchResults 1: ', searchResults)
-
-        this.filteredSites = searchResults;
-        // log("searchResults: ", searchResults);
-      } catch (error) {
-        console.error("error fetching search results: ", error);
-        this.handleParseError(error, 'searchSites(), myStore.js');
-      } finally {
-        this.isSearching = false;
-        // The grid only drops its skeleton when hits arrive, so an empty
-        // result (a type with no bookmarks, a failed search) must end it here.
-        this.loading = false;
+    async searchSites(searchTerm = '') {
+      this.leaveReader()
+      // On a board the text narrows the cards already there, without a request.
+      if (this.activeBoard) {
+        const board = this.activeBoard
+        Fuse ??= (await import('fuse.js')).default
+        if (this.activeBoard !== board) return
+        const sites = this.viewSites()
+        view.boardSearch = searchTerm.trim()
+        this.setViewSites(sites)
+        return
       }
+
+      const debouncedSetRecentSearch = this.createDebounce();
+      // Recent searches are kept in localStorage and shown on the empty
+      // search screen, so a term typed inside the Private section would put
+      // what the user was looking for in front of the next person to open a
+      // tab — the one thing the section exists to avoid.
+      if (!this.privateScope && !searchTerm.startsWith('color:') && searchTerm.slice(6).length > 3) {
+        debouncedSetRecentSearch(() => this.setRecentSearch(searchTerm), 700);
+      }
+
+      await this.openView()
     },
 
     setDone(website){
@@ -2867,10 +2805,9 @@ export const useStore = defineStore('websitesStore', {
      */
     removePlaceholder(customId){
       if (!customId) return;
-      this.filteredSites = this.filteredSites.filter(
+      this.setViewSites(this.viewSites().filter(
         (site) => !(site.isPlaceholder && site.customId == customId)
-      );
-      this.savedSites = this.filteredSites;
+      ));
     },
 
     addToFilteredSites(website){
@@ -2878,8 +2815,11 @@ export const useStore = defineStore('websitesStore', {
       // library bookmark — it belongs to the grid the user will come back to,
       // not to the one they're looking at.
       if (this.privateScope) return;
+      if (!website.isPlaceholder) noteAdded(website);
+      // The feed reader has the screen; the grid asks for its cards on the way back.
+      if (this.rssScope !== null) return;
 
-      let clonedSites = [...this.filteredSites]
+      let clonedSites = [...this.viewSites()]
 
       // When the real bookmark arrives (via LiveQuery), replace the optimistic
       // placeholder that shares its customId instead of stacking a duplicate.
@@ -2892,8 +2832,7 @@ export const useStore = defineStore('websitesStore', {
       // Never add the same bookmark twice (e.g. LiveQuery 'create' firing after
       // a refetch already included the new object).
       if (website.objectId && clonedSites.some((site) => site.objectId == website.objectId)) {
-        this.filteredSites = clonedSites;
-        this.savedSites = this.filteredSites;
+        this.setViewSites(clonedSites);
         return;
       }
 
@@ -2902,8 +2841,7 @@ export const useStore = defineStore('websitesStore', {
       if (this.userOptions?.orderBy === 'oldFirst') clonedSites.push(website);
       else clonedSites.unshift(website);
 
-      this.filteredSites = clonedSites;
-      this.savedSites = this.filteredSites;
+      this.setViewSites(clonedSites);
     },
 
     /**
@@ -3351,295 +3289,42 @@ export const useStore = defineStore('websitesStore', {
       }
     },
 
-    async ensureUsage (user){
-      const DEFAULT_USAGE = {
-        currentMonth: {
-          month: null,
-          bookmarksTotal: 0,
-          bookmarksThisMonth: 0,
-          filesUploaded: 0,
-          audiosGenerated: 0
-        },
-        pastMonths: []
-      };
 
-      let userUsage = user.get('usage');
-      log('userUsage: ', userUsage);
-
-      if (!userUsage) {
-        try {
-          await user.fetch(); // only when missing
-          // Read-only on purpose. This used to write `usage` back with the
-          // user's own session, which is why `usage` had to stay off the
-          // server-only field list in the Parse `_User` beforeSave — and a
-          // client that can write `usage` can reset the counters every quota
-          // check reads. The server initialises the column itself (the backend's
-          // `flushUserUpdate` / `updateUsage`), and a missing `usage` already
-          // counts as zeros there, so nothing needs writing from the browser.
-          userUsage = user.get('usage') || DEFAULT_USAGE;
-        } catch (e) {
-          console.warn('user fetch failed', e);
-          userUsage = DEFAULT_USAGE;
-        }
-      }
-      // Only the bookmark count is taken from the column, for display. Quotas
-      // come from `fetchEntitlements`, which measures the same count against
-      // the plan server-side.
-      this.websiteCount = userUsage?.currentMonth?.bookmarksTotal ?? 0;
+    /** /app is opening for `userId`: whoever was here before, however they signed out, has left nothing. */
+    startFor(userId) {
+      if (liveUserId && liveUserId !== userId) this.forgetUserData();
+      removeOldCopies();
     },
 
+    /** /app is closing: keep a copy of its view, and open it afresh next time. */
     resetInitialization() {
-      log('[MYSTORE] Resetting initialization flags for fresh fetch on next mount');
-      this._hasInitialized = false;
-      this._isInitializing = false;
-      this._isLoadingMore = false;
+      // Every sign-out leaves /app, after Parse has dropped its user.
+      if (!Parse.User.current()) return this.forgetUserData();
+      this.rememberView();
+      view.name = null;
+      view.run++; // an answer still on its way has nowhere to go
       this._ssrHydrated = false;
-      this.currentPage = 0;
       this.scrolledToBottom = false;
     },
 
-    async initialFetch(fromLocal = false) {
-      const start = performance.now();
-      try {
-        // Prevent double initialization ONLY during the same page load
-        // Allow re-fetching when navigating back to /app
-
-        if (this._isInitializing) {
-          log('[MYSTORE] initialFetch: Already in progress, skipping');
-          return;
-        }
-
-        this._isInitializing = true;
-        const runId = (() => {
-          try {
-            return crypto.randomUUID();
-          } catch {
-            return `${Date.now()}-${Math.random().toString(16).slice(2)}`;
-          }
-        })();
-        this._lastInitialFetchRunId = runId;
-        this._lastInitialFetchStartedAt = Date.now();
-        log('[MYSTORE] initialFetch start:', {
-          runId,
-          hasRecentData: this.filteredSites.length > 0 && this._hasInitialized,
-          existingLength: this.filteredSites.length,
-          existingFirstId: this.filteredSites[0]?.objectId || this.filteredSites[0]?.customId,
-          ssrHydrated: this._ssrHydrated,
-          online: navigator.onLine
-        });
-
-        const user = Parse.User.current();
-        if (!user) {
-          this._isInitializing = false;
-          return;
-        }
-
-        // A URL-deep-linked scope (or an in-session one) already owns the
-        // content area. The library search below would overwrite it with
-        // unfiltered hits and cache those as if they were the library, so only
-        // usage loads here.
-        if (this.scopeOwnsView) {
-          log('[MYSTORE] initialFetch: scope owns the view, skipping library search');
-          this.loading = false;
-          this._ssrHydrated = false;
-          try {
-            await this.ensureUsage(user);
-          } catch (usageError) {
-            log('[MYSTORE] initialFetch: ensureUsage failed while scope active:', usageError);
-          }
-          return;
-        }
-
-        // Always start from page 0 when entering /app so we fetch newest bookmarks first.
-        this.currentPage = 0;
-
-        // SSR bookmarks are painted immediately but are *not* the last word:
-        // the rendered page can come off a cache (the browser's, a CDN's)
-        // minutes after it was built, and skipping the client fetch on the
-        // strength of it is why the newest bookmarks only turned up on a
-        // second reload. Keep the instant paint, revalidate underneath it.
-        const hydratedFromSsr = this._ssrHydrated && this.filteredSites.length > 0;
-        if (hydratedFromSsr) {
-          log('[MYSTORE] initialFetch: SSR data present, revalidating in the background');
-          this.loading = false;
-
-          // Cache the SSR data locally for offline use
-          this.cacheSitesLocally(this.filteredSites);
-        }
-        this._ssrHydrated = false; // Clear flag so next navigation fetches normally
-
-        this.allSitesLoaded = false;
-
-        // Check if we need to fetch fresh data
-        // Skip only if we have data AND we're still on the same navigation instance
-        const hasRecentData = this.filteredSites.length > 0 && this._hasInitialized;
-
-        if (hasRecentData) {
-          log('[MYSTORE] initialFetch: Has recent data, but will still fetch fresh data in background');
-          // Continue to fetch fresh data but don't block rendering
-        }
-
-        // 1) Fast path: show cached immediately, even when online. Skipped when
-        // the page came with server-rendered bookmarks — those are newer than
-        // anything in localStorage, and swapping them out for the cache would
-        // be a visible step backwards.
-        const cached = hydratedFromSsr ? null : localStorage.getItem('filteredSites');
-        if (cached) {
-          const cachedHits = JSON.parse(cached);
-          log('[MYSTORE] initialFetch: Showing cached:', {
-            runId,
-            length: Array.isArray(cachedHits) ? cachedHits.length : null,
-            firstId: Array.isArray(cachedHits) ? (cachedHits[0]?.objectId || cachedHits[0]?.customId) : null,
-            firstTitle: Array.isArray(cachedHits) ? cachedHits[0]?.siteTitle : null
-          });
-          if (Array.isArray(cachedHits) && cachedHits.length) {
-            this.filteredSites = cachedHits;
-            this.savedSites = cachedHits;
-            setTimeout(() => {
-              try {
-                log('[MYSTORE] initialFetch cache applied snapshot:', {
-                  runId,
-                  length: this.filteredSites.length,
-                  firstId: this.filteredSites[0]?.objectId || this.filteredSites[0]?.customId,
-                  firstTitle: this.filteredSites[0]?.siteTitle
-                });
-              } catch {}
-            }, 0);
-          }
-        }
-
-        // Offline fallback stays as-is
-        if ((cached || hydratedFromSsr) && !navigator.onLine) {
-          log('[MYSTORE] initial Offline mode 1');
-          return;
-        }
-
-        // 2) Usage: only fetch if missing; don’t block the search
-
-        const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
-        const fetchFreshSearchResult = async (maxAttempts = 2) => {
-          let attempt = 0;
-          let result;
-
-          while (attempt < maxAttempts) {
-            attempt += 1;
-            result = await this.search({ userId: user.id });
-
-            if (Array.isArray(result?.search?.hits)) {
-              if (attempt > 1) {
-                log(`[MYSTORE] initialFetch: search recovered on retry ${attempt}`);
-              }
-              return result;
-            }
-
-            if (attempt < maxAttempts) {
-              log(`[MYSTORE] initialFetch: search attempt ${attempt} returned no hits payload, retrying...`);
-              await wait(250);
-            }
-          }
-
-          // `searchRes` used to be logged here — it is declared *below*, so
-          // touching it threw a ReferenceError, the whole fresh fetch was
-          // recorded as rejected and the grid kept the cached bookmarks until
-          // the page was reloaded.
-          log('[MYSTORE] initialFetch: search returned no hits payload after', maxAttempts, 'attempts');
-          return result;
-        };
-
-        // 3) Search and usage in parallel
-        const perfSearchStart = performance.now();
-        const [searchRes] = await Promise.allSettled([
-          fetchFreshSearchResult(2), 
-          this.ensureUsage(user)
-        ])
-        ;
-        log('[MYSTORE] initialFetch search perf:', performance.now() - perfSearchStart, 'ms');
-
-        if (searchRes.status === 'fulfilled' && Array.isArray(searchRes.value?.search?.hits)) {
-          const hits = searchRes.value.search.hits;
-
-          // ALWAYS update filteredSites when coming from the server
-          // Use direct assignment which triggers Pinia's reactivity properly
-          // Don't skip updates even if data looks the same - server data is source of truth
-          log('[MYSTORE] initialFetch fresh received:', {
-            runId,
-            length: hits.length,
-            firstId: hits[0]?.objectId || hits[0]?.customId,
-            firstTitle: hits[0]?.siteTitle
-          });
-          this.filteredSites = hits;
-          this.savedSites = hits;
-
-          log('[MYSTORE] Updated filteredSites with fresh data:', {
-            runId,
-            firstItem: this.filteredSites[0],
-            firstSavedSites: this.savedSites[0],
-            totalItems: this.filteredSites.length,
-            updated: true
-          });
-          setTimeout(() => {
-            try {
-              log('[MYSTORE] initialFetch fresh applied snapshot:', {
-                runId,
-                length: this.filteredSites.length,
-                firstId: this.filteredSites[0]?.objectId || this.filteredSites[0]?.customId,
-                firstTitle: this.filteredSites[0]?.siteTitle
-              });
-            } catch {}
-          }, 0);
-          setTimeout(() => {
-            try {
-              log('[MYSTORE] initialFetch fresh applied snapshot (+250ms):', {
-                runId,
-                length: this.filteredSites.length,
-                firstId: this.filteredSites[0]?.objectId || this.filteredSites[0]?.customId,
-                firstTitle: this.filteredSites[0]?.siteTitle
-              });
-            } catch {}
-          }, 250);
-
-          // Async cache write
-          this.cacheSitesLocally(hits);
-
-          log('[MYSTORE] initialFetch: search hits:', hits);
-
-          // Optimization: If we received fewer items than the page size, we know we've loaded everything
-          if (hits.length < this.hitsPerPage) {
-            log('[MYSTORE] initialFetch: Loaded all sites (count < hitsPerPage)');
-            this.allSitesLoaded = true;
-          }
-        } else {
-          log('[MYSTORE] initialFetch: No fresh search payload received, keeping cached data if available');
-        }
-
-        // 4) Non-blocking tracking
-        setTimeout(() => {
-          try {
-            trackEvent('AppAccessed', { props: { userId: user.id } });
-          } catch {}
-        }, 0);
-
-      } catch (error) {
-        this.handleParseError(error, 'initialFetch(), myStore.js');
-        log('error fetching from parse:', error);
-
-        const storedData = localStorage.getItem('filteredSites');
-        if (storedData) {
-          log('initial Offline mode 2');
-          this.filteredSites = JSON.parse(storedData);
-        }
-      } finally {
-        this._isInitializing = false;
-        this._hasInitialized = true;
-        this.loading = false;
-        log('[MYSTORE] initialFetch end:', {
-          runId: this._lastInitialFetchRunId,
-          ms: performance.now() - start,
-          length: this.filteredSites.length,
-          firstId: this.filteredSites[0]?.objectId || this.filteredSites[0]?.customId,
-          firstTitle: this.filteredSites[0]?.siteTitle
-        });
+    /**
+     * /app is on screen. What the server rendered is refreshed at once: the
+     * page can come off a cache minutes after it was built. A page without it
+     * opens its view, unless the URL's scope already has.
+     */
+    async initialFetch() {
+      if (this._ssrHydrated) {
+        this._ssrHydrated = false;
+        view.name = this.viewName;
+        view.key = this.viewKey();
+        await this.refreshView();
+      } else if (view.name === null) {
+        await this.openView();
       }
+
+      try {
+        trackEvent('AppAccessed', { props: { userId: Parse.User.current()?.id } });
+      } catch {}
     },
 
     signInWithApple(clientId = 'io.webbites.web'){
@@ -3745,7 +3430,10 @@ export const useStore = defineStore('websitesStore', {
         } else {
           this.recentSearches = userOptions.get('recentSearches') ? userOptions.get('recentSearches') : this.recentSearches;
           this.isFirstTime = userOptions.get('isFirstTime');
+          const orderBy = this.userOptions.orderBy;
           this.userOptions = options;
+          // The page opened newest first, before this user's own order was known.
+          if (options.orderBy !== orderBy && isIn(this.viewName, ['library', 'private'])) this.openView();
 
           let setImageRatio = useStoreConstants().imageRatioOptions.find(option => option.id === this.userOptions.imageRatio);
           if(setImageRatio.id == undefined || setImageRatio.id != this.userOptions.imageRatio) this.imageRatio = useStoreConstants().imageRatioOptions[0];
@@ -4010,6 +3698,31 @@ export const useStore = defineStore('websitesStore', {
       }
     },
 
+    /** Once, for the page's lifetime: what to do when the live connection drops and returns. */
+    listenForReconnect() {
+      if (liveListening) return
+      liveListening = true
+      Parse.LiveQuery.on('error', (error) => console.error('LiveQuery connection error:', error));
+      Parse.LiveQuery.on('close', () => {
+        liveState = 'down'
+        forgetViews()
+      });
+      Parse.LiveQuery.on('open', () => {
+        // Whatever changed meanwhile was never announced.
+        if (liveState === 'down') this.refreshOnReturn()
+        liveState = 'up'
+      });
+    },
+
+    /** Sign-out: the next user's subscriptions need their own connection. */
+    closeLiveQuery() {
+      if (!liveUserId) return
+      liveUserId = null
+      Parse.LiveQuery.close()
+      Parse.CoreManager.getLiveQueryController().setDefaultLiveQueryClient(null)
+      liveState = 'new'
+    },
+
     async subscribeToParse() {
       const user = Parse.User.current();
       const parseOperationsStart = performance.now()
@@ -4026,32 +3739,24 @@ export const useStore = defineStore('websitesStore', {
       }
 
       try {
-        // Add LiveQuery error handling
-        Parse.LiveQuery.on('error', (error) => {
-          console.error('LiveQuery connection error:', error);
-          console.error('LiveQuery error details:', {
-            message: error.message,
-            code: error.code,
-            serverURL: Parse.liveQueryServerURL
-          });
-        });
-
-        Parse.LiveQuery.on('close', () => {
-          console.warn('LiveQuery connection closed');
-        });
-
-        Parse.LiveQuery.on('open', () => {
-          log('LiveQuery connection opened successfully');
-        }); 
-
-        await this.fetchEntitlements();
+        // The subscriptions outlive the page: coming back to /app must not add a second set.
+        if (liveUserId === user.id) {
+          await this.fetchEntitlements();
+          return
+        }
+        liveUserId = user.id
+        this.listenForReconnect()
+        // One connection for all of them. Subscriptions that start together would
+        // each make their own, and a sign-out can only close the last one made.
+        await Parse.CoreManager.getLiveQueryController().getDefaultLiveQueryClient()
 
         const [userSubscription, userOptionsSubscription, websitesSubscription, bookmarksToImportSubscription, importSessionSubscription] = await Promise.all([
           this.initUserSubscription(user),
           this.initUserOptionsSubscription(),
           this.initWebsitesSubscription(),
           user.get('importAccessStatus') ? this.initBookmarksToImportSubscription() : null,
-          this.initImportSessionSubscription(user)
+          this.initImportSessionSubscription(user),
+          this.fetchEntitlements()
       ])
 
       // Store the bookmarksToImportSubscription in state
@@ -4072,8 +3777,7 @@ export const useStore = defineStore('websitesStore', {
         log('User updated: ', user);
 
         // The row changed, so the quotas derived from it may have too. Re-ask
-        // the endpoint rather than re-deriving them from the columns here — it
-        // also refreshes `websiteCount` from the same reading.
+        // the endpoint rather than re-deriving them from the columns here.
         await this.fetchEntitlements();
 
         let oldImporting = this.importing;
@@ -4149,28 +3853,13 @@ export const useStore = defineStore('websitesStore', {
         log('websitesSubscription update: ', object);
 
         // A soft delete reaches us as an update, not a 'delete' event — the row
-        // is still in Parse for 30 days. Treat it as the removal it is,
-        // otherwise the handler below happily re-adds it to the grid.
-        if (object.get('isDeleted')) {
-          this.filteredSites = this.filteredSites.filter((site) => site.objectId !== object.id);
-          this.savedSites = this.savedSites.filter((site) => site.objectId !== object.id);
-          this.pinnedSites = this.pinnedSites.filter((site) => site.objectId !== object.id);
-          this.cacheSitesLocally();
-          return;
-        }
-
-        // Hiding arrives the same way, and means the opposite thing in each
-        // scope: a bookmark hidden on another device has to leave this grid,
-        // and one unhidden there has to leave the Private section. Without this
-        // the handler below puts it straight back.
-        const isHidden = Boolean(object.get('hiddenFrom'));
-        if (isHidden !== this.privateScope) {
-          this.filteredSites = this.filteredSites.filter((site) => site.objectId !== object.id);
-          this.savedSites = this.savedSites.filter((site) => site.objectId !== object.id);
-          this.pinnedSites = this.pinnedSites.filter((site) => site.objectId !== object.id);
-          this.cacheSitesLocally();
-          return;
-        }
+        // is still in Parse for 30 days. Hiding arrives the same way. Either
+        // takes the bookmark out of the places it no longer belongs in, or the
+        // code below happily re-adds it to the grid.
+        const places = object.get('isDeleted') ? EVERYWHERE : HIDDEN_PLACES[object.get('hiddenFrom') || ''] ?? HIDDEN_PLACES.everywhere;
+        this.dropSites([object.id], places);
+        if (isIn(this.viewName, places)) return;
+        if (wasAdded(object.id)) noteAdded({ ...object.attributes, objectId: object.id });
 
         if (this.webToShow.objectId == object.id) {
           let updatedAttributes = { ...object.attributes };
@@ -4242,12 +3931,6 @@ export const useStore = defineStore('websitesStore', {
           this.getSize(object, 'structureParseData([object]')
         }
 
-        if(!this.filteredSites.some(site => site.objectId === object.id)){
-          log('object.id: ', object.id);
-          let bookmark = await this.getBookmarkFromParse(object.id);
-          log('bookmark: ', bookmark);
-        }
-
         if (this.isFirstTime && !this.filteredSites.some(site => site.objectId === object.id)) {
           const query = new Parse.Query(Websites);
           query.equalTo("objectId", object.id);
@@ -4259,27 +3942,21 @@ export const useStore = defineStore('websitesStore', {
           }
         }
 
-        this.filteredSites.forEach((site, index) => {
-          if (site.objectId === object.id) {
-            this.filteredSites[index] = { ...object.attributes };
-            this.filteredSites[index].objectId = object.id;
-            this.savedSites = this.filteredSites;
-          }
-        })
+        // Usually one list; two while text typed on a board narrows its cards.
+        for (const sites of [this.filteredSites, this.activeBoardBookmarks]) {
+          const index = sites.findIndex(site => site.objectId === object.id)
+          if (index === -1) continue
+          const { _boardMembership } = sites[index]
+          sites[index] = { ...object.attributes, objectId: object.id, ...(_boardMembership && { _boardMembership }) }
+        }
       });
 
       websitesSubscription.on('delete', (object) => {
         log("website deleted: ", object)
-        this.filteredSites.forEach((site, index) => {
-          if (site.objectId === object.id) {
-            let clonedSites = [...this.filteredSites];
-            clonedSites.splice(index, 1);
-            this.filteredSites = clonedSites;
-            this.savedSites = this.filteredSites;
-          }
-        })
+        this.dropSites([object.id])
       })
       } catch (error) {
+        liveUserId = null
         console.error("error subscribing to parse: ", error);
         this.handleParseError(error, 'subscribeToParse(), myStore.js');
       } finally {
@@ -4288,20 +3965,6 @@ export const useStore = defineStore('websitesStore', {
       }
     },
 
-    async getBookmarkFromParse(objectId){
-      try {
-        const query = new Parse.Query(Websites);
-        query.equalTo("objectId", objectId);
-        const bookmark = await query.first();
-        if (bookmark) {
-          return bookmark;
-        }
-        return null;
-      } catch (error) {
-        console.error("error fetching bookmark from parse: ", error);
-        this.handleParseError(error, 'getBookmarkFromParse(), myStore.js');
-      }
-    },
 
     async initialUserFetch(){
       const user = Parse.User.current()
@@ -4361,6 +4024,7 @@ export const useStore = defineStore('websitesStore', {
       switch (err.code) {
         case Parse.Error.INVALID_SESSION_TOKEN:
           console.error("custom - invalid session token: ", err);
+          clearViewCache();
           Parse.User.logOut();
           location.reload();
           break;
@@ -4438,10 +4102,6 @@ export const useStore = defineStore('websitesStore', {
         this.usage = entitlements.usage ?? null;
         this.features = entitlements.features ?? {};
         this.billingEnabled = Boolean(entitlements.billing?.enabled);
-
-        if (typeof entitlements.usage?.bookmarks?.used === 'number') {
-          this.websiteCount = entitlements.usage.bookmarks.used;
-        }
 
         return entitlements;
       } catch (error) {
