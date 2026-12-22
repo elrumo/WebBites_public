@@ -184,6 +184,8 @@ GET /v1/boards/{boardId}?limit=50&skip=0
 }
 ```
 
+A text note (`"type": "textNote"`) also has `textNote`, its HTML, when the note is the caller's own. Another member's note comes without it.
+
 Use `totalBookmarks` and `skip`/`limit` for pagination.
 
 ---

@@ -1,7 +1,7 @@
 import { assertBoardReadable } from '#root/server/utils/boardPrivacy';
 import { defineHandler, getRouterParam, getQuery } from 'nitro/h3';
 import {
-  initParseForBoards, requireAuth, getBoardAccessOrThrow, serializeBoardItems,
+  initParseForBoards, requireAuth, getBoardAccessOrThrow, serializeBoardItems, NOTE_FIELDS,
   getBoardBookmarkEntries, countBoardBookmarks, syncBoardBookmarkCount,
 } from '#root/server/utils/boardUtils';
 import { defineRouteMeta } from 'nitro'
@@ -33,7 +33,7 @@ export default defineHandler(async (event) => {
 
   const [{ board }, entries, total] = await Promise.all([
     getBoardAccessOrThrow(auth.user, boardId),
-    getBoardBookmarkEntries(boardId, limit, skip),
+    getBoardBookmarkEntries(boardId, limit, skip, NOTE_FIELDS),
     countBoardBookmarks(boardId),
   ]);
   assertBoardReadable(event, board, auth.userId);

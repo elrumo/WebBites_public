@@ -1,7 +1,7 @@
 import Parse from 'parse/node.js';
 import { defineHandler, getRouterParam, getQuery } from 'nitro/h3';
 import {
-  initParseForBoards, requireAuthOrKey, getBoardAccessOrThrow, serializeBoardItems,
+  initParseForBoards, requireAuthOrKey, getBoardAccessOrThrow, serializeBoardItems, NOTE_FIELDS,
   getBoardBookmarkEntries, countBoardBookmarks, sanitizeBoard, syncBoardBookmarkCount,
 } from '#root/server/utils/boardUtils';
 import { requireUserId } from '#root/server/utils/requireUser';
@@ -41,7 +41,7 @@ export default defineHandler(async (event) => {
   const [auth, { board, role }, entries, total] = await Promise.all([
     requireAuthOrKey(event),
     getBoardAccessOrThrow(viewer, boardId),
-    getBoardBookmarkEntries(boardId, limit, skip),
+    getBoardBookmarkEntries(boardId, limit, skip, NOTE_FIELDS),
     countBoardBookmarks(boardId),
   ]);
   assertBoardReadable(event, board, auth.userId);

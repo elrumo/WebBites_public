@@ -433,6 +433,9 @@ export async function getBoardBookmarkEntries(
   });
 }
 
+/** What `serializeBoardItems` sends besides the columns every board page reads. */
+export const NOTE_FIELDS = ['textNote', 'user'];
+
 /**
  * Board entries as the API returns them, each with who added it (`owner` on a
  * membership is the person who filed it). Only other people's names cost a
@@ -464,6 +467,9 @@ export async function serializeBoardItems(entries: Parse.Object[], viewer: Parse
         book: website.get('book') || null,
         place: website.get('place') || null,
         productCard: website.get('productCard') || null,
+        // A note's card is its text, drawn as the HTML it is. Only the viewer's own: on a shared
+        // board another member's would run in the viewer's page.
+        textNote: website.get('user')?.id === viewer.id ? website.get('textNote') : undefined,
       } : null,
     };
   });

@@ -54,6 +54,7 @@
     "test:aiLanguage": "tsx server/utils/aiLanguage.test.ts",
     "test:jobs": "tsx server/utils/jobs/jobs.test.ts",
     "test:enrichmentMessages": "tsx server/utils/enrichmentMessages.test.ts",
+    "test:boardItems": "tsx server/utils/boardItems.test.ts",
     "test:boardLock": "tsx server/utils/boardLock.test.ts",
     "test:reading": "tsx server/utils/reading.test.ts",
     "test:books": "tsx server/utils/book.test.ts",
