@@ -165,6 +165,27 @@
       "years_ago": "hace {count} años"
     }
   },
+  "book_view": {
+    "saved": "Estado de lectura guardado.",
+    "source": "Ver fuente",
+    "status": "Estado de lectura",
+    "pages_read": "Páginas leídas",
+    "chapters_read": "Capítulos leídos",
+    "volumes_read": "Tomos leídos",
+    "rating": "Puntuación",
+    "about": "Sinopsis",
+    "unavailable": "No hay detalles disponibles.",
+    "sync": "En Configuración → Bibliotecas de lectura puedes sincronizar AniList o intercambiar archivos de Goodreads y Fable.",
+    "pages": "{count} página | {count} páginas",
+    "chapters": "{count} capítulo | {count} capítulos",
+    "volumes": "{count} tomo | {count} tomos",
+    "PLANNING": "Quiero leerlo",
+    "CURRENT": "Leyendo",
+    "COMPLETED": "Leído",
+    "PAUSED": "En pausa",
+    "DROPPED": "Abandonado",
+    "REPEATING": "Releyendo"
+  },
   "bookmarks": {
     "add_files": "Agregar archivos",
     "cards": "marcadores",

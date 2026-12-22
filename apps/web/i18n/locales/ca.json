@@ -165,6 +165,27 @@
       "years_ago": "fa {count} anys"
     }
   },
+  "book_view": {
+    "saved": "Estat de lectura desat.",
+    "source": "Mostra la font",
+    "status": "Estat de lectura",
+    "pages_read": "Pàgines llegides",
+    "chapters_read": "Capítols llegits",
+    "volumes_read": "Volums llegits",
+    "rating": "Puntuació",
+    "about": "Sinopsi",
+    "unavailable": "No hi ha detalls disponibles.",
+    "sync": "A Configuració → Biblioteques de lectura pots sincronitzar AniList o intercanviar fitxers de Goodreads i Fable.",
+    "pages": "{count} pàgina | {count} pàgines",
+    "chapters": "{count} capítol | {count} capítols",
+    "volumes": "{count} volum | {count} volums",
+    "PLANNING": "Vull llegir-lo",
+    "CURRENT": "Llegint",
+    "COMPLETED": "Llegit",
+    "PAUSED": "En pausa",
+    "DROPPED": "Abandonat",
+    "REPEATING": "Rellegint"
+  },
   "bookmarks": {
     "add_files": "Afegeix fitxers",
     "cards": "marcadors",

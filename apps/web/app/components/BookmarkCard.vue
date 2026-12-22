@@ -87,7 +87,17 @@
             </Transition>
 
             <!-- Header -->
-            <div class="card-header">
+            <BookCard
+                v-if="type === 'book'"
+                :bookmark="website"
+                :grid="isGridView"
+                :compact="isCompact || userOptions.displayMode === 'compact'"
+                @mouseenter="onMouseOverCard"
+                @mouseleave="onMouseLeaveCard"
+            >
+                <BookmarkCardTags v-if="showPreviewTags && isGridView" :tags="website.tags" />
+            </BookCard>
+            <div v-else class="card-header">
               <div
                 :class="{
                   'aspect-[4/3]': userOptions.imageRatio == '4-3' && type != 'image' && !isSocialMedia && !isPinned && isGridView && !isAppCard,
@@ -373,36 +383,14 @@
                         />
                     </div>
 
-                    <!-- Tags -->
-                    <div
-                        v-if="showPreviewTags"
-                        class="tags-wrapper-card pointer-events-none"
-                        @click="handleCardClick($event)"
-                    >
-                        <div
-                            v-if="!isMusic"
-                            v-for="(tag, index) in website.tags"
-                            :style="`display:${index < 3 ? 'flex' : 'none'}`"
-                        >
-
-                            <UBadge
-                                :key="tag + website.objectId + index"
-                                class="shadow-sm rounded-md"
-                                size="xs"
-                                variant="blur"
-                                v-if="index < 3"
-                            >
-                                {{ tag ? index < 2 ? tag.replace(/_/g, ' ') : '+' + (website.tags.length - 2) : '' }}
-                            </UBadge>
-                        </div>
-                    </div>
+                    <BookmarkCardTags v-if="showPreviewTags && !isMusic" :tags="website.tags" />
                 </div>
               </div>
             </div>
 
             <!-- Footer top part-->
             <div
-                v-if="type != 'image' && type != 'dribble' && type != 'tweet' && type != 'textNote' && type != 'drawing' && type != 'game' && type != 'movie' && !isSocialMedia && !isAppCard"
+                v-if="type != 'book' && type != 'image' && type != 'dribble' && type != 'tweet' && type != 'textNote' && type != 'drawing' && type != 'game' && type != 'movie' && !isSocialMedia && !isAppCard"
                 class="card-body-wrapper"
             >
                 <div class="card-body-content">
@@ -432,9 +420,6 @@
                         <span class="card-product-price">{{ productPrice }}</span>
                       </p>
 
-                      <p v-if="website.type === 'book'" class="mt-1 flex items-center gap-1 text-xs opacity-70">
-                        <UIcon name="i-tabler-book" /><span>{{ website.book?.kind === 'manga' ? 'Manga · ' : '' }}{{ website.book?.authors?.join(', ') || 'Book' }}<span v-if="website.book?.published"> · {{ website.book.published }}</span></span>
-                      </p>
                       <p v-if="website.type === 'place'" class="mt-1 flex items-center gap-1 text-xs opacity-70">
                         <UIcon name="i-tabler-map-pin" />
                         <span>{{ website.place?.address || 'Place' }}</span>
@@ -1142,14 +1127,13 @@ onMounted(() => {
   cardRootRef.value?.querySelectorAll('img.card-image').forEach((img) => {
     if (img.complete && isUnusableImage(img)) onImageError();
   });
-  if (props.cacheImages) preload(setPageImage.value)
+  if (props.cacheImages && type.value !== 'book') preload(setPageImage.value)
 })
 
 </script>
 
 
 <style>
-    .bookmark-card-base.book .card-image { object-fit: contain; background: color-mix(in srgb, currentColor 5%, transparent); }
 
     @reference "../assets/css/tailwind.css";
 

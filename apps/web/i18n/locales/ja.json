@@ -165,6 +165,27 @@
       "years_ago": "{count}年前"
     }
   },
+  "book_view": {
+    "saved": "読書状況を保存しました。",
+    "source": "出典を見る",
+    "status": "読書状況",
+    "pages_read": "既読ページ数",
+    "chapters_read": "既読話数",
+    "volumes_read": "既読巻数",
+    "rating": "評価",
+    "about": "あらすじ",
+    "unavailable": "書籍情報がありません。",
+    "sync": "設定 → 読書ライブラリで AniList の同期や Goodreads と Fable のファイルの入出力ができます。",
+    "pages": "{count}ページ | {count}ページ",
+    "chapters": "{count}話 | {count}話",
+    "volumes": "{count}巻 | {count}巻",
+    "PLANNING": "読みたい",
+    "CURRENT": "読書中",
+    "COMPLETED": "読了",
+    "PAUSED": "中断中",
+    "DROPPED": "途中でやめた",
+    "REPEATING": "再読中"
+  },
   "bookmarks": {
     "add_files": "ファイルを追加",
     "cards": "ブックマーク",
