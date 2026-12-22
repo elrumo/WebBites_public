@@ -4,15 +4,14 @@ import { jevOn, rerankRequest, rerankBy } from '#root/server/utils/jevJudgments'
 import { defineHandler, readBody, H3Event } from 'nitro/h3';
 import { validateParseToken } from '../../../utils/raycast-auth';
 import Parse from 'parse/node.js';
-import { LRUCache } from 'lru-cache';
 import { areFlagsFilterable, dropOutOfScopeHits } from '#root/server/utils/meilisearchTrash';
 import type { SearchScope } from '#root/server/utils/meilisearchTrash';
 import { sanitizeMeilisearchFilters } from '#root/server/utils/meilisearchFilter';
 import { performRegularSearch, performEmbeddingSearch } from '#root/server/utils/bookmarkSearch';
 import { searchEmbeddingsEnabled } from '#root/server/utils/searchEmbedding';
-import { createHash } from 'crypto';
 import { validateApiKeyFromEvent } from '../../../utils/api-keys'
 import { log } from '../../../utils/bookmarkLogger'
+import { singleFlight } from '../../../utils/singleFlight'
 import { defineRouteMeta } from 'nitro'
 import { HTTPError, getHeader } from 'nitro/h3'
 
@@ -102,33 +101,9 @@ interface SearchBody {
 
 const isDev = process.env.NODE_ENV === 'development'
 
-// In-memory cache configuration for search results
-const SEARCH_CACHE_TTL_MS = 1000 // 30 seconds for search results with query
-const EMPTY_SEARCH_CACHE_TTL_MS = 1000 // 1 seconds for empty searches (more dynamic)
-// Was 10,000. With a 1-second TTL the hit rate is close to zero, and
-// lru-cache keeps expired entries until the cap pushes them out, so every
-// distinct query held a full result page in memory for the life of the
-// process. A small cap and autopurge keep the burst de-duplication without that.
-const SEARCH_CACHE_MAX_SIZE = 200
-
-interface CachedSearchResult {
-  results: any
-  timestamp: number
-}
-
-// LRU cache for search results (Algolia & Meilisearch)
-const searchResultCache = new LRUCache<string, CachedSearchResult>({
-  max: SEARCH_CACHE_MAX_SIZE,
-  ttl: SEARCH_CACHE_TTL_MS,
-  ttlAutopurge: true,
-})
-
-
-/**
- * Generate cache key from search parameters
- */
-function generateCacheKey(userId: string, body: SearchBody): string {
-  const params = {
+/** What makes two searches the same one: who asks, and every parameter that changes the answer. */
+function searchKey(userId: string, body: SearchBody): string {
+  return JSON.stringify({
     userId,
     query: body.query || '',
     filters: body.filters,
@@ -141,9 +116,7 @@ function generateCacheKey(userId: string, body: SearchBody): string {
     attributesToRetrieve: body.attributesToRetrieve,
     deletedOnly: Boolean(body.deletedOnly),
     hiddenOnly: Boolean(body.hiddenOnly),
-  }
-  const paramsStr = JSON.stringify(params)
-  return createHash('md5').update(paramsStr).digest('hex')
+  })
 }
 
 // Define OpenAPI documentation for this route
@@ -276,15 +249,15 @@ export default defineHandler(async (event: H3Event) => {
     let userId: string | undefined = undefined;
 
     if (authHeader && authHeader.startsWith('Bearer r:')) {
-      const parseUser = await validateParseToken(event);
-      userId = parseUser.userId;
+      userId = event.context.sessionOwner ?? (await validateParseToken(event)).userId;
     } else{
-        userId = await validateApiKeyFromEvent(event)
+        // The api-key middleware has already looked the key up.
+        userId = event.context.apiKey?.userId ?? await validateApiKeyFromEvent(event)
     }
 
-    let response;
-
-    response = await handleMeilisearch(body, userId);
+    // Identical searches running at the same moment share one answer. Finished
+    // ones are not kept: a bookmark saved a moment ago must be in the next one.
+    const response = await singleFlight(`search:${searchKey(userId, body)}`, () => handleMeilisearch(body, userId));
     // // Route to Meilisearch if useEmbeddings is specified
     // if (Boolean(body.useEmbeddings)) {
     //   // log(`[SEARCH:POST] useEmbeddings: ${body.useEmbeddings}`)
@@ -352,19 +325,6 @@ function extractContainsFilters(filters: string | undefined | null): { cleanedFi
  */
 async function handleMeilisearch(body: SearchBody, userId: string) {
   const startTime = Date.now();
-  const hasQuery = body.query && body.query.trim() !== '';
-  const cacheKey = generateCacheKey(userId, body);
-
-  // Check cache for both empty and non-empty searches
-  const cached = searchResultCache.get(cacheKey);
-  
-  if (cached) {
-    const cacheAge = Date.now() - cached.timestamp;
-    const queryType = hasQuery ? 'query' : 'empty';
-    log(`[SEARCH:MEILISEARCH] Cache hit (${queryType}) - Age: ${cacheAge}ms, Time: ${Date.now() - startTime}ms`);
-    return cached.results;
-  }
-
   // Per-request, not module state: this used to assign to a module-level `let`,
   // so whichever client asked last decided what every other client got back.
   const requestedAttributes = (body.attributesToRetrieve && body.attributesToRetrieve.length > 0)
@@ -506,16 +466,7 @@ async function handleMeilisearch(body: SearchBody, userId: string) {
     nbPages
   };
 
-  // Cache the result with appropriate TTL based on query type
-  const cacheTTL = hasQuery ? SEARCH_CACHE_TTL_MS : EMPTY_SEARCH_CACHE_TTL_MS;
-
-  searchResultCache.set(cacheKey, {
-    results: response,
-    timestamp: Date.now()
-  }, { ttl: cacheTTL });
-
-  const queryType = hasQuery ? 'query' : 'empty';
-  log(`[SEARCH:MEILISEARCH] Cache miss (${queryType}) - Cached for ${cacheTTL}ms, Time: ${processingTimeMs}ms`);
+  log(`[SEARCH:MEILISEARCH] Time: ${processingTimeMs}ms`);
 
   return response;
 }

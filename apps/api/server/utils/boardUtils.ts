@@ -63,6 +63,11 @@ export async function requireAuth(event: any): Promise<AuthUser> {
   return await validateParseToken(event) as AuthUser;
 }
 
+/** `requireAuth` for a route that needs nothing of the user but the id: it need not wait for the row. */
+export async function requireAuthId(event: any): Promise<string> {
+  return event.context.sessionOwner ?? (await requireAuth(event)).userId;
+}
+
 /**
  * Like `requireAuth`, but also takes a WebBites API key (`wb_live_…`), for the
  * read-only routes a device signed in with a key (the Kobo app) needs. It
@@ -306,19 +311,21 @@ export async function getUserBoards(
 export async function getBoardsForUser(
   user: Parse.User,
   limit: number = 200,
-  options: { includeArchived?: boolean } = {}
+  // `beforeWrite` must pass before anything is saved: the route may have started ahead of the session check.
+  options: { includeArchived?: boolean; beforeWrite?: () => Promise<unknown> } = {}
 ): Promise<BoardResponse[]> {
-  const [owned, shared] = await Promise.all([
-    getUserBoards(user, limit, options),
-    sharedBoardsFor(user.id),
+  const [{ owned, withMembers }, { shared, ownerNames }] = await Promise.all([
+    getUserBoards(user, limit, options).then(async (owned) => (
+      { owned, withMembers: await boardsWithMembers(owned.map((board) => board.id)) })),
+    sharedBoardsFor(user.id).then(async (shared) => (
+      { shared, ownerNames: await displayNames(shared.map(({ board }) => board.get('owner')?.id)) })),
   ]);
-  const withMembers = await boardsWithMembers(owned.map((board) => board.id));
-  const ownerNames = await displayNames(shared.map(({ board }) => board.get('owner')?.id));
 
   // Boards from before every board had a colour get one now, kept so every
   // client draws the same dot from here on.
   const uncoloured = [...owned, ...shared.map(({ board }) => board)].filter((board) => !board.get('color'));
   if (uncoloured.length) {
+    await options.beforeWrite?.();
     for (const board of uncoloured) board.set('color', randomBoardColor());
     await Parse.Object.saveAll(uncoloured, { useMasterKey: true })
       .catch((error) => console.error('[boards] Could not save default colours:', error));

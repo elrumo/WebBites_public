@@ -1,8 +1,10 @@
+import Parse from 'parse/node.js';
 import { defineHandler, getRouterParam, getQuery } from 'nitro/h3';
 import {
   initParseForBoards, requireAuthOrKey, getBoardAccessOrThrow, serializeBoardItems,
   getBoardBookmarkEntries, countBoardBookmarks, sanitizeBoard, syncBoardBookmarkCount,
 } from '#root/server/utils/boardUtils';
+import { requireUserId } from '#root/server/utils/requireUser';
 import { canSeeGifts, giftsOnBoard } from '#root/server/utils/boardGifts';
 import { assertBoardReadable } from '#root/server/utils/boardPrivacy';
 import { defineRouteMeta } from 'nitro'
@@ -27,16 +29,18 @@ defineRouteMeta({
 
 export default defineHandler(async (event) => {
   initParseForBoards();
-  const auth = await requireAuthOrKey(event);
+  const viewer = Parse.User.createWithoutData(await requireUserId(event)) as Parse.User;
   const boardId = getRouterParam(event, 'boardId')!;
   const query = getQuery(event);
   const limit = Math.min(parseInt(query.limit as string) || 50, 500);
   const skip = parseInt(query.skip as string) || 0;
 
-  // The access check runs alongside the page fetch; its 404 still rejects
-  // the whole call before anything is returned.
-  const [{ board, role }, entries, total] = await Promise.all([
-    getBoardAccessOrThrow(auth.user, boardId),
+  // The access check, and the caller's own row (for their name), run alongside
+  // the page fetch; a 401 or 404 still rejects the whole call before anything
+  // is returned.
+  const [auth, { board, role }, entries, total] = await Promise.all([
+    requireAuthOrKey(event),
+    getBoardAccessOrThrow(viewer, boardId),
     getBoardBookmarkEntries(boardId, limit, skip),
     countBoardBookmarks(boardId),
   ]);

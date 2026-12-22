@@ -1,7 +1,6 @@
 import { defineHandler, HTTPError } from 'nitro/h3'
 import Parse from 'parse/node.js'
 import { requireRaycastAuth } from '../../utils/raycast-auth.js'
-import { invalidateSession } from '../../utils/sessionCache.js'
 import { defineRouteMeta } from 'nitro'
 
 Parse.initialize(import.meta.env.VITE_PARSE_ID, import.meta.env.VITE_PARSE_JS_KEY, import.meta.env.VITE_PARSE_MASTER_KEY)
@@ -93,7 +92,6 @@ export default defineHandler(async (event) => {
     
     if (session) {
       await session.destroy({ useMasterKey: true })
-      invalidateSession(raycastUser.sessionToken)
       console.log(`Session destroyed for user ${raycastUser.userId}`)
     }
 

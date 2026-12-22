@@ -489,6 +489,15 @@ async function fetchMarkedItemIds(
 export const MAX_ITEMS_PER_PAGE = 100;
 
 /**
+ * What a row in a list is made of. Without `rssContentHtml` (up to 64,000 characters an article): the
+ * list never shows it, and it was most of what each request read from the database.
+ */
+const LIST_FIELDS = [
+    'feed', 'title', 'link', 'author', 'publishedAt', 'imageUrl', 'extractedFileUrl', 'articleAudioUrl',
+    'aiSummary', 'rssContentText', 'extractedText', // the excerpt, and `usableSummary`'s language check
+];
+
+/**
  * How many candidate pages `listItems` will scan while filtering for unread.
  *
  * Unread is a computed predicate, not a column, so an unread-only page is
@@ -545,7 +554,7 @@ export async function listItems(options: ListItemsOptions): Promise<ListItemsRes
             ? new Date(Math.min(...cutoffs.map((d) => d.getTime())))
             : null;
 
-    const collected: RssItemListResponse[] = [];
+    const collected: Array<{ row: Parse.Object; subscription: Parse.Object; read: boolean; saved: boolean }> = [];
     let scanCursor = cursor || null;
     let lastScanned: string | null = null;
     let exhausted = false;
@@ -553,6 +562,8 @@ export async function listItems(options: ListItemsOptions): Promise<ListItemsRes
     for (let scan = 0; scan < MAX_CANDIDATE_SCANS && collected.length < limit; scan++) {
         const query = buildItemQuery(feedIds, globalCutoff, scanCursor);
         query.limit(unreadOnly ? MAX_ITEMS_PER_PAGE : limit);
+        // Most of an unread scan is thrown away, so it reads no text; the rows it keeps are read below.
+        query.select(...(unreadOnly ? ['feed', 'publishedAt'] : LIST_FIELDS));
         const rows = await query.find({ useMasterKey: true });
 
         if (rows.length === 0) {
@@ -574,7 +585,7 @@ export async function listItems(options: ListItemsOptions): Promise<ListItemsRes
             const read = isItemRead(row.get('publishedAt') || null, subscription, marks, row.id);
             if (unreadOnly && read) continue;
 
-            collected.push(serializeItemList(row, subscription, read, savedForLater.has(row.id)));
+            collected.push({ row, subscription, read, saved: savedForLater.has(row.id) });
             if (collected.length >= limit) break;
         }
 
@@ -585,11 +596,23 @@ export async function listItems(options: ListItemsOptions): Promise<ListItemsRes
         }
     }
 
+    const full = new Map<string, Parse.Object>();
+    if (unreadOnly && collected.length > 0) {
+        const query = new Parse.Query(Items);
+        query.containedIn('objectId', collected.map(({ row }) => row.id));
+        query.select(...LIST_FIELDS);
+        query.limit(collected.length);
+        for (const row of await query.find({ useMasterKey: true })) full.set(row.id, row);
+    }
+
     // The cursor tracks the last row *scanned*, not the last row returned:
     // when a scan filters rows out, the client must not re-examine them, and
     // when the scan bound is hit it must still be able to continue.
     return {
-        items: collected,
+        items: collected
+            // An article retention deleted between the two reads is gone.
+            .filter(({ row }) => !unreadOnly || full.has(row.id))
+            .map(({ row, subscription, read, saved }) => serializeItemList(full.get(row.id) ?? row, subscription, read, saved)),
         nextCursor: exhausted && collected.length < limit ? null : lastScanned,
     };
 }
@@ -624,7 +647,6 @@ function buildItemQuery(feedIds: string[], since: Date | null, cursor: string | 
         query = base();
     }
 
-    query.include('feed');
     query.descending('publishedAt').addDescending('objectId');
     return query;
 }
@@ -742,14 +764,16 @@ export async function listReadLater(options: {
     }
 
     query.include('item');
-    query.include('item.feed');
+    query.select('savedAt', ...LIST_FIELDS.map((field) => `item.${field}`));
     query.descending('savedAt').addDescending('objectId');
     query.limit(limit);
 
-    const rows = await query.find({ useMasterKey: true });
+    const [rows, subscriptions] = await Promise.all([
+        query.find({ useMasterKey: true }),
+        getActiveSubscriptions(userId),
+    ]);
     if (rows.length === 0) return { items: [], nextCursor: null };
 
-    const subscriptions = await getActiveSubscriptions(userId);
     const byFeedId = new Map<string, Parse.Object>();
     for (const subscription of subscriptions) {
         const feed = subscription.get('feed');
@@ -1162,7 +1186,8 @@ export function serializeItemList(
     isRead: boolean,
     isReadLater = false
 ): RssItemListResponse {
-    const feed = item.get('feed');
+    // The subscription's copy: the lists read the item's `feed` as a bare pointer.
+    const feed = subscription.get('feed');
     const feedTitle = subscription.get('customTitle') || feed?.get?.('title') || '';
 
     return {

@@ -43,9 +43,9 @@ export interface ApiKeyInfo {
   kind?: ApiKeyKind
 }
 
-// In-memory cache, keyed by the key's hash. Revoking a key clears the entry
-// only on the instance that handled the revoke, so this is how long a revoked
-// key can keep working on the others.
+// The last good answer for each key's hash, used only while Redis cannot be
+// asked. Every request asks Redis, so a revoked key stops working everywhere
+// at once.
 const apiKeyCache = new Map<string, CachedApiKey>()
 const CACHE_TTL = 5 * 60 * 1000
 const MAX_CACHE_ENTRIES = 50_000
@@ -198,13 +198,16 @@ export async function validateApiKey(apiKey: string): Promise<string | null> {
   if (apiKey.startsWith('wbo_')) return null
 
   const hash = hashApiKey(apiKey)
-  const cached = apiKeyCache.get(hash)
-  if (cached && cached.expiresAt > Date.now()) return cached.userId
-
   const redis = getRedisClient()
-  await ensureRedisConnected()
-
-  let userId = (await redis.get(hashKeyName(hash))) as string | null
+  let userId: string | null
+  try {
+    await ensureRedisConnected()
+    userId = (await redis.get(hashKeyName(hash))) as string | null
+  } catch (error) {
+    const known = apiKeyCache.get(hash)
+    if (known && known.expiresAt > Date.now()) return known.userId
+    throw error
+  }
   if (!userId) {
     userId = (await redis.get(legacyKeyName(apiKey))) as string | null
     if (userId) {
@@ -215,6 +218,7 @@ export async function validateApiKey(apiKey: string): Promise<string | null> {
   }
 
   if (userId) remember(hash, userId)
+  else apiKeyCache.delete(hash)
   return userId
 }
 

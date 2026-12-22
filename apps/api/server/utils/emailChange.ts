@@ -22,7 +22,6 @@
 import { HTTPError } from 'nitro/h3';
 import Parse from 'parse/node.js';
 import { sendEmail } from '#root/server/utils/serverUtils.js';
-import { invalidateSession } from '#root/server/utils/sessionCache.js';
 import { getBillingProvider } from '#root/server/utils/billing';
 import { isMailEnabled } from '#root/server/utils/mailer';
 import {
@@ -315,16 +314,6 @@ export async function cancelEmailChange(userId: string): Promise<EmailStatus> {
 
 // ─── Confirming ──────────────────────────────────────────────────────────────
 
-/** Every cached copy of this user's sessions still carries the old address. */
-async function dropCachedSessions(user: Parse.User): Promise<void> {
-    const sessions = await new Parse.Query(Parse.Session)
-        .equalTo('user', user)
-        .select('sessionToken')
-        .limit(1000)
-        .find({ useMasterKey: true });
-    await Promise.all(sessions.map((s) => invalidateSession(s.get('sessionToken'))));
-}
-
 export async function confirmEmailChange(token: unknown): Promise<{ email: string }> {
     initParse();
     const invalid = () =>
@@ -407,10 +396,6 @@ export async function confirmEmailChange(token: unknown): Promise<{ email: strin
     // The change has happened; nothing below may undo it or fail the request.
     await retire(row).catch((error) =>
         console.warn('[emailChange] Could not retire used request', row.id, error)
-    );
-
-    await dropCachedSessions(user).catch((error) =>
-        console.warn('[emailChange] Could not drop cached sessions for', user.id, error)
     );
 
     if (billing?.afterEmailChange) {
