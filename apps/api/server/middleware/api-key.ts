@@ -1,7 +1,9 @@
-import { defineHandler, getHeader, HTTPError, getCookie, getRequestURL, getRequestIP, setResponseStatus } from 'nitro/h3'
+import { defineMiddleware } from 'nitro'
+import { getHeader, HTTPError, getCookie, getRequestURL, getRequestIP, setResponseStatus } from 'nitro/h3'
 import { validateParseToken } from '../utils/raycast-auth.js'
+import { sessionOwner } from '../utils/sessionCache.js'
 import { validateApiKey, validateInternalApiKey } from '../utils/api-keys'
-import { routeAccess, normalisePath } from '../utils/apiRouteAccess'
+import { routeAccess, normalisePath, startsBeforeCheck } from '../utils/apiRouteAccess'
 
 /**
  * Authentication gate for every /v1/* route.
@@ -17,7 +19,7 @@ import { routeAccess, normalisePath } from '../utils/apiRouteAccess'
  *   (Bearer wb_live_...) or the wb_api_key cookie.
  */
 
-export default defineHandler(async (event) => {
+export default defineMiddleware(async (event, next) => {
   let path: string
   try {
     path = normalisePath(getRequestURL(event).pathname)
@@ -52,12 +54,25 @@ export default defineHandler(async (event) => {
   const authHeader = getHeader(event, 'authorization')
 
   if (authHeader?.startsWith('Bearer r:')) {
+    const token = authHeader.substring(7)
     // Throws 401 itself on a bad/expired session, 503 when the check fails.
-    await validateParseToken(event)
+    const checked = validateParseToken(event)
+
+    const owner = startsBeforeCheck(event.req.method, path) ? sessionOwner(token) : undefined
+    if (!owner) await checked
     // For the rate limiter: this token is a real session, so it may name a
     // bucket of its own (see middleware/api-rate-limit.ts).
-    event.context.verifiedCredential = authHeader.substring(7)
-    return
+    event.context.verifiedCredential = token
+    if (!owner) return
+
+    // A read by a session this server has seen: the route starts while the
+    // check runs, and nothing leaves until it has passed. An ended session is
+    // a 401 whatever the route made of it.
+    event.context.sessionOwner = owner
+    const answer = (async () => next())()
+    answer.catch(() => {}) // not unhandled if the check throws first
+    await checked
+    return answer
   }
 
   const apiKey = authHeader?.startsWith('Bearer ') ? authHeader.substring(7) : getCookie(event, 'wb_api_key')

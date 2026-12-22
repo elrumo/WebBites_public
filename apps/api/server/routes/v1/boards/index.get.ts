@@ -1,5 +1,7 @@
 import { defineHandler, getQuery } from 'nitro/h3';
-import { initParseForBoards, requireAuthOrKey, getBoardsForUser } from '#root/server/utils/boardUtils';
+import Parse from 'parse/node.js';
+import { initParseForBoards, getBoardsForUser, requireAuthOrKey } from '#root/server/utils/boardUtils';
+import { requireUserId } from '#root/server/utils/requireUser';
 import { defineRouteMeta } from 'nitro'
 
 defineRouteMeta({
@@ -25,11 +27,12 @@ defineRouteMeta({
 
 export default defineHandler(async (event) => {
   initParseForBoards();
-  const auth = await requireAuthOrKey(event);
+  // Only the id is needed: a session, or a key (the Kobo app).
+  const user = Parse.User.createWithoutData(await requireUserId(event)) as Parse.User;
   const query = getQuery(event);
   const limit = Math.min(parseInt(query.limit as string) || 200, 500);
   const includeArchived = query.includeArchived === 'true' || query.includeArchived === true;
 
-  const boards = await getBoardsForUser(auth.user, limit, { includeArchived });
+  const boards = await getBoardsForUser(user, limit, { includeArchived, beforeWrite: () => requireAuthOrKey(event) });
   return { success: true, boards, total: boards.length };
 });
