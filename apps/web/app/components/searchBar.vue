@@ -82,6 +82,7 @@
               class="-mr-1.5 rounded-full"
               :aria-label="$t('search_bar.filters')"
               square
+              @click.stop
             />
           </UChip>
 
