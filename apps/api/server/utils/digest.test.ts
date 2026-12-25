@@ -153,6 +153,22 @@ assert.ok(weeklyStats.summary.includes('4 bookmarks') && weeklyStats.summary.inc
 assert.equal(computeBookmarkStats([], { period: 'weekly', now: statsNow }).bookmarkerType.id, 'newcomer');
 assert.ok(computeBookmarkStats([], { period: 'monthly', now: statsNow }).summary.includes('did not save'));
 
+// What was done with the bookmarks: opened counts older saves too, unopened only the period's.
+const active = computeBookmarkStats([
+  at('2026-01-15T09:00:00Z', { id: 'a', openedAt: statsNow, image: 'https://i/a.png' }),
+  at('2026-01-14T09:00:00Z', { id: 'b', title: null }),
+], {
+  period: 'weekly', now: statsNow,
+  activity: { opened: [at('2025-11-01T09:00:00Z', { id: 'old', openedAt: statsNow }), at('2026-01-15T09:00:00Z', { id: 'a', openedAt: statsNow })], articlesRead: 7, todosDone: 1, todosOpen: 3 },
+});
+assert.deepEqual(
+  [active.activity.opened, active.activity.unopened, active.activity.articlesRead, active.activity.todosDone, active.activity.todosOpen],
+  [2, 1, 7, 1, 3],
+);
+assert.deepEqual(active.activity.savedItems.map((i) => [i.id, i.title, i.image]), [['a', 'T', 'https://i/a.png'], ['b', 'example.com', null]]);
+assert.deepEqual(active.activity.openedItems.map((i) => i.id), ['old', 'a']);
+assert.equal(weeklyStats.activity.opened, 0);
+
 // Timezone moves a save across midnight in the heatmap.
 const late = computeBookmarkStats([at('2026-01-14T16:00:00Z')], { period: 'weekly', now: statsNow, timezone: 'Asia/Tokyo' });
 assert.equal(late.heatmap.filter((d) => d.count).map((d) => d.date).join(), '2026-01-15', 'Tokyo is already on the 15th');
@@ -177,6 +193,9 @@ const mail = statsDigestEmail(weeklyStats, { insightsUrl: 'https://webbites.io/i
 assert.ok(mail.subject.includes('4 saved'));
 assert.ok(mail.html.includes('Video Binger') && mail.html.includes('Stop these emails'));
 assert.ok(mail.text.includes('https://api/unsub'));
+assert.ok(!mail.html.includes('What you got through'), 'nothing opened, nothing said');
+const activeMail = statsDigestEmail(active, { insightsUrl: 'https://webbites.io/insights', unsubscribeUrl: 'https://api/unsub' });
+assert.ok(activeMail.text.includes('You opened 2 bookmarks, read 7 feed articles and finished 1 to-do. 1 of what you saved is still unopened.'));
 
 
 // ── APNs sender (http2 mocked, nothing leaves the process) ───────────────────

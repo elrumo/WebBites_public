@@ -14,6 +14,10 @@ export interface StatsRow {
   url: string | null;
   title: string | null;
   summary: string | null;
+  /** The bookmark, its picture and when it was last opened, for the activity part. */
+  id?: string;
+  image?: string | null;
+  openedAt?: Date | null;
 }
 
 export type StatsPeriod = 'weekly' | 'monthly' | 'year';
@@ -24,6 +28,38 @@ export interface BookmarkerType {
   title: string;
   blurb: string;
 }
+
+/** One bookmark in the recap's lists. */
+export interface ActivityItem { id: string; title: string; url: string | null; image: string | null; type: string }
+
+/**
+ * What the person did with their bookmarks in the period, next to what they saved. There is no comparison
+ * with the period before: a bookmark only knows when it was *last* opened, so an earlier period loses every
+ * bookmark that was opened again since.
+ */
+export interface BookmarkActivity {
+  /** Bookmarks opened, whenever they were saved. */
+  opened: number;
+  /** Saved in the period and never opened. */
+  unopened: number;
+  articlesRead: number;
+  todosDone: number;
+  /** Still to do now, whenever they were saved. */
+  todosOpen: number;
+  /** Newest first, at most `ACTIVITY_ITEMS` each. */
+  savedItems: ActivityItem[];
+  openedItems: ActivityItem[];
+}
+
+export interface ActivityInput {
+  /** Bookmarks opened in the period, last opened first. */
+  opened: StatsRow[];
+  articlesRead: number;
+  todosDone: number;
+  todosOpen: number;
+}
+
+export const ACTIVITY_ITEMS = 12;
 
 export interface BookmarkStats {
   period: StatsPeriod;
@@ -44,6 +80,7 @@ export interface BookmarkStats {
   streak: { current: number; longest: number };
   bookmarkerType: BookmarkerType;
   highlights: Array<{ title: string; url: string | null; summary: string | null }>;
+  activity: BookmarkActivity;
   summary: string;
 }
 
@@ -148,9 +185,26 @@ export function buildSummary(s: Pick<BookmarkStats, 'period' | 'total' | 'previo
   return `${line}.`;
 }
 
+const activityItem = (r: StatsRow): ActivityItem =>
+  ({ id: r.id as string, title: r.title || domainOf(r.url) || 'Untitled', url: r.url, image: r.image || null, type: r.type || 'website' });
+
+/** `saved` is the period's own rows, in any order. */
+export function computeActivity(saved: StatsRow[], input: ActivityInput = { opened: [], articlesRead: 0, todosDone: 0, todosOpen: 0 }): BookmarkActivity {
+  const newest = [...saved].sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
+  return {
+    opened: input.opened.length,
+    unopened: saved.filter((r) => !r.openedAt).length,
+    articlesRead: input.articlesRead,
+    todosDone: input.todosDone,
+    todosOpen: input.todosOpen,
+    savedItems: newest.filter((r) => r.id).slice(0, ACTIVITY_ITEMS).map(activityItem),
+    openedItems: input.opened.filter((r) => r.id).slice(0, ACTIVITY_ITEMS).map(activityItem),
+  };
+}
+
 export function computeBookmarkStats(
   rows: StatsRow[],
-  options: { period: StatsPeriod; now?: Date; timezone?: string; allTime?: number },
+  options: { period: StatsPeriod; now?: Date; timezone?: string; allTime?: number; activity?: ActivityInput },
 ): BookmarkStats {
   const now = options.now ?? new Date();
   const timezone = options.timezone || 'UTC';
@@ -245,6 +299,7 @@ export function computeBookmarkStats(
       .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())
       .slice(0, 3)
       .map((r) => ({ title: r.title as string, url: r.url, summary: r.summary ? String(r.summary).slice(0, 220) : null })),
+    activity: computeActivity(inPeriod, options.activity),
     summary: '',
   };
   stats.summary = buildSummary(stats);

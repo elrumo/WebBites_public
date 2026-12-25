@@ -2949,6 +2949,13 @@
         "title": "Der Neuling",
         "blurb": "Du fängst gerade an. Speichere noch ein paar Dinge und dein Muster erscheint hier."
       }
+    },
+    "activity": {
+      "got_through": "Was du geschafft hast",
+      "opened": "geöffnet",
+      "articles": "Feed-Artikel gelesen | Feed-Artikel gelesen",
+      "todos_done": "To-do erledigt | To-dos erledigt",
+      "unopened": "{count} gespeichert, aber noch nicht geöffnet"
     }
   },
   "ios_app_banner": {
@@ -3005,5 +3012,60 @@
     "settings_needs_link": "Teile per Link, damit andere deine Wunschliste öffnen können.",
     "settings_open": "Wunschliste öffnen",
     "settings_error": "Wunschliste konnte nicht aktualisiert werden"
+  },
+  "todos": {
+    "title": "To-dos",
+    "opened_title": "Geöffnet",
+    "filter": {
+      "everything": "Alles",
+      "any": "Alle To-dos",
+      "todo": "Offen",
+      "done": "Erledigt",
+      "opened": "Geöffnet",
+      "unopened": "Nicht geöffnet"
+    },
+    "status": {
+      "todo": "Offen",
+      "done": "Erledigt"
+    },
+    "mark": {
+      "todo": "Als To-do markieren",
+      "done": "Als erledigt markieren",
+      "none": "Aus To-dos entfernen"
+    },
+    "saved": {
+      "todo": "Zu deinen To-dos hinzugefügt",
+      "done": "Als erledigt markiert",
+      "none": "Aus deinen To-dos entfernt"
+    },
+    "save_error": "Konnte nicht gespeichert werden. Versuch es noch einmal.",
+    "reminder": {
+      "set": "Erinnern …",
+      "change": "Erinnerung ändern …",
+      "title": "Erinnern",
+      "when": "Wann",
+      "presets": {
+        "evening": "Heute Abend",
+        "tomorrow": "Morgen",
+        "weekend": "Am Wochenende",
+        "next_week": "Nächste Woche"
+      },
+      "how": "Wie",
+      "via": {
+        "email": "E-Mail",
+        "notification": "App-Mitteilung"
+      },
+      "hint": {
+        "email": "Wir schicken dir eine E-Mail mit dem Link.",
+        "notification": "Auf deinem iPhone, iPad oder Mac mit der WebBites-App. Erreichen wir die App nicht, schicken wir dir eine E-Mail."
+      },
+      "save": "Erinnerung setzen",
+      "remove": "Entfernen",
+      "saved": "Wir erinnern dich am {when}",
+      "removed": "Erinnerung entfernt",
+      "at": "Erinnerung: {when}",
+      "error_past": "Wähle einen Zeitpunkt in der Zukunft.",
+      "error_empty": "Wähle Datum und Uhrzeit."
+    }
   }
 }

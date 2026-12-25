@@ -2,6 +2,7 @@ import { computed, ref, toValue, type MaybeRefOrGetter } from 'vue'
 import { storeToRefs } from 'pinia'
 import { useStore } from '~/stores/myStore'
 import { allowItems, forgetItems } from '~/composables/useViewCache'
+import { reminderOf, todoStatusOf } from '~/utils/todos'
 
 /**
  * The actions on one bookmark, as Nuxt UI menu items: the card's ⋯ menu and
@@ -131,7 +132,9 @@ export const useBookmarkMenu = (
     icon: 'i-tabler-external-link',
     onSelect: () => {
       const url = website.value?.url || ''
-      if (/^https?:\/\//i.test(url)) window.open(url, '_blank', 'noopener')
+      if (!/^https?:\/\//i.test(url)) return
+      window.open(url, '_blank', 'noopener')
+      if (!store.isForeignBoardItem(website.value)) store.markOpened(website.value)
     }
   })
 
@@ -143,6 +146,26 @@ export const useBookmarkMenu = (
       store.showAlert({ message: t('bookmarks.url_copied') })
     }
   })
+
+  /** To do, done, or neither, and the reminder. */
+  const todoItems = (site: any) => {
+    const status = todoStatusOf(site)
+    const mark = (to: 'todo' | 'done' | null, icon: string) => ({
+      label: t(`todos.mark.${to ?? 'none'}`),
+      icon,
+      onSelect: () => store.setTodoStatus(site, to)
+    })
+    return [
+      ...(status !== 'todo' ? [mark('todo', 'i-tabler-circle')] : []),
+      ...(status !== 'done' ? [mark('done', 'i-tabler-circle-check')] : []),
+      ...(status ? [mark(null, 'i-tabler-circle-off')] : []),
+      {
+        label: reminderOf(site) ? t('todos.reminder.change') : t('todos.reminder.set'),
+        icon: 'i-tabler-bell',
+        onSelect: () => { store.reminderSite = site }
+      }
+    ]
+  }
 
   /** Boards that take bookmarks (not folders, not archived, not view-only), then "New board…". */
   const boardsSubmenu = () => {
@@ -233,7 +256,7 @@ export const useBookmarkMenu = (
       onSelect: () => store.deleteItems([site.objectId])
     })
 
-    return [openGroup, organiseGroup, dangerGroup]
+    return [openGroup, todoItems(site), organiseGroup, dangerGroup]
   })
 
   return { items, loadMemberships }

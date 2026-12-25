@@ -6,6 +6,7 @@ import {
 import { syncBoardAutomation, parseBoardRule } from '#root/server/utils/automations';
 import { parseRevealAt } from '#root/server/utils/boardAccessRules';
 import { reconcileBoard } from '#root/server/utils/boardPrivacy';
+import { wishlistToggled, giftRevealChanged } from '#root/server/utils/wishlistTodos';
 import { defineRouteMeta } from 'nitro'
 
 defineRouteMeta({
@@ -107,6 +108,7 @@ export default defineHandler(async (event) => {
   if (body.color !== undefined) board.set('color', body.color || randomBoardColor());
   if (body.icon !== undefined) board.set('icon', body.icon);
   if (body.sortIndex !== undefined) board.set('sortIndex', Number(body.sortIndex) || 0);
+  const wishlistChanges = body.wishlist !== undefined && !!body.wishlist !== (board.get('wishlist') === true);
   if (body.wishlist !== undefined) board.set('wishlist', !!body.wishlist);
   if (body.giftRevealAt !== undefined) {
     let revealAt: Date | null;
@@ -115,6 +117,7 @@ export default defineHandler(async (event) => {
     }
     if (revealAt) board.set('giftRevealAt', revealAt);
     else board.unset('giftRevealAt');
+    board.unset('giftsSettledAt'); // the gifts are marked done when the new date passes
   }
   if (body.shareStyle !== undefined) {
     if (body.shareStyle !== 'classic' && body.shareStyle !== 'modern') {
@@ -145,6 +148,8 @@ export default defineHandler(async (event) => {
   if (body.mode !== undefined || body.smartRules !== undefined || rule) {
     await syncBoardAutomation(board, auth.userId, rule);
   }
+  if (wishlistChanges) await wishlistToggled(board);
+  if (wishlistChanges || body.giftRevealAt !== undefined) await giftRevealChanged(board);
   // Its bookmarks leave or return to Everything before the answer, so the
   // library the client loads next is already right.
   if (body.showInEverything !== undefined) await reconcileBoard(auth.userId, board.id);

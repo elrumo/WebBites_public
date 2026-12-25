@@ -1,5 +1,6 @@
 const fetch = require('node-fetch');
 const Sentry = require("@sentry/node");
+const { normaliseTodoState, openedChanged } = require('../todoState');
 // const { nodeProfilingIntegration } = require("@sentry/profiling-node");
 
 
@@ -678,6 +679,7 @@ async function afterSaveWebsites(request) {
                     if (ignoredKeys.has(key)) continue;
                     if (JSON.stringify(before[key]) !== JSON.stringify(after[key])) changedKeys.push(key);
                 }
+                if (openedChanged(before, after)) changedKeys.push('opened');
             }
         } catch (diffError) {
             console.error('[afterSave] Error computing changedKeys:', diffError);
@@ -725,6 +727,7 @@ async function beforeSaveWebsites(request){
 
         if(isNewWebsite) await setSiteTitle(savedWebsite)
         syncCoverImage(savedWebsite)
+        normaliseTodoState(savedWebsite, { master: request.master === true })
     } catch (error) {
         // Do not rethrow: failing to default the title should never block a save.
         console.error('Error in websites beforeSave:', error);

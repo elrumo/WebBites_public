@@ -87,6 +87,13 @@ export interface BookmarkStats {
   streak: { current: number; longest: number }
   bookmarkerType: { id: string; title: string; blurb: string }
   highlights: Array<{ title: string; url: string | null; summary: string | null }>
+  activity?: {
+    opened: number
+    unopened: number
+    articlesRead: number
+    todosDone: number
+    todosOpen: number
+  }
   summary: string
 }
 

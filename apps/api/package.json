@@ -107,6 +107,8 @@
     "test:aiAssistant": "tsx server/utils/aiAssistant.test.ts",
     "test:aiWritingStream": "tsx server/utils/aiWritingStream.test.ts",
     "test:aiMetrics": "tsx server/utils/aiMetrics.test.ts",
+    "test:reminders": "tsx server/utils/reminders.test.ts",
+    "test:wishlistTodos": "tsx server/utils/wishlistTodos.test.ts",
     "test:settings": "tsx server/utils/settings/settings.test.ts",
     "settings:fixture": "tsx scripts/settings-fixture.ts"
   },

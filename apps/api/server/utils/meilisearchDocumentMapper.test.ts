@@ -75,6 +75,17 @@ check(
         .deletedAt === '2026-09-16T10:00:00.000Z'
 );
 
+// The opened and to-do filters, and the card's badge.
+check('a bookmark never opened says so', doc({}).opened === false);
+check('an opened one is only a flag', doc({ openedAt: { __type: 'Date', iso: '2026-09-16T10:00:00.000Z' } }).opened === true);
+check('no to-do is an empty string', doc({}).todoStatus === '' && doc({ todoStatus: 'later' }).todoStatus === '');
+check('to do and done ride along', doc({ todoStatus: 'todo' }).todoStatus === 'todo' && doc({ todoStatus: 'done' }).todoStatus === 'done');
+{
+    const reminded = doc({ remindAt: { __type: 'Date', iso: '2026-12-31T09:00:00.000Z' }, remindVia: 'notification' });
+    check('a reminder is its instant and its channel', reminded.remindAt === '2026-12-31T09:00:00.000Z' && reminded.remindVia === 'notification');
+    check('no reminder leaves both empty', doc({ remindVia: 'email' }).remindAt === '' && doc({ remindVia: 'email' }).remindVia === '');
+}
+
 // Hidden bookmarks work the same way, and the mapper is the half that is easy
 // to lose: the partial update in meilisearchTrash.ts sets the flag, and then
 // any later edit to the bookmark rebuilds this whole document over the top of

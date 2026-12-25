@@ -86,6 +86,8 @@
                 </div>
             </Transition>
 
+            <TodoBadge v-if="!readonly && website.todoStatus" :website="website" />
+
             <!-- Header -->
             <BookCard
                 v-if="type === 'book'"
@@ -885,6 +887,7 @@ const handleCardClick = async (event) => {
             copyToClipboard(url);
         } else if(event.metaKey || event.ctrlKey) {
             window.open(url, '_blank');
+            if (!store.isForeignBoardItem(props.website)) store.markOpened(props.website);
         } else if (event.shiftKey) {
             checked.value = !checked.value;
         } else if (store.isForeignBoardItem(props.website)) {
@@ -1247,6 +1250,9 @@ onMounted(() => {
         width: 100% !important;
         height: 100% !important;
     }
+
+    /* A row has its icon where a card has the free corner. */
+    .bookmark-card-base.list-item .todo-badge{ @apply top-1/2 right-3 left-auto -translate-y-1/2; }
 
     .card-image-count{
         @apply opacity-0 transition-opacity group-hover:opacity-100;

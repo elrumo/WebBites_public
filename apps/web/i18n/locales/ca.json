@@ -2949,6 +2949,13 @@
         "title": "El Nouvingut",
         "blurb": "Acabes de començar. Desa algunes coses més i el teu patró apareixerà aquí."
       }
+    },
+    "activity": {
+      "got_through": "El que has vist",
+      "opened": "oberts",
+      "articles": "article llegit | articles llegits",
+      "todos_done": "tasca feta | tasques fetes",
+      "unopened": "{count} desats sense obrir"
     }
   },
   "ios_app_banner": {
@@ -3005,5 +3012,60 @@
     "settings_needs_link": "Comparteix per enllaç perquè puguin obrir la teva llista de desitjos.",
     "settings_open": "Obre la llista de desitjos",
     "settings_error": "No s’ha pogut actualitzar la llista de desitjos"
+  },
+  "todos": {
+    "title": "Tasques",
+    "opened_title": "Oberts",
+    "filter": {
+      "everything": "Tot",
+      "any": "Totes les tasques",
+      "todo": "Pendents",
+      "done": "Fetes",
+      "opened": "Oberts",
+      "unopened": "Sense obrir"
+    },
+    "status": {
+      "todo": "Pendent",
+      "done": "Fet"
+    },
+    "mark": {
+      "todo": "Marca com a pendent",
+      "done": "Marca com a fet",
+      "none": "Treu de les tasques"
+    },
+    "saved": {
+      "todo": "Afegit a les teves tasques",
+      "done": "Marcat com a fet",
+      "none": "Tret de les teves tasques"
+    },
+    "save_error": "No s’ha pogut desar. Torna-ho a provar.",
+    "reminder": {
+      "set": "Recorda-m’ho…",
+      "change": "Canvia el recordatori…",
+      "title": "Recorda-m’ho",
+      "when": "Quan",
+      "presets": {
+        "evening": "Aquest vespre",
+        "tomorrow": "Demà",
+        "weekend": "Aquest cap de setmana",
+        "next_week": "La setmana que ve"
+      },
+      "how": "Com",
+      "via": {
+        "email": "Correu",
+        "notification": "Notificació de l’app"
+      },
+      "hint": {
+        "email": "T’enviarem un correu amb l’enllaç.",
+        "notification": "Al teu iPhone, iPad o Mac amb l’app de WebBites. Si no podem arribar a l’app, t’enviarem un correu."
+      },
+      "save": "Crea el recordatori",
+      "remove": "Treu",
+      "saved": "T’ho recordarem el {when}",
+      "removed": "Recordatori tret",
+      "at": "Recordatori: {when}",
+      "error_past": "Tria un moment futur.",
+      "error_empty": "Tria una data i una hora."
+    }
   }
 }

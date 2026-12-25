@@ -40,6 +40,9 @@ export const MEILISEARCH_CONFIG = {
     // mechanics as isDeleted — the document stays indexed so the Private
     // section can search it, and every other search filters it out.
     'hiddenFrom',
+    // The library's "opened" and "to do" filters.
+    'opened',
+    'todoStatus',
     'tags',
     'type',
     'user.objectId',

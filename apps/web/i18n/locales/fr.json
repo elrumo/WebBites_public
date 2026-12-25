@@ -2949,6 +2949,13 @@
         "title": "Le Nouveau",
         "blurb": "Vous débutez. Enregistrez encore quelques éléments et votre profil apparaîtra ici."
       }
+    },
+    "activity": {
+      "got_through": "Ce que vous avez parcouru",
+      "opened": "ouverts",
+      "articles": "article lu | articles lus",
+      "todos_done": "tâche faite | tâches faites",
+      "unopened": "{count} enregistrés, pas encore ouverts"
     }
   },
   "ios_app_banner": {
@@ -3005,5 +3012,60 @@
     "settings_needs_link": "Partagez par lien pour que l’on puisse ouvrir votre liste de souhaits.",
     "settings_open": "Ouvrir la liste de souhaits",
     "settings_error": "Impossible de mettre à jour la liste de souhaits"
+  },
+  "todos": {
+    "title": "À faire",
+    "opened_title": "Ouverts",
+    "filter": {
+      "everything": "Tout",
+      "any": "Toutes les tâches",
+      "todo": "À faire",
+      "done": "Faites",
+      "opened": "Ouverts",
+      "unopened": "Non ouverts"
+    },
+    "status": {
+      "todo": "À faire",
+      "done": "Fait"
+    },
+    "mark": {
+      "todo": "Marquer à faire",
+      "done": "Marquer comme fait",
+      "none": "Retirer des tâches"
+    },
+    "saved": {
+      "todo": "Ajouté à vos tâches",
+      "done": "Marqué comme fait",
+      "none": "Retiré de vos tâches"
+    },
+    "save_error": "Impossible d’enregistrer. Réessayez.",
+    "reminder": {
+      "set": "Me le rappeler…",
+      "change": "Modifier le rappel…",
+      "title": "Me le rappeler",
+      "when": "Quand",
+      "presets": {
+        "evening": "Ce soir",
+        "tomorrow": "Demain",
+        "weekend": "Ce week-end",
+        "next_week": "La semaine prochaine"
+      },
+      "how": "Comment",
+      "via": {
+        "email": "E-mail",
+        "notification": "Notification de l’app"
+      },
+      "hint": {
+        "email": "Nous vous enverrons un e-mail avec le lien.",
+        "notification": "Sur votre iPhone, iPad ou Mac avec l’app WebBites. Si l’app est injoignable, nous vous enverrons un e-mail."
+      },
+      "save": "Créer le rappel",
+      "remove": "Supprimer",
+      "saved": "Rappel prévu le {when}",
+      "removed": "Rappel supprimé",
+      "at": "Rappel : {when}",
+      "error_past": "Choisissez un moment à venir.",
+      "error_empty": "Choisissez une date et une heure."
+    }
   }
 }

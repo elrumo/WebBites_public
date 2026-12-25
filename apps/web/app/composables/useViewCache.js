@@ -34,6 +34,7 @@ const INDEX_LAG_MS = 60_000
 const views = new Map()
 const gone = new Map() // bookmark id -> { at, places }
 const added = new Map() // bookmark id -> { at, site }
+const changed = new Map() // bookmark id -> { at, fields }
 
 const nameOf = (key) => key.slice(key.indexOf(' ') + 1)
 const isRecent = (entry) => Boolean(entry) && Date.now() - entry.at < INDEX_LAG_MS
@@ -68,6 +69,7 @@ export function clearViewCache() {
   views.clear()
   gone.clear()
   added.clear()
+  changed.clear()
   removeOldCopies()
 }
 
@@ -91,6 +93,14 @@ export const isGone = (id, name) => isRecent(gone.get(id)) && isIn(name, gone.ge
 
 /** A bookmark saved just now, or its newer copy when it is one already. */
 export const noteAdded = (site) => added.set(site.objectId, { at: added.get(site.objectId)?.at ?? Date.now(), site })
+
+/** Columns of a bookmark written just now. `null` takes the note back: the write was refused. */
+export const noteChanged = (id, fields) => fields
+  ? changed.set(id, { at: Date.now(), fields: { ...(isRecent(changed.get(id)) && changed.get(id).fields), ...fields } })
+  : changed.delete(id)
+
+/** A bookmark as the server lists it, with what was changed here in the last minute on top. */
+export const withChanges = (site) => isRecent(changed.get(site.objectId)) ? { ...site, ...changed.get(site.objectId).fields } : site
 
 export const wasAdded = (id) => isRecent(added.get(id))
 

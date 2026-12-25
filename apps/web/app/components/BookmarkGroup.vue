@@ -307,6 +307,8 @@ const {
     scrolledToBottom,
     websiteCount,
     typesFilter,
+    todoFilter,
+    openedFilter,
     selectedTags,
     mousePosition,
     deleteModal,
@@ -340,7 +342,7 @@ const VIRTUAL_SCROLLER_THRESHOLD = 250
 let memoizedHandleScroll = null
 
 const isFiltering = computed(() => {
-    return searchValue.value.length > 0 || selectedTags.value.length > 0 || typesFilter.value.length > 0
+    return searchValue.value.length > 0 || selectedTags.value.length > 0 || typesFilter.value.length > 0 || Boolean(todoFilter.value || openedFilter.value)
 })
 
 const useVirtualScroller = computed(() => {
@@ -458,7 +460,7 @@ const handleResize = (() => {
 
 watch(() => filteredSites.value.length, (newLength, oldLength) => {
     const isSingleItemAdded = oldLength > 0 && newLength === oldLength + 1;
-    const isNotFiltering = searchValue.value.length === 0 && selectedTags.value.length === 0 && typesFilter.value.length === 0;
+    const isNotFiltering = !isFiltering.value;
     const isNew = isSingleItemAdded && isNotFiltering && !isInitialRender.value;
 
     nextTick(() => {
@@ -509,7 +511,7 @@ watch(() => [userOptions.value.displayMode, userOptions.value.imageRatio, userOp
 });
 
 // Watch search/filter changes to recalculate layout
-watch(() => [searchValue.value, selectedTags.value.length, typesFilter.value.length], () => {
+watch(() => [searchValue.value, selectedTags.value.length, typesFilter.value.length, todoFilter.value, openedFilter.value], () => {
     nextTick(() => {
         updateColumnCount(false);
         // Additional update after a short delay to ensure DOM is fully updated

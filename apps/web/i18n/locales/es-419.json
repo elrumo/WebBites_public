@@ -2949,6 +2949,13 @@
         "title": "El Recién Llegado",
         "blurb": "Acabas de empezar. Guarda algunas cosas más y tu patrón aparecerá aquí."
       }
+    },
+    "activity": {
+      "got_through": "Lo que viste",
+      "opened": "abiertos",
+      "articles": "artículo leído | artículos leídos",
+      "todos_done": "tarea hecha | tareas hechas",
+      "unopened": "{count} guardados sin abrir"
     }
   },
   "ios_app_banner": {
@@ -3005,5 +3012,60 @@
     "settings_needs_link": "Comparte por enlace para que puedan abrir tu lista de deseos.",
     "settings_open": "Abrir lista de deseos",
     "settings_error": "No se pudo actualizar la lista de deseos"
+  },
+  "todos": {
+    "title": "Tareas",
+    "opened_title": "Abiertos",
+    "filter": {
+      "everything": "Todo",
+      "any": "Todas las tareas",
+      "todo": "Pendientes",
+      "done": "Hechas",
+      "opened": "Abiertos",
+      "unopened": "Sin abrir"
+    },
+    "status": {
+      "todo": "Pendiente",
+      "done": "Hecho"
+    },
+    "mark": {
+      "todo": "Marcar como pendiente",
+      "done": "Marcar como hecho",
+      "none": "Quitar de las tareas"
+    },
+    "saved": {
+      "todo": "Agregado a tus tareas",
+      "done": "Marcado como hecho",
+      "none": "Quitado de tus tareas"
+    },
+    "save_error": "No se pudo guardar. Inténtalo de nuevo.",
+    "reminder": {
+      "set": "Recordármelo…",
+      "change": "Cambiar recordatorio…",
+      "title": "Recordármelo",
+      "when": "Cuándo",
+      "presets": {
+        "evening": "Hoy a la tarde",
+        "tomorrow": "Mañana",
+        "weekend": "Este fin de semana",
+        "next_week": "La próxima semana"
+      },
+      "how": "Cómo",
+      "via": {
+        "email": "Correo",
+        "notification": "Notificación de la app"
+      },
+      "hint": {
+        "email": "Te enviaremos un correo con el enlace.",
+        "notification": "En tu iPhone, iPad o Mac con la app de WebBites. Si no podemos llegar a la app, te enviaremos un correo."
+      },
+      "save": "Crear recordatorio",
+      "remove": "Quitar",
+      "saved": "Te lo recordaremos el {when}",
+      "removed": "Recordatorio quitado",
+      "at": "Recordatorio: {when}",
+      "error_past": "Elige un momento futuro.",
+      "error_empty": "Elige una fecha y una hora."
+    }
   }
 }

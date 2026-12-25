@@ -19,6 +19,8 @@ const INDEXES = {
     [{ _p_user: 1, _created_at: -1 }],
     [{ _p_user: 1, url: 1 }], // "is this page saved already?"
     [{ customId: 1 }],
+    // The reminders task asks for what is due every few minutes. Only the few rows with a date are in it.
+    [{ remindAt: 1 }, { sparse: true }],
   ],
   boards: [[{ _p_owner: 1, _updated_at: -1 }], [{ publicSlug: 1 }]],
   boardBookmarks: [[{ _p_board: 1, _created_at: -1 }], [{ _p_website: 1 }], [{ membershipKey: 1 }]],

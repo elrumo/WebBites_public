@@ -74,7 +74,9 @@ const DEFAULT_ATTRIBUTES = [
   // the value in hand. See `dropOutOfScopeHits`.
   'isDeleted',
   // Same, and the card needs it anyway to show that a bookmark is hidden.
-  'hiddenFrom'
+  'hiddenFrom',
+  // The card's to-do and reminder badge, and its menu.
+  'opened', 'todoStatus', 'remindAt', 'remindVia'
 ]
 
 interface SearchBody {

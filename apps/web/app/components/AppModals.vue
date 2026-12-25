@@ -14,6 +14,7 @@
     <LazyFeedSettingsModal v-if="feedSettingsModalOpened" />
     <LazyTrashModal v-if="trashModalOpened" />
     <LazyTagManagerModal v-if="tagManagerModalOpened" />
+    <LazyReminderModal v-if="reminderModalOpened" />
     <LazyPrivateUnlockModal v-if="privateUnlockModalOpened" />
     <LazyBoardUnlockModal v-if="boardUnlockModalOpened" />
     <LazyOnboardingWizard v-if="welcomeModalOpened"/>
@@ -67,6 +68,7 @@ const {
   showWebsiteModal,
   showWelcomeModal,
   showQuestionnaireModal,
+  reminderSite,
 } = storeToRefs(store)
 
 // Lazy load modals for better initial page load performance
@@ -86,6 +88,7 @@ const LazyAddFeedModal = defineAsyncComponent(() => import('~/components/AddFeed
 const LazyFeedSettingsModal = defineAsyncComponent(() => import('~/components/FeedSettingsModal.vue'))
 const LazyTrashModal = defineAsyncComponent(() => import('~/components/TrashModal.vue'))
 const LazyTagManagerModal = defineAsyncComponent(() => import('~/components/TagManagerModal.vue'))
+const LazyReminderModal = defineAsyncComponent(() => import('~/components/ReminderModal.vue'))
 const LazyPrivateUnlockModal = defineAsyncComponent(() => import('~/components/PrivateUnlockModal.vue'))
 const LazyBoardUnlockModal = defineAsyncComponent(() => import('~/components/BoardUnlockModal.vue'))
 
@@ -105,6 +108,7 @@ const feedSettingsModalOpened = ref(false)
 const trashModalOpened = ref(false)
 const tagManagerModalOpened = ref(false)
 const privateUnlockModalOpened = ref(false)
+const reminderModalOpened = ref(false)
 const websiteModalMounted = ref(false)
 const welcomeModalOpened = ref(showWelcomeModal.value)
 const questionnaireOpened = ref(showQuestionnaireModal.value)
@@ -124,6 +128,7 @@ watch(showFeedSettingsModal, (val) => { if (val) feedSettingsModalOpened.value =
 watch(showTrashModal, (val) => { if (val) trashModalOpened.value = true })
 watch(showTagManagerModal, (val) => { if (val) tagManagerModalOpened.value = true })
 watch(showPrivateUnlockModal, (val) => { if (val) privateUnlockModalOpened.value = true })
+watch(reminderSite, (val) => { if (val) reminderModalOpened.value = true })
 const boardUnlockModalOpened = ref(false)
 watch(showBoardUnlockModal, (val) => { if (val) boardUnlockModalOpened.value = true })
 watch(showWebsiteModal, (val) => { if (val) websiteModalMounted.value = true })
