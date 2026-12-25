@@ -23,6 +23,8 @@ import { toUploadableImages, unreadableImageMessage } from '~/composables/useIma
 import { splitByKind, unsupportedFileMessage } from '~/composables/useFileKinds'
 import { useFeedbackApi, mergeFeedbackPost } from '~/composables/useFeedbackApi'
 import { boardSites } from '~/composables/useBoards'
+import { useOffline } from '~/composables/useOffline'
+import { toHit } from '~/utils/offline/query'
 import {
   EVERYWHERE, HIDDEN_PLACES, allowItems, clearViewCache, forgetItems, forgetViews, isGone, isIn,
   noteAdded, recallView, recentlyAdded, reconcileList, removeOldCopies, saveView, wasAdded
@@ -109,6 +111,7 @@ const view = {
 let liveUserId = null
 let liveListening = false
 let liveState = 'new'
+let stopListening = null // to what happens offline
 
 // Loaded with the first text typed on a board, not with every page.
 let Fuse = null
@@ -320,7 +323,6 @@ export const useStore = defineStore('websitesStore', {
 
     audioStatus: '',
 
-    isOffline: false,
 
     parseConfig: {showMessageModal: false},
 
@@ -967,6 +969,9 @@ export const useStore = defineStore('websitesStore', {
     /** Sign-out: nothing this user has loaded is left for the next one. */
     forgetUserData() {
       clearViewCache()
+      // The copy for offline stays: a session that ended may have changes left to send.
+      // `logout` is where it goes.
+      useOffline().stop()
       this.closeLiveQuery()
       Object.assign(view, { name: null, key: null, run: view.run + 1, boardSearch: '' })
       Object.assign(this, {
@@ -2469,6 +2474,16 @@ export const useStore = defineStore('websitesStore', {
       try {
         const router = useRouter();
         log("logout");
+        const offline = useOffline();
+        const unsent = offline.pending.value.length + offline.failed.value.length;
+        if (unsent && !(await this.confirmAlert({
+          message: useNuxtApp().$i18n.t('offline.logout_title', { count: unsent }),
+          description: useNuxtApp().$i18n.t('offline.logout_description'),
+          type: 'danger',
+          confirmLabel: useNuxtApp().$i18n.t('offline.logout_confirm'),
+          cancelLabel: useNuxtApp().$i18n.t('common.cancel'),
+        }))) return;
+        await offline.stop({ forget: true });
         // First, so a failure further down cannot leave a copy behind.
         clearViewCache();
         view.key = null;
@@ -2843,6 +2858,67 @@ export const useStore = defineStore('websitesStore', {
 
       this.setViewSites(clonedSites);
     },
+
+    /** A bookmark that was just made, here or on another device. */
+    addLiveBookmark(website) {
+      const boardId = this.activeBoard?.id;
+      // On a board, only this tab's own saves (their placeholders are on
+      // the grid) go up at once; anything saved elsewhere waits until it
+      // is in the board. Leaving the board reloads the library with it.
+      const ownSave = website.customId && this.filteredSites.some(site => site.isPlaceholder && site.customId == website.customId);
+      if (boardId && !ownSave) this.addLiveBookmarkIfInBoard(boardId, website);
+      else this.addToFilteredSites(website);
+    },
+
+    /** Shows a bookmark as it is now, wherever its card is on screen. */
+    replaceSite(id, website) {
+      // Usually one list; two while text typed on a board narrows its cards.
+      for (const sites of [this.filteredSites, this.activeBoardBookmarks]) {
+        const index = sites.findIndex(site => site.objectId === id)
+        if (index === -1) continue
+        const { _boardMembership } = sites[index]
+        sites[index] = { ...website, ...(_boardMembership && { _boardMembership }) }
+      }
+    },
+
+    // ── Offline ─────────────────────────────────────────────────────
+    //
+    // Requests are answered on this device while the server is out of reach
+    // (see `useOffline`), so nothing else here has to know. Only what the live
+    // connection would have announced has to be shown by hand.
+
+    /** The offline copy takes what the live connection brought. */
+    keepOffline(object) {
+      // `toJSON` is the row as Parse's REST API sends it, which is how the copy keeps it.
+      useOffline().connection.live(object.toJSON(), this.websiteColumnsToExclude)
+        .catch((error) => console.warn('[store] offline copy not updated:', error));
+    },
+
+    showOfflineChange({ added = [], updated = [], renamed, returned }) {
+      for (const row of added) this.addLiveBookmark(toHit(row));
+      for (const row of updated) this.replaceSite(row.objectId, toHit(row));
+      if (renamed && typeof renamed.to === 'string') {
+        const { from, to } = renamed;
+        const row = useOffline().connection.library?.rows.get(to);
+        if (row) this.replaceSite(from, toHit(row));
+        if (row) noteAdded(toHit(row));
+        // The detail view keeps the old id: it is what its editor is keyed on,
+        // and requests that carry it are sent with the new one.
+        if (this.activeBoard?.id === from) {
+          this.activeBoard = { ...this.activeBoard, id: to };
+          view.name = this.viewName;
+          view.key = this.viewKey();
+        }
+        for (const board of this.boards) {
+          if (board.id === from) board.id = to;
+          if (board.parentId === from) board.parentId = to;
+          if (board.path?.includes(from)) board.path = board.path.map(id => (id === from ? to : id));
+        }
+      }
+      if (returned) this.refreshOnReturn();
+    },
+
+    // ── End of offline ──────────────────────────────────────────────
 
     /**
      * A bookmark saved elsewhere while a board is open. The device that saved
@@ -3294,6 +3370,9 @@ export const useStore = defineStore('websitesStore', {
     startFor(userId) {
       if (liveUserId && liveUserId !== userId) this.forgetUserData();
       removeOldCopies();
+      const offline = useOffline();
+      if (userId) offline.start(userId);
+      stopListening ||= offline.listen((change) => this.showOfflineChange(change));
     },
 
     /** /app is closing: keep a copy of its view, and open it afresh next time. */
@@ -3576,14 +3655,8 @@ export const useStore = defineStore('websitesStore', {
         // Register this before other LiveQuery subscriptions finish. A bookmark
         // can be saved while an unrelated subscription is still connecting.
         const addLiveBookmark = (object) => {
-          const website = { ...object.attributes, objectId: object.id };
-          const boardId = this.activeBoard?.id;
-          // On a board, only this tab's own saves (their placeholders are on
-          // the grid) go up at once; anything saved elsewhere waits until it
-          // is in the board. Leaving the board reloads the library with it.
-          const ownSave = website.customId && this.filteredSites.some(site => site.isPlaceholder && site.customId == website.customId);
-          if (boardId && !ownSave) this.addLiveBookmarkIfInBoard(boardId, website);
-          else this.addToFilteredSites(website);
+          this.keepOffline(object);
+          this.addLiveBookmark({ ...object.attributes, objectId: object.id });
         };
         subscription.on('create', addLiveBookmark);
         subscription.on('enter', addLiveBookmark);
@@ -3851,6 +3924,7 @@ export const useStore = defineStore('websitesStore', {
       websitesSubscription.on('update', async (object) => {
 
         log('websitesSubscription update: ', object);
+        this.keepOffline(object);
 
         // A soft delete reaches us as an update, not a 'delete' event — the row
         // is still in Parse for 30 days. Hiding arrives the same way. Either
@@ -3861,7 +3935,9 @@ export const useStore = defineStore('websitesStore', {
         if (isIn(this.viewName, places)) return;
         if (wasAdded(object.id)) noteAdded({ ...object.attributes, objectId: object.id });
 
-        if (this.webToShow.objectId == object.id) {
+        // Made offline and still open: the server's new id for it is not the one it was opened with.
+        const openId = this.webToShow.objectId;
+        if (openId && (useOffline().connection.library?.realId(openId) ?? openId) === object.id) {
           let updatedAttributes = { ...object.attributes };
           // log('updatedAttributes.siteNotes: ', updatedAttributes.siteNotes);
           if(this.pageNotesFocused) updatedAttributes.siteNotes = this.webToShow.siteNotes;
@@ -3872,7 +3948,7 @@ export const useStore = defineStore('websitesStore', {
             const localNote = this.webToShow.textNote || ''
             const baseNote = this.lastServerTextNote ?? localNote
 
-            const { mergeTextNote, hasContentChanged } = await import('~/composables/useTextNoteMerge')
+            const { mergeTextNote, hasContentChanged } = await import('~/utils/noteMerge')
             const remoteChanged = hasContentChanged(baseNote, incomingNote)
 
             if (remoteChanged) {
@@ -3916,7 +3992,7 @@ export const useStore = defineStore('websitesStore', {
             updatedAttributes.drawing = this.webToShow.drawing;
           }
           this.webToShow = updatedAttributes;
-          this.webToShow.objectId = object.id;
+          this.webToShow.objectId = openId;
         }
 
         if(!object.get('pinned') && this.pinnedSites.some(site => site.objectId === object.id)) {
@@ -3942,18 +4018,13 @@ export const useStore = defineStore('websitesStore', {
           }
         }
 
-        // Usually one list; two while text typed on a board narrows its cards.
-        for (const sites of [this.filteredSites, this.activeBoardBookmarks]) {
-          const index = sites.findIndex(site => site.objectId === object.id)
-          if (index === -1) continue
-          const { _boardMembership } = sites[index]
-          sites[index] = { ...object.attributes, objectId: object.id, ...(_boardMembership && { _boardMembership }) }
-        }
+        this.replaceSite(object.id, { ...object.attributes, objectId: object.id });
       });
 
       websitesSubscription.on('delete', (object) => {
         log("website deleted: ", object)
         this.dropSites([object.id])
+        useOffline().connection.library?.commit({ remove: { rows: [object.id], bodies: [object.id] } })
       })
       } catch (error) {
         liveUserId = null

@@ -3005,5 +3005,36 @@
     "settings_needs_link": "Share by link so people can open your wishlist.",
     "settings_open": "Open wishlist",
     "settings_error": "Couldn’t update the wishlist"
+  },
+  "offline": {
+    "title": "Offline",
+    "offline": "Offline",
+    "syncing": "Sending your changes…",
+    "attention": "{count} change needs attention | {count} changes need attention",
+    "pending": "{count} change to send | {count} changes to send",
+    "needs_attention": "The server did not accept these",
+    "description_offline": "You can keep browsing, editing and saving. Your changes are sent when you are back online.",
+    "description_no_copy": "Your library has not been copied to this device yet. What you save now is sent when you are back online.",
+    "description_syncing": "Sending what you changed while you were offline.",
+    "description_ready": "Your library is on this device, so you can browse, edit and save without a connection.",
+    "copying": "Copying your library to this device…",
+    "retry": "Try again",
+    "retry_all": "Try all again",
+    "discard": "Discard",
+    "gone": "It was deleted on another device.",
+    "needs_connection": "This needs a connection.",
+    "locked_board": "Locked boards are not kept on this device.",
+    "kept_bookmarks": "Bookmarks on this device",
+    "updated": "Last updated",
+    "update_now": "Update now",
+    "not_kept": "Bookmarks in Private and the contents of locked boards are never kept on this device. Videos, PDFs and web pages still need a connection.",
+    "logout_title": "{count} change has not been sent yet | {count} changes have not been sent yet",
+    "logout_description": "Signing out now deletes them from this device.",
+    "logout_confirm": "Sign out anyway",
+    "kinds": {
+      "bookmark": "Bookmark",
+      "board": "Board",
+      "settings": "Settings"
+    }
   }
 }

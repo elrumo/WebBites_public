@@ -3,6 +3,7 @@
       <IosAppBanner/>
       <AppModals/>
       <OpenSourceBanner/>
+      <OfflineStatus/>
 
       <div
           class="app-content-shell"
@@ -402,7 +403,6 @@ onMounted(async () => {
   window.addEventListener('scroll', handleScroll)
   window.addEventListener('dragenter', onDragEnter)
   document.addEventListener('visibilitychange', onVisibilityChange)
-  window.addEventListener('online', refreshOnReturn)
 
   startFor(currentUser?.id)
 
@@ -467,7 +467,6 @@ onBeforeUnmount(() => {
     window.removeEventListener('scroll', handleScroll)
     window.removeEventListener('dragenter', onDragEnter)
     document.removeEventListener('visibilitychange', onVisibilityChange)
-    window.removeEventListener('online', refreshOnReturn)
 
     // Keep a copy of the view, and fetch it afresh when the user comes back to /app
     const { resetInitialization } = store
