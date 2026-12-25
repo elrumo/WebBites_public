@@ -14,6 +14,7 @@
     <LazyFeedSettingsModal v-if="feedSettingsModalOpened" />
     <LazyTrashModal v-if="trashModalOpened" />
     <LazyTagManagerModal v-if="tagManagerModalOpened" />
+    <LazyGraphModal v-if="graphModalOpened" />
     <LazyPrivateUnlockModal v-if="privateUnlockModalOpened" />
     <LazyBoardUnlockModal v-if="boardUnlockModalOpened" />
     <LazyOnboardingWizard v-if="welcomeModalOpened"/>
@@ -62,6 +63,7 @@ const {
   showFeedSettingsModal,
   showTrashModal,
   showTagManagerModal,
+  showGraphModal,
   showPrivateUnlockModal,
   showBoardUnlockModal,
   showWebsiteModal,
@@ -86,6 +88,7 @@ const LazyAddFeedModal = defineAsyncComponent(() => import('~/components/AddFeed
 const LazyFeedSettingsModal = defineAsyncComponent(() => import('~/components/FeedSettingsModal.vue'))
 const LazyTrashModal = defineAsyncComponent(() => import('~/components/TrashModal.vue'))
 const LazyTagManagerModal = defineAsyncComponent(() => import('~/components/TagManagerModal.vue'))
+const LazyGraphModal = defineAsyncComponent(() => import('~/components/GraphModal.vue'))
 const LazyPrivateUnlockModal = defineAsyncComponent(() => import('~/components/PrivateUnlockModal.vue'))
 const LazyBoardUnlockModal = defineAsyncComponent(() => import('~/components/BoardUnlockModal.vue'))
 
@@ -104,6 +107,7 @@ const addFeedModalOpened = ref(false)
 const feedSettingsModalOpened = ref(false)
 const trashModalOpened = ref(false)
 const tagManagerModalOpened = ref(false)
+const graphModalOpened = ref(false)
 const privateUnlockModalOpened = ref(false)
 const websiteModalMounted = ref(false)
 const welcomeModalOpened = ref(showWelcomeModal.value)
@@ -123,6 +127,7 @@ watch(showAddFeedModal, (val) => { if (val) addFeedModalOpened.value = true })
 watch(showFeedSettingsModal, (val) => { if (val) feedSettingsModalOpened.value = true })
 watch(showTrashModal, (val) => { if (val) trashModalOpened.value = true })
 watch(showTagManagerModal, (val) => { if (val) tagManagerModalOpened.value = true })
+watch(showGraphModal, (val) => { if (val) graphModalOpened.value = true })
 watch(showPrivateUnlockModal, (val) => { if (val) privateUnlockModalOpened.value = true })
 const boardUnlockModalOpened = ref(false)
 watch(showBoardUnlockModal, (val) => { if (val) boardUnlockModalOpened.value = true })

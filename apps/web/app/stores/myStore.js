@@ -6,10 +6,10 @@ import { bookmarkUrlVariants } from '~/utils/bookmarkUrl'
 import { vaporize } from '~/utils/vaporize'
 import { expandImageMarkers } from '~/utils/imageMarkers'
 import { applyMove } from '~/utils/boardTree'
+import { referencesInHtml, referencesInText, tagsAfterEdit } from '~/utils/noteReferences'
+import { tagFilter } from '~/utils/tagFilter'
 import isEqual from 'lodash/isEqual.js'
 
-// Meilisearch needs the value quoted: a tag with a space broke `tags IN [x]`.
-const tagFilter = (tag) => `tags = "${String(tag).replace(/["\\]/g, '\\$&')}"`
 import { micromark } from 'micromark'
 import {
   feedbackStatusOptions,
@@ -146,6 +146,8 @@ export const useStore = defineStore('websitesStore', {
     privateUnlocked: false,
     showPrivateUnlockModal: false,
     showTagManagerModal: false,
+    showGraphModal: false,
+    graphFocus: null, // `{ kind, id }`: what the graph opens around, or everything
     webToShow: {},
     hasFocusTipTap: false,
     isEditingDrawing: false,
@@ -543,7 +545,8 @@ export const useStore = defineStore('websitesStore', {
         this.activeBoard ||
         this.privateScope ||
         this.typesFilter.length > 0 ||
-        this.subTypesFilter.length > 0
+        this.subTypesFilter.length > 0 ||
+        this.selectedTags.length > 0
       )
     },
 
@@ -1263,6 +1266,23 @@ export const useStore = defineStore('websitesStore', {
         console.error('[MYSTORE] Error accepting board invite:', error)
         this.showAlert({ message: useNuxtApp().$i18n.t('alerts.core_store.invite_invalid'), type: 'danger' })
       }
+    },
+
+    /** The library, down to what carries `tag`. */
+    showTag(tag) {
+      if (this.activeBoard?.lockType) this.relockBoard(this.activeBoard.id)
+      this.leaveReader()
+      Object.assign(this, {
+        activeBoard: null, privateScope: false, searchValue: '',
+        typesFilter: [], subTypesFilter: [], selectedColors: [], selectedTags: [tag]
+      })
+      return this.openView()
+    },
+
+    /** Everything, or what is around `focus` (`{ kind, id }`). */
+    openGraph(focus = null) {
+      this.graphFocus = focus
+      this.showGraphModal = true
     },
 
     async selectBoard(board) {
@@ -2519,10 +2539,23 @@ export const useStore = defineStore('websitesStore', {
       this.saveUserOptions('removeRecentSearch');
     },
 
+    /** The #tags written into a note, or taken out of it, are the bookmark's own. */
+    syncWrittenTags(site, column, value) {
+      const isHtml = column === 'textNote';
+      const other = isHtml ? referencesInText(site.get('siteNotes')) : referencesInHtml(site.get('textNote'));
+      const elsewhere = other.filter(({ kind }) => kind === 'tag').map(({ id }) => id);
+      const tags = site.get('tags');
+      const next = tagsAfterEdit(tags, site.get(column), value, { isHtml, elsewhere });
+      if (next === tags) return;
+      site.set('tags', next);
+      if (this.webToShow?.objectId === site.id) this.webToShow.tags = next;
+    },
+
     async saveUpdatedSite(id, column, value) {
       try {
         const query = new Parse.Query(Websites);
         let site = await query.get(id);
+        if (column === 'textNote' || column === 'siteNotes') this.syncWrittenTags(site, column, value);
         site.set(column, value);
         await site.save();
         // Keep the merge baseline in sync after a local save — of the note on

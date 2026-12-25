@@ -39,7 +39,7 @@ const REPLAYED = [
   /^\/api\/v1\/reading$/,
   /^\/api\/getPlans$/,
 ]
-const REPLAYED_POSTS = [/^\/api\/(getParseConfig|checkStripeStatus)$/]
+const REPLAYED_POSTS = [/^\/api\/checkStripeStatus$/]
 export const isReplayed = (method, path) => (method === 'GET' ? REPLAYED : REPLAYED_POSTS).some((pattern) => pattern.test(path))
 
 export function answerKey(method, path, query = {}) {

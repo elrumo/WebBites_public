@@ -293,6 +293,8 @@
   import Parse from 'parse';
   import { useI18n } from 'vue-i18n';
   import { splitByKind, unsupportedFileMessage } from '~/composables/useFileKinds';
+  import { useReferences } from '~/composables/useReferences';
+  import { linkTags, referencesInHtml, referencesInText } from '~/utils/noteReferences';
   import { LazyBookmarkEditor, LazyComposeExpandModal, LazyComposeTagPicker, LazyRecipeForm, LazyTiptap } from '#components';
   const { t } = useI18n();
 
@@ -330,6 +332,7 @@
   preloadOnIdle(LazyBookmarkEditor, LazyComposeTagPicker, LazyTiptap, LazyComposeExpandModal, LazyRecipeForm);
 
   const store = useStore();
+  const { knownTag } = useReferences();
 
   const {
       handleParseError,
@@ -1357,27 +1360,9 @@
           }
       }
 
-      // extract all the #tags from the textNote
-      const regex = /(?:^|[\s,>])#(\w+)/g;
-      let matches = newUrlValue.value.match(regex);
-
-      const tagsList = matches ? [...new Set(matches.map(tag => {
-          tag = tag.trim();
-          if (tag.startsWith(',')) {
-              return tag.slice(1);
-          } else if (tag.startsWith('>')) {
-              return tag.slice(1);
-          }
-          return tag;
-      }))] : [];
-
-      let htmlString = newWebsiteData.value;
-      tagsList.forEach(tag => {
-          htmlString = htmlString.replaceAll('#'+tag, '<UBadge class="tag-badge" :color="\'#\' + tagColor(\''+tag+'\')">'+tag+'</UBadge>');
-      });
-
-      newWebsiteData.value = htmlString;
-      tags.value = tagsList;
+      // The #tags typed so far.
+      const typed = [...referencesInHtml(newUrlValue.value), ...referencesInText(plainText(newUrlValue.value))];
+      tags.value = [...new Set(typed.filter(({ kind }) => kind === 'tag').map(({ id }) => knownTag(id)))];
   };
 
   /**
@@ -1484,7 +1469,7 @@
       try {
           desktopModal.value = false;
 
-          const saved = await saveTextNote({ textNote: newWebsiteData.value, tags: tagsForSave() });
+          const saved = await saveTextNote({ textNote: linkTags(newWebsiteData.value), tags: tagsForSave() });
           // saveTextNote has already said what went wrong.
           if (saved === 'Error') return null;
           textNote.value = '';
@@ -1509,8 +1494,11 @@
       return (typeof wrapped === 'string' ? wrapped : wrapped?.websiteId) || saved?.websiteId || null;
   };
 
-  /** The #words typed into a note, and the tags picked with the "#" pill. */
-  const tagsForSave = () => [...new Set([...(tags.value || []), ...pickedTags.value])];
+  /** The #words typed into a note or beside a link, and the tags picked with the "#" pill. */
+  const tagsForSave = () => {
+      const beside = referencesInText(pickedNotes.value).filter(({ kind }) => kind === 'tag').map(({ id }) => knownTag(id));
+      return [...new Set([...(tags.value || []), ...beside, ...pickedTags.value])];
+  };
 
   /**
    * File what was just saved into the board picked for it.
@@ -1946,7 +1934,7 @@
    */
   function expandNoteToDetail() {
       const rect = composeSurfaceEl.value?.getBoundingClientRect();
-      const noteHtml = newWebsiteData.value;
+      const noteHtml = linkTags(newWebsiteData.value);
       const noteTags = tagsForSave();
       const picked = { tags: [...pickedTags.value], board: selectedBoard.value, forceType: forceType.value };
 

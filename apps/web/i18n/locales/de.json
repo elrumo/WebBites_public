@@ -1578,6 +1578,10 @@
         "noteLink": {
           "title": "Notiz verknüpfen",
           "subtitle": "Link, Erwähnung oder Karte zu einer anderen Notiz"
+        },
+        "tag": {
+          "title": "Tag",
+          "subtitle": "Der Notiz und dem Lesezeichen einen #Tag geben"
         }
       },
       "groups": {
@@ -3005,5 +3009,79 @@
     "settings_needs_link": "Teile per Link, damit andere deine Wunschliste öffnen können.",
     "settings_open": "Wunschliste öffnen",
     "settings_error": "Wunschliste konnte nicht aktualisiert werden"
+  },
+  "offline": {
+    "title": "Offline",
+    "offline": "Offline",
+    "syncing": "Deine Änderungen werden gesendet …",
+    "attention": "{count} Änderung braucht deine Aufmerksamkeit | {count} Änderungen brauchen deine Aufmerksamkeit",
+    "pending": "{count} Änderung zu senden | {count} Änderungen zu senden",
+    "needs_attention": "Diese hat der Server nicht angenommen",
+    "description_offline": "Du kannst weiter stöbern, bearbeiten und speichern. Deine Änderungen werden gesendet, sobald du wieder online bist.",
+    "description_no_copy": "Deine Bibliothek wurde noch nicht auf dieses Gerät kopiert. Was du jetzt speicherst, wird gesendet, sobald du wieder online bist.",
+    "description_syncing": "Was du offline geändert hast, wird gesendet.",
+    "description_ready": "Deine Bibliothek ist auf diesem Gerät. Du kannst also auch ohne Verbindung stöbern, bearbeiten und speichern.",
+    "copying": "Deine Bibliothek wird auf dieses Gerät kopiert …",
+    "retry": "Erneut versuchen",
+    "retry_all": "Alle erneut versuchen",
+    "discard": "Verwerfen",
+    "gone": "Es wurde auf einem anderen Gerät gelöscht.",
+    "needs_connection": "Dafür brauchst du eine Verbindung.",
+    "locked_board": "Gesperrte Boards werden nicht auf diesem Gerät gespeichert.",
+    "kept_bookmarks": "Lesezeichen auf diesem Gerät",
+    "updated": "Zuletzt aktualisiert",
+    "update_now": "Jetzt aktualisieren",
+    "not_kept": "Lesezeichen in „Privat“ und der Inhalt gesperrter Boards werden nie auf diesem Gerät gespeichert. Videos, PDFs und Webseiten brauchen weiterhin eine Verbindung.",
+    "logout_title": "{count} Änderung wurde noch nicht gesendet | {count} Änderungen wurden noch nicht gesendet",
+    "logout_description": "Wenn du dich jetzt abmeldest, werden sie von diesem Gerät gelöscht.",
+    "logout_confirm": "Trotzdem abmelden",
+    "kinds": {
+      "bookmark": "Lesezeichen",
+      "board": "Board",
+      "settings": "Einstellungen"
+    }
+  },
+  "references": {
+    "references": "Verweise",
+    "linked_from": "Verlinkt von",
+    "board": "Board",
+    "board_not_found": "Dieses Board gibt es nicht mehr oder es ist nicht mit dir geteilt.",
+    "tag_picker": {
+      "label": "Tag hinzufügen",
+      "create": "Neuer Tag „{tag}“"
+    },
+    "graph": {
+      "title": "Graph",
+      "description": "Wie deine Lesezeichen, Boards und Tags zusammenhängen.",
+      "items": "{count} Element | {count} Elemente",
+      "some_items": "{count} von {total} Elementen",
+      "links": "{count} Verbindung | {count} Verbindungen",
+      "kinds": {
+        "note": "Notiz",
+        "bookmark": "Lesezeichen",
+        "board": "Board",
+        "tag": "Tag"
+      },
+      "legend": {
+        "note": "Notizen",
+        "bookmark": "Lesezeichen",
+        "board": "Boards",
+        "tag": "Tags"
+      },
+      "reach": "Was angezeigt wird",
+      "reach_near": "Direkt",
+      "reach_far": "In der Nähe",
+      "reach_all": "Alles",
+      "search": "Im Graphen suchen",
+      "all_items": "Alle Elemente",
+      "open": "Öffnen",
+      "focus": "Umgebung zeigen",
+      "zoom_in": "Vergrößern",
+      "zoom_out": "Verkleinern",
+      "fit": "Einpassen",
+      "loading": "Deine Bibliothek wird auf dieses Gerät kopiert …",
+      "empty_title": "Noch ist nichts verbunden",
+      "empty_text": "Tippe in einer Notiz [[, um eine andere Notiz, ein Lesezeichen oder ein Board zu verlinken, oder #, um einen Tag hinzuzufügen. Was du verbindest, erscheint hier."
+    }
   }
 }

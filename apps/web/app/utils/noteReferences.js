@@ -120,16 +120,48 @@ export function splitTextReferences(text, currentOrigin) {
 export const referencesInText = (text, currentOrigin) =>
   unique(splitTextReferences(text, currentOrigin).filter((part) => part.reference).map((part) => part.reference))
 
-/** How a reference is written in `siteNotes`. */
-export function referenceToText({ kind, id, label }) {
-  if (kind === 'tag' && isBareTag(id)) return `#${id}`
+/** How a reference is written in `siteNotes`. `bare: false` for a tag a plain `#word` cannot say. */
+export function referenceToText({ kind, id, label }, { bare = true } = {}) {
+  if (kind === 'tag' && bare && isBareTag(id)) return `#${id}`
   const title = kind === 'tag' ? `#${id}` : label || id
   // `(` and `)` would end the link early; everything else encodeURIComponent already escapes.
   const href = referenceHref({ kind, id }).replace(/[()]/g, (c) => (c === '(' ? '%28' : '%29'))
   return `[${title.replace(/[[\]\\]/g, '\\$&').replace(/\s+/g, ' ')}](${href})`
 }
 
+const BLOCK_TAG = /^<\/?(p|div|li|ul|ol|h[1-6]|blockquote|pre|br|hr|table|tr|td|th)\b/i
+
+/**
+ * `html` with the #tags typed into it as plain words made links, as the editor
+ * makes them: for a note that comes from a field without that editor.
+ */
+export function linkTags(html) {
+  let inside = 0 // links and code, where a # is only a #
+  let previous = '' // the character before, across inline markup
+  return String(html || '').split(/(<[^>]*>)/).map((part) => {
+    if (part.startsWith('<')) {
+      if (/^<(a|code|pre)\b/i.test(part)) inside++
+      else if (/^<\/(a|code|pre)\b/i.test(part)) inside--
+      if (BLOCK_TAG.test(part)) previous = ''
+      return part
+    }
+    if (!part) return part
+    const before = previous
+    previous = part.at(-1)
+    if (inside > 0) return part
+    return part.replace(/(^|[\s(]|&nbsp;)#([\p{L}\p{N}_][\p{L}\p{N}\p{M}_/-]*)/gu, (whole, lead, word, at) => {
+      const tag = word.replace(/[-/]+$/, '')
+      if (!isBareTag(tag) || (at === 0 && !lead && before && !/[\s(]/.test(before))) return whole
+      return `${lead}<a href="${tagLinkHref(tag)}" data-tag="${tag}">#${tag}</a>${word.slice(tag.length)}`
+    })
+  }).join('')
+}
+
 const tagLabel = (tag) => cleanTag(tag?.label ?? tag)
+
+/** What a bookmark's note and its notes field refer to, in order. */
+export const writtenReferences = ({ textNote, siteNotes } = {}, currentOrigin) =>
+  unique([...referencesInHtml(textNote, currentOrigin), ...referencesInText(siteNotes, currentOrigin)])
 
 // One bookmark is asked for its references many times (backlinks, the graph)
 // and its row object is replaced, never edited, when it changes.
@@ -145,8 +177,7 @@ export function referencesOf(bookmark, currentOrigin) {
   if (kept && kept.textNote === bookmark.textNote && kept.siteNotes === bookmark.siteNotes && kept.tags === bookmark.tags) return kept.references
   const { textNote, siteNotes, tags } = bookmark
   const references = unique([
-    ...referencesInHtml(textNote, currentOrigin),
-    ...referencesInText(siteNotes, currentOrigin),
+    ...writtenReferences(bookmark, currentOrigin),
     ...(Array.isArray(tags) ? tags : []).map(tagLabel).filter(Boolean).map((tag) => ({ kind: 'tag', id: tag, label: tag })),
   ]).filter(({ kind, id }) => kind !== 'note' || id !== bookmark.objectId)
   known.set(bookmark, { textNote, siteNotes, tags, references })

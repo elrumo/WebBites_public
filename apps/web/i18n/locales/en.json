@@ -1578,6 +1578,10 @@
         "noteLink": {
           "title": "Link to note",
           "subtitle": "Link, mention or card for another note"
+        },
+        "tag": {
+          "title": "Tag",
+          "subtitle": "Add a #tag to the note and the bookmark"
         }
       },
       "groups": {
@@ -3035,6 +3039,49 @@
       "bookmark": "Bookmark",
       "board": "Board",
       "settings": "Settings"
+    }
+  },
+  "references": {
+    "references": "References",
+    "linked_from": "Linked from",
+    "board": "Board",
+    "board_not_found": "This board no longer exists, or is not shared with you.",
+    "tag_picker": {
+      "label": "Add a tag",
+      "create": "New tag “{tag}”"
+    },
+    "graph": {
+      "title": "Graph",
+      "description": "How your bookmarks, boards and tags are connected.",
+      "items": "{count} item | {count} items",
+      "some_items": "{count} of {total} items",
+      "links": "{count} connection | {count} connections",
+      "kinds": {
+        "note": "Note",
+        "bookmark": "Bookmark",
+        "board": "Board",
+        "tag": "Tag"
+      },
+      "legend": {
+        "note": "Notes",
+        "bookmark": "Bookmarks",
+        "board": "Boards",
+        "tag": "Tags"
+      },
+      "reach": "What to show",
+      "reach_near": "Direct",
+      "reach_far": "Nearby",
+      "reach_all": "Everything",
+      "search": "Search the graph",
+      "all_items": "All items",
+      "open": "Open",
+      "focus": "Show around this",
+      "zoom_in": "Zoom in",
+      "zoom_out": "Zoom out",
+      "fit": "Fit to screen",
+      "loading": "Copying your library to this device…",
+      "empty_title": "Nothing is connected yet",
+      "empty_text": "In a note, type [[ to link to another note, bookmark or board, or # to add a tag. What you connect shows up here."
     }
   }
 }

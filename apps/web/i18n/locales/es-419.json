@@ -1578,6 +1578,10 @@
         "noteLink": {
           "title": "Enlazar nota",
           "subtitle": "Enlace, mención o tarjeta a otra nota"
+        },
+        "tag": {
+          "title": "Etiqueta",
+          "subtitle": "Agrega una #etiqueta a la nota y al marcador"
         }
       },
       "groups": {
@@ -3005,5 +3009,79 @@
     "settings_needs_link": "Comparte por enlace para que puedan abrir tu lista de deseos.",
     "settings_open": "Abrir lista de deseos",
     "settings_error": "No se pudo actualizar la lista de deseos"
+  },
+  "offline": {
+    "title": "Sin conexión",
+    "offline": "Sin conexión",
+    "syncing": "Enviando tus cambios…",
+    "attention": "{count} cambio necesita tu atención | {count} cambios necesitan tu atención",
+    "pending": "{count} cambio por enviar | {count} cambios por enviar",
+    "needs_attention": "El servidor no aceptó estos cambios",
+    "description_offline": "Puedes seguir navegando, editando y guardando. Tus cambios se enviarán cuando recuperes la conexión.",
+    "description_no_copy": "Tu biblioteca aún no se copió en este dispositivo. Lo que guardes ahora se enviará cuando recuperes la conexión.",
+    "description_syncing": "Enviando lo que cambiaste sin conexión.",
+    "description_ready": "Tu biblioteca está en este dispositivo, así que puedes navegar, editar y guardar sin conexión.",
+    "copying": "Copiando tu biblioteca en este dispositivo…",
+    "retry": "Intentar de nuevo",
+    "retry_all": "Intentar todos de nuevo",
+    "discard": "Descartar",
+    "gone": "Se eliminó en otro dispositivo.",
+    "needs_connection": "Esto necesita conexión.",
+    "locked_board": "Los tableros bloqueados no se guardan en este dispositivo.",
+    "kept_bookmarks": "Marcadores en este dispositivo",
+    "updated": "Última actualización",
+    "update_now": "Actualizar ahora",
+    "not_kept": "Los marcadores de Privado y el contenido de los tableros bloqueados nunca se guardan en este dispositivo. Los videos, los PDF y las páginas web siguen necesitando conexión.",
+    "logout_title": "{count} cambio aún no se envió | {count} cambios aún no se enviaron",
+    "logout_description": "Si cierras sesión ahora, se eliminarán de este dispositivo.",
+    "logout_confirm": "Cerrar sesión de todos modos",
+    "kinds": {
+      "bookmark": "Marcador",
+      "board": "Tablero",
+      "settings": "Configuración"
+    }
+  },
+  "references": {
+    "references": "Referencias",
+    "linked_from": "Enlazado desde",
+    "board": "Tablero",
+    "board_not_found": "Este tablero ya no existe o no se compartió contigo.",
+    "tag_picker": {
+      "label": "Agregar una etiqueta",
+      "create": "Nueva etiqueta «{tag}»"
+    },
+    "graph": {
+      "title": "Grafo",
+      "description": "Cómo se conectan tus marcadores, tableros y etiquetas.",
+      "items": "{count} elemento | {count} elementos",
+      "some_items": "{count} de {total} elementos",
+      "links": "{count} conexión | {count} conexiones",
+      "kinds": {
+        "note": "Nota",
+        "bookmark": "Marcador",
+        "board": "Tablero",
+        "tag": "Etiqueta"
+      },
+      "legend": {
+        "note": "Notas",
+        "bookmark": "Marcadores",
+        "board": "Tableros",
+        "tag": "Etiquetas"
+      },
+      "reach": "Qué mostrar",
+      "reach_near": "Directo",
+      "reach_far": "Cercano",
+      "reach_all": "Todo",
+      "search": "Buscar en el grafo",
+      "all_items": "Todos los elementos",
+      "open": "Abrir",
+      "focus": "Mostrar alrededor",
+      "zoom_in": "Acercar",
+      "zoom_out": "Alejar",
+      "fit": "Ajustar a la pantalla",
+      "loading": "Copiando tu biblioteca en este dispositivo…",
+      "empty_title": "Aún no hay nada conectado",
+      "empty_text": "En una nota, escribe [[ para enlazar otra nota, un marcador o un tablero, o # para agregar una etiqueta. Lo que conectes aparecerá aquí."
+    }
   }
 }

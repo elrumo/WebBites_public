@@ -73,7 +73,7 @@
  * inverted frame is the first one painted — a full-size flash before the
  * animation starts would read as a jump, not a transition.
  */
-import { ref, computed, watch, onBeforeUnmount } from 'vue'
+import { ref, computed, provide, watch, onBeforeUnmount } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useStore } from '~/stores/myStore'
 
@@ -258,6 +258,9 @@ function playLeave() {
         anim.onfinish = resolve
     })
 }
+
+// A link in the note leads out of here.
+provide('leaveEditor', () => requestClose())
 
 async function requestClose() {
     if (leaving) return

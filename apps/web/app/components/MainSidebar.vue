@@ -66,6 +66,14 @@
         <button
           type="button"
           class="sidebar-trash-button"
+          @click="store.openGraph()"
+        >
+          <UIcon name="i-lucide-waypoints" class="w-4 h-4 flex-shrink-0" />
+          <span class="truncate">{{ $t('references.graph.title') }}</span>
+        </button>
+        <button
+          type="button"
+          class="sidebar-trash-button"
           @click="showTrashModal = true"
         >
           <UIcon name="i-tabler-trash" class="w-4 h-4 flex-shrink-0" />

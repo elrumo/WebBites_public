@@ -1,11 +1,12 @@
 /**
- * Two-way sync between the sidebar scope (board / feed / type / private) and
+ * Two-way sync between the sidebar scope (board / feed / type / tag / private) and
  * the URL, so a scope is shareable and survives reload, Back and Forward.
  *
  * Query shape on /app (at most one scope param live at a time):
  *   ?type=<value>                  bookmark type filter
  *   ?board=<boardId>               board scope
  *   ?feed=all|unread|digest|<subId> RSS reader scope (`digest` adds ?digest=<id>&story=<itemId>)
+ *   ?tag=<name>                    what carries one tag (where a #tag in a note leads)
  *   ?private=1                     Private section
  *
  * Unrelated params (`bookmarkId`, modal flags, …) are preserved. Some modals
@@ -17,11 +18,11 @@ import { computed, watch, nextTick } from 'vue'
 import { storeToRefs } from 'pinia'
 import { useStore } from '~/stores/myStore'
 
-const SCOPE_PARAMS = ['feed', 'board', 'type', 'private'] as const
+const SCOPE_PARAMS = ['feed', 'board', 'type', 'tag', 'private'] as const
 // The digest pane's own place inside its scope; meaningless anywhere else.
 const DIGEST_PARAMS = ['digest', 'story', 'style']
 
-export type ScopeKind = 'feed' | 'board' | 'private' | 'type' | 'none'
+export type ScopeKind = 'feed' | 'board' | 'private' | 'type' | 'tag' | 'none'
 export type ParsedScope = { kind: ScopeKind; value: string }
 type QueryRecord = Record<string, string>
 
@@ -40,6 +41,7 @@ export const parseScopeQuery = (query: Record<string, unknown>): ParsedScope => 
   const feed = normalizeQueryValue(query.feed)
   const board = normalizeQueryValue(query.board)
   const type = normalizeQueryValue(query.type)
+  const tag = normalizeQueryValue(query.tag)
   const isPrivate = normalizeQueryValue(query.private)
 
   // The reader surface wins over the grid surfaces — it is the more specific place.
@@ -47,6 +49,7 @@ export const parseScopeQuery = (query: Record<string, unknown>): ParsedScope => 
   if (board) return { kind: 'board', value: board }
   if (isPrivate === '1' || isPrivate === 'true') return { kind: 'private', value: '1' }
   if (type) return { kind: 'type', value: type }
+  if (tag) return { kind: 'tag', value: tag }
   return { kind: 'none', value: '' }
 }
 
@@ -75,6 +78,9 @@ export const useScopeUrlSync = () => {
     activeBoard,
     typesFilter,
     subTypesFilter,
+    selectedTags,
+    selectedColors,
+    searchValue,
     privateScope,
     privateUnlocked,
     showPrivateUnlockModal,
@@ -98,6 +104,11 @@ export const useScopeUrlSync = () => {
     () => typesFilter.value[0]?.value || subTypesFilter.value[0]?.value || null
   )
 
+  /** One tag and nothing else is a place; next to a search or a second tag it is a filter. */
+  const activeTag = computed(() =>
+    selectedTags.value.length === 1 && !selectedColors.value.length && !searchValue.value.trim() ? String(selectedTags.value[0]) : null
+  )
+
   /**
    * One string per logical scope. A single sidebar click mutates several store
    * fields in one tick; collapsing them here means one history entry per click.
@@ -107,6 +118,7 @@ export const useScopeUrlSync = () => {
     if (activeBoard.value?.id) return `board:${activeBoard.value.id}`
     if (privateScope.value) return 'private'
     if (activeTypeValue.value) return `type:${activeTypeValue.value}`
+    if (activeTag.value) return `tag:${activeTag.value}`
     return ''
   })
 
@@ -139,6 +151,7 @@ export const useScopeUrlSync = () => {
     else if (activeBoard.value?.id) query.board = activeBoard.value.id
     else if (privateScope.value) query.private = '1'
     else if (activeTypeValue.value) query.type = activeTypeValue.value
+    else if (activeTag.value) query.tag = activeTag.value
 
     return query
   }
@@ -219,12 +232,20 @@ export const useScopeUrlSync = () => {
     return 'ok'
   }
 
+  const applyTag = async (tag: string) => {
+    if (scopeKey.value !== `tag:${tag}`) await store.showTag(tag)
+  }
+
   /** Back to the library. Mutual exclusivity means at most one branch runs. */
   const clearScope = () => {
     if (rssScope.value !== null) store.clearRss()
     else if (activeBoard.value) store.clearActiveBoard()
     else if (privateScope.value) store.exitPrivateScope()
     else if (activeTypeValue.value) store.setSearchType('', true)
+    else if (activeTag.value) {
+      selectedTags.value = []
+      store.openView()
+    }
   }
 
   const doApplyScopeFromRoute = async () => {
@@ -241,6 +262,8 @@ export const useScopeUrlSync = () => {
         await applyPrivate()
       } else if (scope.kind === 'type') {
         if ((await applyType(scope.value)) === 'invalid') stripParam = 'type'
+      } else if (scope.kind === 'tag') {
+        await applyTag(scope.value)
       } else {
         clearScope()
       }

@@ -14,5 +14,6 @@
 | [Moving from WebBites.io](migrating-from-webbites-io.md) | Taking your bookmarks with you |
 | [Security](security.md) | What is exposed, what is not, hardening |
 | [Architecture](architecture.md) | How the pieces fit |
+| [Offline and references](offline-and-references.md) | What works without a connection, how changes are merged, and how notes link to each other |
 | [FAQ](faq.md) | Hosted vs self-hosted, what is missing |
 | [Clients](clients.md) | Browser extension and native apps against your server |

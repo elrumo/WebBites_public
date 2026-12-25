@@ -48,3 +48,9 @@ with only the API.
 
 Pin `WEBBITES_VERSION`, subscribe to releases, and update. Report vulnerabilities as described in
 [SECURITY.md](../SECURITY.md).
+
+## What stays in the browser
+
+So that the web app works offline, each browser that signs in keeps a copy of the library: bookmarks,
+notes, boards and small pictures, in IndexedDB and Cache Storage. Signing out deletes it. Bookmarks in
+Private and the contents of locked boards are never kept. See [Offline](offline-and-references.md).
