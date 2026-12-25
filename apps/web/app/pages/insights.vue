@@ -50,6 +50,18 @@
           <p class="mt-3 text-sm text-neutral-600 dark:text-neutral-400 leading-relaxed">{{ personaBlurb }}</p>
         </section>
 
+        <!-- What was opened, read and done, next to what was saved. An older API does not send it. -->
+        <section v-if="stats.activity" class="md:col-span-3 rounded-3xl p-6 bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800">
+          <h2 class="text-sm font-semibold uppercase tracking-wider text-neutral-500 mb-4">{{ $t('insights.activity.got_through') }}</h2>
+          <dl class="flex flex-wrap gap-x-10 gap-y-4">
+            <div v-for="row in activityRows" :key="row.label" class="flex flex-col-reverse">
+              <dt class="text-sm text-neutral-500">{{ row.label }}</dt>
+              <dd class="text-4xl font-black leading-none tabular-nums">{{ row.count }}</dd>
+            </div>
+          </dl>
+          <p v-if="stats.activity.unopened" class="mt-4 text-sm text-neutral-500">{{ $t('insights.activity.unopened', { count: stats.activity.unopened }) }}</p>
+        </section>
+
         <!-- Types -->
         <section class="rounded-3xl p-6 bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800">
           <h2 class="text-sm font-semibold uppercase tracking-wider text-neutral-500 mb-4">{{ $t('insights.types_title') }}</h2>
@@ -161,6 +173,15 @@ async function load() {
 watch(period, load)
 onMounted(load)
 
+const activityRows = computed(() => {
+  const activity = stats.value?.activity
+  if (!activity) return []
+  return [
+    { label: t('insights.activity.opened'), count: activity.opened },
+    { label: t('insights.activity.articles', { count: activity.articlesRead }), count: activity.articlesRead },
+    { label: t('insights.activity.todos_done', { count: activity.todosDone }), count: activity.todosDone }
+  ]
+})
 const weekdayMax = computed(() => Math.max(1, ...(stats.value?.rhythm.weekdays ?? [1])))
 const typeLabel = (type: string) => (te(`insights.types.${type}`) ? t(`insights.types.${type}`) : type.charAt(0).toUpperCase() + type.slice(1))
 const weekdayLabel = (d: number, width: 'long' | 'narrow' = 'long') =>

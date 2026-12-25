@@ -2949,6 +2949,13 @@
         "title": "The Newcomer",
         "blurb": "Just getting started. Save a few more things and your pattern will show up here."
       }
+    },
+    "activity": {
+      "got_through": "What you got through",
+      "opened": "opened",
+      "articles": "feed article read | feed articles read",
+      "todos_done": "to-do done | to-dos done",
+      "unopened": "{count} saved but not opened yet"
     }
   },
   "ios_app_banner": {
@@ -3005,5 +3012,60 @@
     "settings_needs_link": "Share by link so people can open your wishlist.",
     "settings_open": "Open wishlist",
     "settings_error": "Couldn’t update the wishlist"
+  },
+  "todos": {
+    "title": "To-dos",
+    "opened_title": "Opened",
+    "filter": {
+      "everything": "Everything",
+      "any": "All to-dos",
+      "todo": "To do",
+      "done": "Done",
+      "opened": "Opened",
+      "unopened": "Not opened"
+    },
+    "status": {
+      "todo": "To do",
+      "done": "Done"
+    },
+    "mark": {
+      "todo": "Mark as to do",
+      "done": "Mark as done",
+      "none": "Remove from to-dos"
+    },
+    "saved": {
+      "todo": "Added to your to-dos",
+      "done": "Marked as done",
+      "none": "Removed from your to-dos"
+    },
+    "save_error": "Couldn’t save it. Try again.",
+    "reminder": {
+      "set": "Remind me…",
+      "change": "Change reminder…",
+      "title": "Remind me",
+      "when": "When",
+      "presets": {
+        "evening": "This evening",
+        "tomorrow": "Tomorrow",
+        "weekend": "This weekend",
+        "next_week": "Next week"
+      },
+      "how": "How",
+      "via": {
+        "email": "Email",
+        "notification": "App notification"
+      },
+      "hint": {
+        "email": "We’ll email you a link to it.",
+        "notification": "On your iPhone, iPad or Mac with the WebBites app. If we can’t reach the app, we’ll email you."
+      },
+      "save": "Set reminder",
+      "remove": "Remove",
+      "saved": "We’ll remind you on {when}",
+      "removed": "Reminder removed",
+      "at": "Reminder: {when}",
+      "error_past": "Pick a time in the future.",
+      "error_empty": "Pick a date and time."
+    }
   }
 }

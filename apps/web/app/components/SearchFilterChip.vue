@@ -1,5 +1,5 @@
 <template>
-  <!-- A tag or colour filter in the search bar. White on the light theme, like
+  <!-- A tag, colour, to-do or opened filter in the search bar. White on the light theme, like
        the bar around it; fully round and 14px/500 like the composer's pills. -->
   <span class="search-chip">
     <span
@@ -7,6 +7,7 @@
       class="size-3 shrink-0 rounded-full ring-1 ring-inset ring-black/15 dark:ring-white/25"
       :style="{ backgroundColor: filter.hex }"
     />
+    <UIcon v-else-if="filter.icon" :name="filter.icon" class="size-4 shrink-0 opacity-60" />
     <span v-else class="opacity-40">#</span>
     <span class="truncate" :class="{ capitalize: filter.kind === 'color' }">{{ filter.label }}</span>
     <button
