@@ -57,7 +57,8 @@ summaries (`hasPlanFeature(plan, 'aiSummaries')`, via `userHasPlanFeature` in `p
   Failures never fail generation. Device-written digests are not pushed (the app already knows).
   The ES256 JWT is signed with `jose` and reused 50 min; one HTTP/2 session per host per batch.
   - `POST /v1/digest/push-token` `{ token, environment: "sandbox"|"production", platform: "ios"|"macos" }` registers
-    (upsert); `DELETE /v1/digest/push-token` `{ token }` removes. Both user-authenticated like every `/v1/digest` route.
+    (upsert) and answers `{ success, pushes }`, `pushes` being whether this server has `APNS_*` set;
+    `DELETE /v1/digest/push-token` `{ token }` removes. Both user-authenticated like every `/v1/digest` route.
 - The Swift apps also keep a local notification at the user's time and fetch the digest in a BGAppRefreshTask.
 
 ## Scheduler (scheduled, but inert by default)
@@ -90,5 +91,7 @@ Run it for real with `--payload '{"dryRun":false}'`, repeatedly until `done: tru
 
 `GET /v1/digest/stats?period=weekly|monthly|year&timezone=`: totals and change vs the previous period, type
 breakdown, top tags and domains, 26-week heatmap, weekday/hour rhythm ("tips of the day" read as when you save),
-streaks, a rule-based "type of bookmarker" (11 types), highlights and a one-line summary. Hidden (Private)
-bookmarks and trash are excluded. Web: `/insights` (dashboard) and the Wrapped stories overlay.
+streaks, a rule-based "type of bookmarker" (11 types), highlights and a one-line summary. `activity` is what
+the person got through: `opened`, `unopened` (saved in the period, never opened), `articlesRead`, `todosDone`,
+`todosOpen` (all of them, now), and up to 12 `savedItems` and `openedItems` (`id, title, url, image, type`).
+Hidden (Private) bookmarks and trash are excluded. Web: `/insights` (dashboard) and the Wrapped stories overlay.

@@ -50,6 +50,10 @@ interface WebsiteInput {
   isDeleted?: boolean;
   deletedAt?: Date | string | null;
   hiddenFrom?: string | null;
+  openedAt?: Date | string | { iso?: string } | null;
+  todoStatus?: string | null;
+  remindAt?: Date | string | { iso?: string } | null;
+  remindVia?: string | null;
   aiSummary?: any;
   metaData?: any;
   fileUrl?: string;
@@ -143,6 +147,17 @@ interface MeilisearchDocument {
    * save.
    */
   hiddenFrom: string;
+  /**
+   * Whether the owner has ever opened it, for the opened / not opened filter.
+   * Not when: opening it again would otherwise re-index the bookmark each time.
+   */
+  opened: boolean;
+  /** `'todo'`, `'done'`, or `''` for a bookmark that is not a to-do. */
+  todoStatus: string;
+  /** ISO instant of the pending reminder, `''` without one. For the card's badge. */
+  remindAt: string;
+  /** `'email'` or `'notification'`, `''` without a reminder. */
+  remindVia: string;
 }
 
 /**
@@ -167,6 +182,13 @@ interface MeilisearchDocument {
 //   const trimmed = decoded.trim();
 //   return trimmed.length > maxLength ? trimmed.substring(0, maxLength) : trimmed;
 // }
+
+/** A Date column as an ISO string, `''` when empty. Parse.Object.toJSON() encodes it as { __type: 'Date', iso }. */
+function isoDate(value: unknown): string {
+  if (!value) return '';
+  if (value instanceof Date) return value.toISOString();
+  return String((value as any).iso ?? value);
+}
 
 /**
  * Extract base URL from a full URL
@@ -301,13 +323,15 @@ export function prepareMeilisearchDocument(site: WebsiteInput): MeilisearchDocum
     // on it, and a document missing the field would have to be special-cased
     // in every filter expression.
     isDeleted: site.isDeleted === true,
-    // Parse.Object.toJSON() encodes Date columns as { __type: 'Date', iso }.
-    deletedAt: site.deletedAt
-      ? (site.deletedAt instanceof Date ? site.deletedAt.toISOString() : String((site.deletedAt as any).iso ?? site.deletedAt))
-      : '',
+    deletedAt: isoDate(site.deletedAt),
     // Same reasoning as isDeleted: always written, `''` when the bookmark is
     // not hidden, so the filter has a concrete value to compare against.
     hiddenFrom: site.hiddenFrom || '',
+
+    opened: Boolean(site.openedAt),
+    todoStatus: site.todoStatus === 'todo' || site.todoStatus === 'done' ? site.todoStatus : '',
+    remindAt: isoDate(site.remindAt),
+    remindVia: site.remindAt ? site.remindVia || '' : '',
 
     // A stored file: the document a PDF bite opens, the recording an audio
     // bite plays. Always written so a card never has to special-case a missing

@@ -1,6 +1,7 @@
 import { defineHandler, getRouterParam, readBody } from 'nitro/h3';
 import { initParseForBoards, openSharedBoard } from '#root/server/utils/boardUtils';
 import { unclaimGift } from '#root/server/utils/boardGifts';
+import { wishlistGiftChanged } from '#root/server/utils/wishlistTodos';
 import { defineRouteMeta } from 'nitro'
 
 defineRouteMeta({
@@ -35,6 +36,8 @@ export default defineHandler(async (event) => {
   initParseForBoards();
   const body = await readBody(event) || {};
   const { board } = await openSharedBoard(event, getRouterParam(event, 'publicSlug'), String(body.token || ''));
-  await unclaimGift(board, getRouterParam(event, 'websiteId')!, body.claimToken);
+  const websiteId = getRouterParam(event, 'websiteId')!;
+  await unclaimGift(board, websiteId, body.claimToken);
+  await wishlistGiftChanged(board, websiteId, 'ungifted');
   return { success: true };
 });

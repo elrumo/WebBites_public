@@ -12,7 +12,8 @@
  *   rssSubscriptions per user. Owns the read cutoffs, the unread counter and
  *                    the per-feed extraction preference.
  *   rssReadMarks     per user, per item. Only for items read *after* the last
- *                    mark-all-read, which is what keeps this table bounded.
+ *                    mark-all-read, plus the last month's: they are what
+ *                    "articles read this month" is counted from.
  *   rssReadLater     per user, per item. The "Read later" shelf: same row
  *                    shape as a read mark, but nothing ever purges it in
  *                    bulk — the whole point is that it survives
@@ -901,6 +902,13 @@ export async function markItemUnread(
 
     if (!existing) return { changed: false };
 
+    // Under a mark-all-read cutoff the item is read with or without its mark
+    // (see `purgeReadMarks`, which keeps recent ones), so removing it would only
+    // make the counter wrong.
+    const publishedAt = item.get('publishedAt') as Date | undefined;
+    const cutoff = readCutoffFor(subscription);
+    if (publishedAt && cutoff && publishedAt.getTime() <= cutoff.getTime()) return { changed: false };
+
     await existing.destroy({ useMasterKey: true });
     await adjustUnreadCount(subscription, 1);
     return { changed: true };
@@ -909,8 +917,10 @@ export async function markItemUnread(
 /**
  * Mark-all-read is a cutoff move plus a counter reset — one write per
  * subscription regardless of how many articles it covers. The now-redundant
- * marks below the new cutoff are deleted so the table stays bounded, but that
- * cleanup does not affect correctness: the cutoff alone already answers.
+ * marks below the new cutoff are deleted once they are a month old so the table
+ * stays bounded, but that cleanup does not affect correctness: the cutoff alone
+ * already answers. The recent ones stay for the count of articles actually read
+ * in the last week or month, which marking the rest as read must not reset.
  */
 export async function markAllRead(userId: string, subscriptions: Parse.Object[]): Promise<number> {
     const now = new Date();
@@ -928,14 +938,19 @@ export async function markAllRead(userId: string, subscriptions: Parse.Object[])
     return purged;
 }
 
+/** A little over the longest period articles read are counted for (a month, see bookmarkStats.ts). */
+const KEEP_READ_MARKS_DAYS = 32;
+
 async function purgeReadMarks(userId: string, feed: Parse.Object | undefined): Promise<number> {
     if (!feed?.id) return 0;
 
+    const cutoff = new Date(Date.now() - KEEP_READ_MARKS_DAYS * 86_400_000);
     let purged = 0;
     while (true) {
         const query = new Parse.Query(ReadMarks);
         query.equalTo('user', userPointer(userId));
         query.equalTo('feed', feedPointer(feed.id));
+        query.lessThan('readAt', cutoff);
         query.limit(100);
         const rows = await query.find({ useMasterKey: true });
         if (rows.length === 0) break;

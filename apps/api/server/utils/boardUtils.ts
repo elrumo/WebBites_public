@@ -25,6 +25,7 @@ import {
 } from './boardSharing';
 import { notifyBoardAudience } from './boardNotifications';
 import { boardKeepsOutOfEverything, reconcileEverything } from './boardPrivacy';
+import { wishlistItemAdded, wishlistItemsRemoved } from './wishlistTodos';
 import { siteUrl } from '#root/server/utils/site';
 
 const Boards = Parse.Object.extend('boards');
@@ -433,8 +434,8 @@ export async function getBoardBookmarkEntries(
   });
 }
 
-/** What `serializeBoardItems` sends besides the columns every board page reads. */
-export const NOTE_FIELDS = ['textNote', 'user'];
+/** What `serializeBoardItems` sends besides the columns every board page reads: the viewer's own bookmarks only. */
+export const VIEWER_FIELDS = ['textNote', 'user', 'openedAt', 'todoStatus', 'remindAt', 'remindVia'];
 
 /**
  * Board entries as the API returns them, each with who added it (`owner` on a
@@ -447,6 +448,7 @@ export async function serializeBoardItems(entries: Parse.Object[], viewer: Parse
   names.set(viewer.id, displayName(viewer));
   return entries.map((entry) => {
     const website = entry.get('website');
+    const own = !!website && website.get('user')?.id === viewer.id;
     const adderId = entry.get('owner')?.id ?? null;
     return {
       membershipId: entry.id,
@@ -469,7 +471,14 @@ export async function serializeBoardItems(entries: Parse.Object[], viewer: Parse
         productCard: website.get('productCard') || null,
         // A note's card is its text, drawn as the HTML it is. Only the viewer's own: on a shared
         // board another member's would run in the viewer's page.
-        textNote: website.get('user')?.id === viewer.id ? website.get('textNote') : undefined,
+        textNote: own ? website.get('textNote') : undefined,
+        // Likewise what someone has opened, plans to do and is reminded of is their business alone.
+        ...(own ? {
+          opened: Boolean(website.get('openedAt')),
+          todoStatus: website.get('todoStatus') || '',
+          remindAt: website.get('remindAt')?.toISOString() ?? '',
+          remindVia: website.get('remindVia') || '',
+        } : {}),
       } : null,
     };
   });
@@ -523,6 +532,7 @@ export async function addBookmarkToBoard(
     setMeta(existing);
     await existing.save(null, { useMasterKey: true });
     await keepOutOfEverythingIfNeeded(board, websiteId, ownerId);
+    await wishlistItemAdded(board, websiteId, ownerId);
     return 'reactivated';
   }
 
@@ -536,6 +546,7 @@ export async function addBookmarkToBoard(
   entry.setACL(makeOwnerAcl(ownerId));
   await entry.save(null, { useMasterKey: true });
   await keepOutOfEverythingIfNeeded(board, websiteId, ownerId);
+  await wishlistItemAdded(board, websiteId, ownerId);
   return 'created';
 }
 
@@ -850,6 +861,7 @@ export async function softDeleteBoard(board: Parse.Object): Promise<number> {
     await reconcileEverything(ownerId, websiteIds).catch((error: any) =>
       console.error('[boards] returning bookmarks to Everything failed:', error?.message || error));
   }
+  await wishlistItemsRemoved(board, websiteIds);
 
   return totalDeleted;
 }

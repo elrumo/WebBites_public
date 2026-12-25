@@ -35,7 +35,9 @@ const quiet = { log() {} };
   ({ Parse, added } = fake({ url: { type: 'String' } }));
   await ensureFields(Parse, 'websites', WEBSITE_FIELDS, quiet);
   assert.deepEqual(added.openedAt, { type: 'Date' });
-  ({ Parse, added } = fake({ openedAt: { type: 'Date' } }));
+  assert.deepEqual(added.remindAt, { type: 'Date' });
+  assert.deepEqual(added.todoStatus, { type: 'String' });
+  ({ Parse, added } = fake(WEBSITE_FIELDS));
   await ensureFields(Parse, 'websites', WEBSITE_FIELDS, quiet);
   assert.deepEqual(added, {});
 

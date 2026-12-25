@@ -28,7 +28,7 @@ import {
   nextDigestRun, parseDigestAnswer, pickCandidates, renderDigestHtml, sanitizePayload,
   type CandidateItem, type DigestFrequency, type DigestPayload, type DigestSettings, type StatsEmailFrequency,
 } from './digestCore';
-import { computeBookmarkStats, PERIOD_DAYS, HEATMAP_DAYS, type BookmarkStats, type StatsPeriod, type StatsRow } from './bookmarkStats';
+import { computeBookmarkStats, PERIOD_DAYS, HEATMAP_DAYS, type ActivityInput, type BookmarkStats, type StatsPeriod, type StatsRow } from './bookmarkStats';
 import { statsDigestEmail } from '../../emailTemplates/statsDigestTemplate';
 import { userHasPlanFeature } from './plans';
 import { notifyDigest } from './digestPush';
@@ -287,7 +287,7 @@ export async function storeDigest(userId: string, payload: DigestPayload, trigge
   return row.save(null, { useMasterKey: true });
 }
 
-async function accountEmail(userId: string): Promise<{ email: string | null; name: string }> {
+export async function accountEmail(userId: string): Promise<{ email: string | null; name: string }> {
   const user = await new Parse.Query(Parse.User).get(userId, { useMasterKey: true }).catch(() => null);
   const email = user?.get('email') || null;
   return { email, name: user?.get('name') || user?.get('firstName') || '' };
@@ -445,49 +445,84 @@ export async function findDueStatsEmails(limit: number): Promise<Parse.Object[]>
 
 // ─── Bookmark stats ──────────────────────────────────────────────────────────
 
+const isHiddenRow = (r: Parse.Object): boolean => {
+  const hidden = r.get('hiddenFrom');
+  return Boolean(Array.isArray(hidden) ? hidden.length : hidden); // Private stays private
+};
+
+const STATS_COLUMNS = ['createdAt', 'type', 'tags', 'url', 'siteTitle', 'aiSummary', 'hiddenFrom', 'OGImage', 'openedAt'];
+
+function statsRow(r: Parse.Object): StatsRow {
+  const summary = r.get('aiSummary');
+  return {
+    id: r.id,
+    createdAt: r.createdAt as Date,
+    type: r.get('type') || 'website',
+    tags: r.get('tags') || [],
+    url: r.get('url') || null,
+    title: r.get('siteTitle') || null,
+    summary: typeof summary === 'string' ? summary : null,
+    image: r.get('OGImage') || null,
+    openedAt: r.get('openedAt') || null,
+  };
+}
+
+const liveWebsites = (userId: string) =>
+  new Parse.Query('websites').equalTo('user', userPointer(userId)).notEqualTo('isDeleted', true);
+
 /** The saves a stats run needs: the period, the one before it, and the heatmap's 26 weeks. */
 export async function loadStatsRows(userId: string, period: StatsPeriod, now: Date): Promise<{ rows: StatsRow[]; allTime: number }> {
   initParseForBoards();
   const days = Math.max(PERIOD_DAYS[period] * 2, HEATMAP_DAYS);
   const since = new Date(now.getTime() - days * 86_400_000);
-  const base = () => new Parse.Query('websites').equalTo('user', userPointer(userId)).notEqualTo('isDeleted', true);
 
-  const allTime = await base().count({ useMasterKey: true }).catch(() => 0);
+  const allTime = await liveWebsites(userId).count({ useMasterKey: true }).catch(() => 0);
   const rows: StatsRow[] = [];
   let cursor: Date | null = null;
   // Newest first, paged by createdAt: skip() gets slow and capped on large libraries.
   for (let page = 0; page < 10; page++) {
-    const q = base()
+    const q = liveWebsites(userId)
       .greaterThan('createdAt', since)
       .descending('createdAt')
       .limit(1000)
-      .select(['createdAt', 'type', 'tags', 'url', 'siteTitle', 'aiSummary', 'hiddenFrom']);
+      .select(STATS_COLUMNS);
     if (cursor) q.lessThan('createdAt', cursor);
     const batch = await q.find({ useMasterKey: true });
-    for (const r of batch) {
-      const hidden = r.get('hiddenFrom');
-      if (Array.isArray(hidden) ? hidden.length : hidden) continue; // Private stays private
-      const summary = r.get('aiSummary');
-      rows.push({
-        createdAt: r.createdAt as Date,
-        type: r.get('type') || 'website',
-        tags: r.get('tags') || [],
-        url: r.get('url') || null,
-        title: r.get('siteTitle') || null,
-        summary: typeof summary === 'string' ? summary : null,
-      });
-    }
+    for (const r of batch) if (!isHiddenRow(r)) rows.push(statsRow(r));
     if (batch.length < 1000) break;
     cursor = batch[batch.length - 1].createdAt as Date;
   }
   return { rows, allTime };
 }
 
+/**
+ * What the user opened, read and finished in the period. A part that cannot be counted is 0 rather than an
+ * error: the rest of the stats are still worth showing.
+ */
+export async function loadActivity(userId: string, period: StatsPeriod, now: Date): Promise<ActivityInput> {
+  initParseForBoards();
+  const from = new Date(now.getTime() - PERIOD_DAYS[period] * 86_400_000);
+  const zero = (what: string) => (error: any) => { console.error(`[digest] counting ${what} failed:`, error?.message); return 0; };
+  // Counted like the to-do filter counts them: without the hidden ones.
+  const todos = (status: 'todo' | 'done') =>
+    liveWebsites(userId).equalTo('todoStatus', status).notContainedIn('hiddenFrom', ['library', 'everywhere', 'board']);
+  // ponytail: opened is capped at 1000 a period, which a person does not reach.
+  const [opened, articlesRead, todosDone, todosOpen] = await Promise.all([
+    liveWebsites(userId).greaterThanOrEqualTo('openedAt', from).descending('openedAt').limit(1000).select(STATS_COLUMNS)
+      .find({ useMasterKey: true }).catch((error) => { zero('opened bookmarks')(error); return [] as Parse.Object[]; }),
+    new Parse.Query('rssReadMarks').equalTo('user', userPointer(userId)).greaterThanOrEqualTo('readAt', from)
+      .count({ useMasterKey: true }).catch(zero('articles read')),
+    todos('done').greaterThanOrEqualTo('doneAt', from).count({ useMasterKey: true }).catch(zero('finished to-dos')),
+    todos('todo').count({ useMasterKey: true }).catch(zero('open to-dos')),
+  ]);
+  return { opened: opened.filter((r) => !isHiddenRow(r)).map(statsRow), articlesRead, todosDone, todosOpen };
+}
+
 export async function statsForUser(userId: string, period: StatsPeriod, timezone?: string, now: Date = new Date()): Promise<BookmarkStats> {
   const settings = await getSettingsRow(userId);
   const tz = timezone || settings?.get('timezone') || 'UTC';
-  const { rows, allTime } = await loadStatsRows(userId, period, now);
-  return computeBookmarkStats(rows, { period, now, timezone: tz, allTime });
+  const [{ rows, allTime }, activity] = await Promise.all([loadStatsRows(userId, period, now), loadActivity(userId, period, now)]);
+  return computeBookmarkStats(rows, { period, now, timezone: tz, allTime, activity });
 }
 
 /** Sends the stats email now and schedules the next one. Returns false when there is nobody to send to. */

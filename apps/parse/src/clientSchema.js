@@ -50,9 +50,17 @@ const USER_FIELDS = {
  *
  * `openedAt`: when the owner last opened the bookmark (the web modal, the app's detail view).
  * No value means it was never opened, which is what "show me what I haven't read" asks for.
+ *
+ * `todoStatus`, `doneAt`, `todoSource`, `remindAt` and `remindVia`: the to-do state and the reminder,
+ * see todoState.js. (Old databases may also hold a boolean `done`, which nothing reads any more.)
  */
 const WEBSITE_FIELDS = {
   openedAt: { type: 'Date' },
+  todoStatus: { type: 'String' },
+  doneAt: { type: 'Date' },
+  todoSource: { type: 'String' },
+  remindAt: { type: 'Date' },
+  remindVia: { type: 'String' },
 };
 
 /** Adds the columns in `fields` that `className` lacks, with the master key. Existing columns stay as they are. */

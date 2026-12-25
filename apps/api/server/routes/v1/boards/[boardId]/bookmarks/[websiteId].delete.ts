@@ -6,6 +6,7 @@ import {
 } from '#root/server/utils/boardUtils';
 import { canRemoveBookmark } from '#root/server/utils/boardAccessRules';
 import { notifyBoardAudience } from '#root/server/utils/boardNotifications';
+import { wishlistItemsRemoved } from '#root/server/utils/wishlistTodos';
 import { defineRouteMeta } from 'nitro'
 
 defineRouteMeta({
@@ -52,6 +53,7 @@ export default defineHandler(async (event) => {
     // Out of a board that kept it out of Everything; back in, unless another board does.
     await reconcileEverything(auth.userId, [websiteId]).catch((error: any) =>
       console.error('[boards] returning a bookmark to Everything failed:', error?.message || error));
+    await wishlistItemsRemoved(board, [websiteId]);
     await notifyBoardAudience(board, auth.userId, 'item_removed', { websiteIds: [websiteId] });
   }
 

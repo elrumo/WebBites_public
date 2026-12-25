@@ -54,7 +54,10 @@ export default defineConfig({
     // Custom digests (see docs/digest-feature-architecture.md). Scheduled, but
     // each task is a no-op (one log line) unless DIGEST_SCHEDULER=on /
     // DIGEST_STATS_SCHEDULER=on. Read the enable checklist before flipping them.
-    '*/15 * * * *': ['digest:dispatch'],
+    // `boards:wishlistTodos` marks gifted wishlist items done once their reveal date has passed.
+    '*/15 * * * *': ['digest:dispatch', 'boards:wishlistTodos'],
+    // Bookmark reminders that are due
+    '*/5 * * * *': ['bookmarks:reminders'],
     '5 * * * *': ['digest:statsDispatch']
   },
   

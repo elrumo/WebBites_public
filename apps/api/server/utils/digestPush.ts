@@ -1,5 +1,6 @@
 /**
- * Push for a freshly written digest: device-token storage and the send.
+ * Push to the native apps: device-token storage and the send, for a freshly
+ * written digest and for bookmark reminders (reminders.ts).
  *
  * `digestDevices` (created on first save, owner-only ACL, erased in
  * `beforeDelete`): `user`, `token` (lowercase hex), `environment`
@@ -94,40 +95,52 @@ export function digestAlert(digestId: string, payload: Pick<DigestPayload, 'titl
  * Sends the alert to every device in `devices`; drops tokens Apple says are dead.
  * Returns how many were delivered, or null when push is not configured.
  */
-export async function pushDigestToDevices(devices: ApnsDevice[], digestId: string, payload: DigestPayload, deps: PushDeps): Promise<number | null> {
+export async function pushAlertToDevices(devices: ApnsDevice[], alert: ApnsAlert, deps: PushDeps): Promise<number | null> {
   if (!deps.config) {
     if (!warnedUnconfigured) {
       warnedUnconfigured = true;
-      console.log('[digest] APNs is not configured (APNS_KEY_P8, APNS_KEY_ID, APNS_TEAM_ID, APNS_BUNDLE_ID): digest push is off');
+      console.log('[push] APNs is not configured (APNS_KEY_P8, APNS_KEY_ID, APNS_TEAM_ID, APNS_BUNDLE_ID): push is off');
     }
     return null;
   }
   if (!devices.length) return 0;
-  const results = await deps.send(deps.config, devices, digestAlert(digestId, payload));
+  const results = await deps.send(deps.config, devices, alert);
   let delivered = 0;
   for (let i = 0; i < results.length; i++) {
     if (results[i].ok) delivered++;
     else if (isDeadToken(results[i])) await Promise.resolve(deps.onDead(devices[i].token)).catch(() => { });
-    else console.error(`[digest] push failed (${results[i].status} ${results[i].reason || ''})`);
+    else console.error(`[push] failed (${results[i].status} ${results[i].reason || ''})`);
   }
   return delivered;
 }
 
-/** Wired to Parse and the real APNs. Swallows every failure. */
-export async function notifyDigest(userId: string, digestId: string, payload: DigestPayload): Promise<number | null> {
+export const pushDigestToDevices = (devices: ApnsDevice[], digestId: string, payload: DigestPayload, deps: PushDeps) =>
+  pushAlertToDevices(devices, digestAlert(digestId, payload), deps);
+
+/** Whether this server can push at all. The apps schedule their own notifications when it cannot. */
+export const pushConfigured = (): boolean => loadApnsConfig() !== null;
+
+/**
+ * Sends an alert to all of a user's devices, wired to Parse and the real APNs. Swallows every
+ * failure. Returns how many got it, or null when push is not configured or the send broke.
+ */
+export async function pushToUser(userId: string, alert: ApnsAlert): Promise<number | null> {
   try {
     const config = loadApnsConfig();
-    if (!config) return await pushDigestToDevices([], digestId, payload, { config: null, send: sendApnsAlert, onDead: () => { } });
+    if (!config) return await pushAlertToDevices([], alert, { config: null, send: sendApnsAlert, onDead: () => { } });
     initParseForBoards();
     const rows = await new Parse.Query(Devices).equalTo('user', userPointer(userId)).limit(MAX_DEVICES_PER_USER).find({ useMasterKey: true });
     const devices: ApnsDevice[] = rows.map((r) => ({ token: r.get('token'), environment: asApnsEnvironment(r.get('environment'), config.environment) }));
-    return await pushDigestToDevices(devices, digestId, payload, {
+    return await pushAlertToDevices(devices, alert, {
       config,
       send: sendApnsAlert,
       onDead: async (token) => { await Promise.all(rows.filter((r) => r.get('token') === token).map((r) => r.destroy({ useMasterKey: true }))); },
     });
   } catch (error: any) {
-    console.error('[digest] push failed:', error?.message);
+    console.error('[push] failed:', error?.message);
     return null;
   }
 }
+
+export const notifyDigest = (userId: string, digestId: string, payload: DigestPayload): Promise<number | null> =>
+  pushToUser(userId, digestAlert(digestId, payload));
