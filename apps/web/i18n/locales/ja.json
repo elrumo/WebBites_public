@@ -707,6 +707,12 @@
     "grid_columns": "列数",
     "grid_columns_auto": "自動",
     "grid_view": "グリッド表示",
+    "group_by_date": "日付でグループ化",
+    "group_by_date_options": {
+      "off": "オフ",
+      "periods": "期間",
+      "days": "日付ごと"
+    },
     "image_ratio": {
       "original": "オリジナル"
     },
@@ -1578,6 +1584,10 @@
         "noteLink": {
           "title": "メモにリンク",
           "subtitle": "別のメモへのリンク・メンション・カード"
+        },
+        "tag": {
+          "title": "タグ",
+          "subtitle": "メモとブックマークに #タグ を追加"
         }
       },
       "groups": {
@@ -2200,7 +2210,14 @@
   "bookmark_group": {
     "add_to_board": "ボードに追加",
     "board_empty_title": "このボードは空です",
-    "board_empty_message": "ブックマークカードのオプションメニューから、コレクション内のブックマークをこのボードに追加できます。"
+    "board_empty_message": "ブックマークカードのオプションメニューから、コレクション内のブックマークをこのボードに追加できます。",
+    "date_groups": {
+      "today": "今日",
+      "yesterday": "昨日",
+      "previous_7_days": "過去7日間",
+      "previous_30_days": "過去30日間",
+      "count": "{count}件"
+    }
   },
   "bookmark_options": {
     "remove_from_board": "ボードから削除",
@@ -3012,6 +3029,80 @@
     "settings_needs_link": "ほしい物リストを開いてもらうには、リンクで共有してください。",
     "settings_open": "ほしい物リストを開く",
     "settings_error": "ほしい物リストを更新できませんでした"
+  },
+  "offline": {
+    "title": "オフライン",
+    "offline": "オフライン",
+    "syncing": "変更を送信しています…",
+    "attention": "{count}件の変更に対応が必要です | {count}件の変更に対応が必要です",
+    "pending": "未送信の変更{count}件 | 未送信の変更{count}件",
+    "needs_attention": "サーバーが受け付けなかった変更",
+    "description_offline": "引き続き閲覧、編集、保存ができます。変更はオンラインに戻ったときに送信されます。",
+    "description_no_copy": "ライブラリはまだこのデバイスにコピーされていません。いま保存した内容は、オンラインに戻ったときに送信されます。",
+    "description_syncing": "オフライン中の変更を送信しています。",
+    "description_ready": "ライブラリはこのデバイスにあるため、接続がなくても閲覧、編集、保存ができます。",
+    "copying": "ライブラリをこのデバイスにコピーしています…",
+    "retry": "もう一度試す",
+    "retry_all": "すべてもう一度試す",
+    "discard": "破棄",
+    "gone": "別のデバイスで削除されました。",
+    "needs_connection": "この操作には接続が必要です。",
+    "locked_board": "ロックされたボードはこのデバイスに保存されません。",
+    "kept_bookmarks": "このデバイスのブックマーク",
+    "updated": "最終更新",
+    "update_now": "今すぐ更新",
+    "not_kept": "Privateのブックマークとロックされたボードの内容は、このデバイスに保存されることはありません。動画、PDF、ウェブページには引き続き接続が必要です。",
+    "logout_title": "まだ送信されていない変更が{count}件あります | まだ送信されていない変更が{count}件あります",
+    "logout_description": "いまログアウトすると、このデバイスから削除されます。",
+    "logout_confirm": "それでもログアウト",
+    "kinds": {
+      "bookmark": "ブックマーク",
+      "board": "ボード",
+      "settings": "設定"
+    }
+  },
+  "references": {
+    "references": "参照",
+    "linked_from": "リンク元",
+    "board": "ボード",
+    "board_not_found": "このボードは存在しないか、あなたに共有されていません。",
+    "tag_picker": {
+      "label": "タグを追加",
+      "create": "新しいタグ「{tag}」"
+    },
+    "graph": {
+      "title": "グラフ",
+      "description": "ブックマーク、ボード、タグのつながり。",
+      "items": "{count}件 | {count}件",
+      "some_items": "{total}件中{count}件",
+      "links": "つながり{count}件 | つながり{count}件",
+      "kinds": {
+        "note": "メモ",
+        "bookmark": "ブックマーク",
+        "board": "ボード",
+        "tag": "タグ"
+      },
+      "legend": {
+        "note": "メモ",
+        "bookmark": "ブックマーク",
+        "board": "ボード",
+        "tag": "タグ"
+      },
+      "reach": "表示範囲",
+      "reach_near": "直接",
+      "reach_far": "周辺",
+      "reach_all": "すべて",
+      "search": "グラフを検索",
+      "all_items": "すべての項目",
+      "open": "開く",
+      "focus": "この周辺を表示",
+      "zoom_in": "拡大",
+      "zoom_out": "縮小",
+      "fit": "画面に合わせる",
+      "loading": "ライブラリをこのデバイスにコピーしています…",
+      "empty_title": "まだつながりがありません",
+      "empty_text": "メモで [[ と入力するとほかのメモ、ブックマーク、ボードにリンクでき、# と入力するとタグを追加できます。つなげたものはここに表示されます。"
+    }
   },
   "todos": {
     "title": "To Do",

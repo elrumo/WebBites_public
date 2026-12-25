@@ -1,16 +1,17 @@
 <template>
   <Teleport to="body">
     <div
-      v-if="state.active && state.rect"
+      v-if="state.active && state.rect && (rows.length || state.query)"
       ref="panel"
       class="wb-notepick"
       :style="position"
       role="listbox"
-      :aria-label="$t('note_links.picker.label')"
+      :aria-label="$t(isTag ? 'references.tag_picker.label' : 'note_links.picker.label')"
       @mousedown.prevent
+      @pointerdown.stop
     >
       <p class="wb-notepick__heading">
-        {{ state.query.trim() ? $t('note_links.picker.results') : $t('note_links.picker.recent') }}
+        {{ heading }}
         <UIcon v-if="loading" name="i-lucide-loader-circle" class="wb-notepick__spinner" />
       </p>
 
@@ -25,19 +26,29 @@
         @mouseenter="selected = index"
         @click="choose(row)"
       >
-        <span class="wb-notepick__icon"><UIcon :name="row.icon" /></span>
+        <span class="wb-notepick__icon">
+          <span v-if="row.emoji">{{ row.emoji }}</span>
+          <UIcon v-else :name="row.icon" :style="row.color ? { color: row.color } : undefined" />
+        </span>
         <span class="wb-notepick__text">
           <span class="wb-notepick__title">{{ row.title }}</span>
           <span v-if="row.subtitle" class="wb-notepick__subtitle">{{ row.subtitle }}</span>
         </span>
+        <span v-if="row.count" class="wb-notepick__count">{{ row.count }}</span>
       </button>
 
       <p v-if="!rows.length && !loading" class="wb-notepick__empty">
         {{ $t('note_links.picker.empty') }}
       </p>
 
-      <!-- How the link will look: Craft's choice of link styles. -->
-      <div class="wb-notepick__styles" role="radiogroup" :aria-label="$t('note_links.insert_as')">
+      <!-- How the link will look: Craft's choice of link styles. A board is always a mention. -->
+      <div
+        v-if="hasStyles"
+        class="wb-notepick__styles"
+        :class="{ 'is-off': rows[selected]?.kind === 'board' }"
+        role="radiogroup"
+        :aria-label="$t('note_links.insert_as')"
+      >
         <span class="wb-notepick__styles-label">{{ $t('note_links.insert_as') }}</span>
         <button
           v-for="option in NOTE_LINK_STYLES"
@@ -59,68 +70,111 @@
 <script setup>
   import { computed, nextTick, ref, watch } from 'vue'
   import { useI18n } from 'vue-i18n'
+  import { useStore } from '~/stores/myStore'
   import { useNoteLinks } from '~/composables/useNoteLinks'
-  import { NOTE_LINK_STYLES, bookmarkIcon } from '~/utils/noteLinks'
-  import { dismissNoteLinkTrigger } from './extensions/NoteLinks'
+  import { NOTE_LINK_STYLES } from '~/utils/noteLinks'
+  import { NoteLinkTriggerKey, dismissTrigger } from './extensions/NoteLinks'
+  import { TagTriggerKey } from './extensions/References'
 
   /**
-   * The "[[" picker: find a note (or any bookmark) to link to, or make a new
-   * note from what was typed, and choose how the link should look. The
-   * trigger itself — where "[[" is and what follows it — is NoteLinkTrigger's.
+   * The picker behind "[[" and "#". After "[[" it finds a note, any other
+   * bookmark or a board to link to, or makes a new note from what was typed;
+   * after "#" it finds a tag, or makes one. The triggers themselves (where
+   * they are and what follows them) are in the extensions.
    */
   const props = defineProps({
     editor: { type: Object, default: null },
-    /** `{ active, query, from, to, rect }` from NoteLinkTrigger. */
+    /** `{ active, query, from, to, rect }` from the trigger. */
     state: { type: Object, required: true },
+    kind: { type: String, default: 'link' }, // or 'tag'
     /** The bookmark being edited — never offered as a link to itself. */
     excludeId: { type: String, default: '' },
+    /** Whether a link can be more than a mention here. */
+    styles: { type: Boolean, default: true },
   })
 
   const { t } = useI18n()
+  const store = useStore()
   const { searchNotes, createNote, preferredStyle, rememberStyle } = useNoteLinks()
+  const { list: listTags } = useTags()
 
   const PANEL_WIDTH = 340
   const PANEL_MAX_HEIGHT = 400
+  const MAX_BOARDS = 4
+
+  const isTag = computed(() => props.kind === 'tag')
+  const hasStyles = computed(() => props.styles && !isTag.value)
 
   const panel = ref(null)
   const results = ref([])
   const loading = ref(false)
   const selected = ref(0)
-  const style = ref(preferredStyle())
+  const style = ref(props.styles ? preferredStyle() : 'mention')
+
+  const heading = computed(() => {
+    const isSearch = Boolean(props.state.query.trim())
+    if (isTag.value) return t('bookmark_details.tags')
+    return t(isSearch ? 'note_links.picker.results' : 'note_links.picker.recent')
+  })
+
+  const boardRows = computed(() => {
+    const query = props.state.query.trim().toLowerCase()
+    if (isTag.value || !query) return []
+    return store.boards
+      .filter((board) => board.kind !== 'folder' && board.name?.toLowerCase().includes(query))
+      .slice(0, MAX_BOARDS)
+      .map((board) => ({
+        key: `board ${board.id}`, kind: 'board', id: board.id, title: board.name,
+        subtitle: t('references.board'), icon: 'i-tabler-folder', emoji: board.icon, color: board.color,
+      }))
+  })
 
   const rows = computed(() => {
-    const list = results.value.map((hit) => ({ key: hit.id, kind: 'note', ...hit }))
     const query = props.state.query.trim()
-    if (query && !list.some((row) => row.title.toLowerCase() === query.toLowerCase())) {
-      list.push({
-        key: '__create',
-        kind: 'create',
-        title: t('note_links.picker.create', { title: query }),
-        icon: 'i-lucide-file-plus',
-      })
+    const list = [...results.value, ...boardRows.value]
+    if (query && !list.some((row) => row.kind !== 'board' && row.name.toLowerCase() === query.toLowerCase())) {
+      list.push(isTag.value
+        ? { key: '__create', kind: 'tag', name: query, title: t('references.tag_picker.create', { tag: query }), icon: 'i-lucide-plus' }
+        : { key: '__create', kind: 'create', name: query, title: t('note_links.picker.create', { title: query }), icon: 'i-lucide-file-plus' })
     }
     return list
   })
+
+  async function searchTags(query) {
+    const { tags } = await listTags(query, 0, 'count', 8)
+    const lower = query.toLowerCase()
+    // What starts with it before what only has it somewhere.
+    const rank = ({ name }) => (name.toLowerCase() === lower ? 0 : name.toLowerCase().startsWith(lower) ? 1 : 2)
+    return tags.map((tag) => ({ ...tag, name: tag.name.replace(/^#+/, '') })).sort((a, b) => rank(a) - rank(b))
+      .map(({ name, count }) => ({ key: name, kind: 'tag', name, title: name, icon: 'i-lucide-hash', count }))
+  }
+
+  const search = async (query) => (isTag.value
+    ? searchTags(query)
+    : (await searchNotes(query, { excludeId: props.excludeId })).map((hit) => ({ ...hit, key: hit.id, kind: 'note', name: hit.title })))
 
   let searchTimer = 0
   let searchToken = 0
 
   watch(() => [props.state.active, props.state.query], ([active, query], previous) => {
     if (!active) return
-    if (!previous?.[0]) style.value = preferredStyle()
+    if (!previous?.[0]) {
+      results.value = []
+      if (props.styles) style.value = preferredStyle()
+    }
     selected.value = 0
     clearTimeout(searchTimer)
-    searchTimer = setTimeout(() => runSearch(query), query ? 160 : 0)
+    searchTimer = setTimeout(() => runSearch(query), query ? 80 : 0)
   })
 
   async function runSearch(query) {
     const token = ++searchToken
     loading.value = true
     try {
-      const hits = await searchNotes(query, { excludeId: props.excludeId })
+      const hits = await search(query)
       if (token === searchToken) results.value = hits
     } catch (error) {
-      console.error('[noteLinks] search failed', error)
+      console.error('[references] search failed', error)
       if (token === searchToken) results.value = []
     } finally {
       if (token === searchToken) loading.value = false
@@ -149,19 +203,18 @@
     const { from, to } = props.state
     if (!editor || from === null) return
 
-    let note = row
+    if (row.kind === 'tag') return editor.chain().focus().insertTag(row.name, { from, to }).run()
+    if (row.kind === 'board') return editor.chain().focus().insertBoardLink(row, { from, to }).run()
     if (row.kind === 'create') {
       const title = props.state.query.trim()
       // Take the "[[title" out now, so nothing can be typed into it while
       // the note is being made; the link goes where it was.
       editor.chain().focus().deleteRange({ from, to }).run()
       const id = await createNote(title)
-      if (!id) return
-      note = { id, title }
-      editor.chain().focus().insertNoteLink(note, style.value, { from, to: from }).run()
+      if (id) editor.chain().focus().insertNoteLink({ id, title }, style.value, { from, to: from }).run()
       return
     }
-    editor.chain().focus().insertNoteLink({ id: note.id, title: note.title }, style.value, { from, to }).run()
+    editor.chain().focus().insertNoteLink({ id: row.id, title: row.title }, style.value, { from, to }).run()
   }
 
   function move(delta) {
@@ -182,10 +235,16 @@
         move(-1)
         return true
       case 'Enter':
-        if (!rows.value.length) return false
+        // A "#" alone is not asking for a tag yet.
+        if (!rows.value.length || (isTag.value && !props.state.query)) return false
         choose(rows.value[selected.value])
         return true
       case 'Tab': {
+        if (isTag.value) {
+          if (rows.value.length) choose(rows.value[selected.value])
+          return true
+        }
+        if (!hasStyles.value) return true
         // Tab cycles the link style, so the keyboard can choose it too.
         const index = NOTE_LINK_STYLES.indexOf(style.value)
         const step = event.shiftKey ? -1 : 1
@@ -193,7 +252,7 @@
         return true
       }
       case 'Escape':
-        dismissNoteLinkTrigger(props.editor)
+        dismissTrigger(props.editor, isTag.value ? TagTriggerKey : NoteLinkTriggerKey)
         return true
       default:
         return false
@@ -264,12 +323,20 @@
   @apply truncate text-xs text-neutral-500 dark:text-neutral-400;
 }
 
+.wb-notepick__count {
+  @apply ml-auto shrink-0 pr-1 text-xs tabular-nums text-neutral-500 dark:text-neutral-400;
+}
+
 .wb-notepick__empty {
   @apply px-2.5 py-2 text-sm text-neutral-500 dark:text-neutral-400;
 }
 
 .wb-notepick__styles {
   @apply mt-1 flex shrink-0 flex-wrap items-center gap-1 border-t border-neutral-900/[0.06] px-1.5 pt-2 pb-0.5 dark:border-white/10;
+}
+
+.wb-notepick__styles.is-off {
+  @apply opacity-40;
 }
 
 .wb-notepick__styles-label {

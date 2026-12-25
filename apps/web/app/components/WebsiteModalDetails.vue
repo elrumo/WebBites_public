@@ -128,17 +128,13 @@
 
             <!-- Notes -->
             <section class="details-field">
-                <UTextarea
+                <LazyNotesField
                     v-model="webToShow.siteNotes"
-                    :rows="3"
-                    autoresize
-                    variant="none"
+                    :bookmark-id="webToShow.objectId"
                     :placeholder="$t('bookmark_details.notes_placeholder')"
-                    class="details-notes"
-                    :ui="{ base: 'resize-none w-full' }"
                     @focus="pageNotesFocused = true"
                     @blur="pageNotesFocused = false"
-                    @update:model-value="debounce(() => saveUpdatedSite(webToShow.objectId, 'siteNotes', webToShow.siteNotes), 400)"
+                    @save="(id, text) => saveUpdatedSite(id, 'siteNotes', text)"
                 />
             </section>
 
@@ -248,6 +244,8 @@
                     </USelectMenu>
                 </TransitionGroup>
             </section>
+
+            <BookmarkReferences :bookmark="webToShow" />
 
             <hr v-if="webToShow.imageText" class="details-divider" />
 

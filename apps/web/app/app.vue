@@ -102,6 +102,11 @@ const store = useStore();
 
 const { isLoggedIn, currentUser } = storeToRefs(store)
 
+// Before the sign-in check below: without a connection it is this device that knows who is signed in.
+if (import.meta.client && /^\/(app|digest|insights)(\/|$)/.test(useRoute().path)) {
+  store.startFor(Parse.User.current()?.id);
+}
+
 
 // Fetch plans client-side only to avoid hydration issues. `fetchPlans` loads
 // the catalogue from the backend's `GET /v1/plans` and owns its own error

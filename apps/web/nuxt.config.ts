@@ -357,6 +357,11 @@ export default defineNuxtConfig({
     '/app': {
       headers: { 'cache-control': 'no-store, no-cache, must-revalidate' },
     },
+    // The page public/sw.js keeps for opening the app offline: only the scripts, nobody's data.
+    '/offline-app': { ssr: false, headers: { 'cache-control': 'no-store' } },
+    // What opens the app offline. Asked for by name, so a kept copy would hold back an update.
+    '/sw.js': { headers: { 'cache-control': 'no-cache' } },
+    '/offline-files.json': { headers: { 'cache-control': 'no-cache' } },
     '/.well-known/apple-app-site-association': {
       headers: { 'content-type': 'application/json' },
     },

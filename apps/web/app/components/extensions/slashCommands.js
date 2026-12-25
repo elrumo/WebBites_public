@@ -127,9 +127,21 @@ export const SLASH_COMMANDS = [
     icon: 'i-lucide-file-symlink',
     group: 'basic',
     action: true,
-    keywords: ['link', 'note', 'page', 'mention', 'backlink', 'wiki', '[['],
+    keywords: ['link', 'note', 'page', 'mention', 'backlink', 'wiki', 'board', 'reference', '[['],
     isActive: () => false,
     run: (chain) => chain.insertContent('[[').run(),
+  },
+  {
+    // The same for "#" and the tag picker.
+    id: 'tag',
+    get title() { return t('editor.slash.items.tag.title') },
+    get subtitle() { return t('editor.slash.items.tag.subtitle') },
+    icon: 'i-lucide-hash',
+    group: 'basic',
+    action: true,
+    keywords: ['tag', 'label', 'hashtag', 'topic', '#'],
+    isActive: () => false,
+    run: (chain) => chain.insertContent('#').run(),
   },
   {
     id: 'image',

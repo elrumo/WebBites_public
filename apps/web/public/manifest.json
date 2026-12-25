@@ -1,7 +1,8 @@
 {
 "name": "WebBites",
 "short_name": "WebBites",
-"start_url": "/",
+"id": "/",
+"start_url": "/app",
 "display": "standalone",
 "description": "The bookmarking tool of the future",
 "lang": "en-US",

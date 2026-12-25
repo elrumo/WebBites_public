@@ -88,14 +88,16 @@
       :ai-enabled="aiEnabled"
     />
 
-    <!-- "[[": link to another note. -->
-    <TiptapNoteLinkMenu
-      v-if="notesEnabled"
-      ref="noteLinkMenu"
-      :editor="editor"
-      :state="noteLinkState"
-      :exclude-id="store.webToShow?.objectId || ''"
-    />
+    <!-- "[[": link to another note, a bookmark or a board. "#": a tag. -->
+    <template v-if="notesEnabled">
+      <TiptapReferenceMenu
+        ref="noteLinkMenu"
+        :editor="editor"
+        :state="noteLinkState"
+        :exclude-id="store.webToShow?.objectId || ''"
+      />
+      <TiptapReferenceMenu ref="tagMenu" kind="tag" :editor="editor" :state="tagState" />
+    </template>
 
     <TiptapBlockMenu
       :editor="editor"
@@ -109,7 +111,7 @@
 </template>
 
 <script setup>
-  import { ref, onMounted, onBeforeUnmount, watch } from 'vue'
+  import { ref, inject, onMounted, onBeforeUnmount, watch } from 'vue'
   import { storeToRefs } from 'pinia'
   import { useStore } from '~/stores/myStore'
   import Parse from 'parse'
@@ -131,8 +133,10 @@
   import { SlashCommand } from './extensions/SlashCommand'
   import { AiTarget } from './extensions/AiTarget'
   import { NoteMention, NoteCard, NoteLinkCommands, NoteLinkTrigger } from './extensions/NoteLinks'
+  import { NoteBoard, NoteTag, References, TagTrigger } from './extensions/References'
   import { useNoteLinks } from '~/composables/useNoteLinks'
-  import { noteIdFromHref } from '~/utils/noteLinks'
+  import { useReferences } from '~/composables/useReferences'
+  import { referenceFromHref } from '~/utils/noteReferences'
   import { matchSlashCommands } from './extensions/slashCommands'
   import { Editor, EditorContent } from '@tiptap/vue-3'
   import { FloatingMenu } from '@tiptap/vue-3/menus'
@@ -217,7 +221,21 @@
   const notesEnabled = !newBookmark
   const noteLinkMenu = ref(null)
   const noteLinkState = ref({ active: false, query: '', from: null, to: null, rect: null })
-  const { openNote, ensureSummary, preferredStyle } = useNoteLinks()
+  const { ensureSummary, preferredStyle } = useNoteLinks()
+
+  // Tags: the "#" picker's state.
+  const tagMenu = ref(null)
+  const tagState = ref({ active: false, query: '', from: null, to: null, rect: null })
+  const isPicking = () => slashState.value.active || noteLinkState.value.active || tagState.value.active
+
+  const { open: openReference, knownTag, describe } = useReferences()
+  // An editor laid over the app (the expanded composer) is put away before what it links to is shown.
+  const leaveEditor = inject('leaveEditor', null)
+  async function follow(reference) {
+    if (newBookmark) return
+    await leaveEditor?.()
+    openReference(reference)
+  }
 
   // The HTML this editor last handed out. When it comes straight back through
   // v-model there is nothing to do, and knowing that saves serialising the
@@ -283,7 +301,7 @@
         // Notion's shortcut: Space at the start of an empty line asks AI.
         // Anywhere else — or with the composer's single field — it's a space.
         Space: ({ editor }) => {
-          if (!aiEnabled || slashState.value.active || noteLinkState.value.active) return false
+          if (!aiEnabled || isPicking()) return false
           const { selection } = editor.state
           const { $from, empty } = selection
           if (!empty || $from.parent.type.name !== 'paragraph' || $from.parent.content.size > 0) return false
@@ -293,8 +311,8 @@
         },
         Escape: () => bubbleMenu.value?.handleEscape() === true,
         Tab: ({ editor }) => {
-          // Tab belongs to the slash palette while it is open, not to the lists.
-          if (slashState.value.active || noteLinkState.value.active) return false
+          // Tab belongs to a picker while it is open, not to the lists.
+          if (isPicking()) return false
           if (editor.isActive('codeBlock')) return editor.commands.insertContent('  ')
           // Inside a list, Tab never leaves the editor — even when the item
           // can't go any deeper, jumping focus away mid-list is worse.
@@ -322,14 +340,9 @@
             handleClick: (view, pos, event) => {
               const anchor = event.target?.closest?.('a[href]')
               if (!anchor || !view.dom.contains(anchor)) return false
-              // A link to another note opens it here, the way Craft follows
-              // a page link; ⌘/Ctrl-click still opens a new tab.
-              const noteId = noteIdFromHref(anchor.getAttribute('href'), window.location.origin)
-              if (noteId && !(event.metaKey || event.ctrlKey) && event.button === 0) {
-                openNote(noteId)
-                return true
-              }
               if (!(event.metaKey || event.ctrlKey)) return false
+              // The References extension follows links within WebBites.
+              if (referenceFromHref(anchor.getAttribute('href'), window.location.origin)) return false
               window.open(anchor.href, '_blank', 'noopener,noreferrer')
               return true
             },
@@ -389,10 +402,10 @@
     if (newBookmark || !editor.value?.state.selection.empty) return false
     const text = event.clipboardData?.getData('text/plain')?.trim()
 
-    // A WebBites note URL becomes a linked note, not a website card.
-    const noteId = text && noteIdFromHref(text, window.location.origin)
-    if (noteId) {
-      insertPastedNoteLink(noteId)
+    // The address of a note, a board or a tag here becomes a reference, not a website card.
+    const reference = text && !/\s/.test(text) && referenceFromHref(text, window.location.origin)
+    if (reference) {
+      insertPastedReference(reference)
       return true
     }
 
@@ -402,7 +415,9 @@
     return true
   }
 
-  async function insertPastedNoteLink(id) {
+  async function insertPastedReference({ kind, id }) {
+    if (kind === 'tag') return editor.value.chain().focus().insertTag(id).run()
+    if (kind === 'board') return editor.value.chain().focus().insertBoardLink({ id, title: describe({ kind, id }).title }).run()
     const summary = await ensureSummary(id)
     if (!editor.value || editor.value.isDestroyed) return
     editor.value.chain().focus().insertNoteLink({ id, title: summary?.title || '' }, preferredStyle()).run()
@@ -680,10 +695,17 @@
           NoteMention,
           NoteCard,
           NoteLinkCommands,
+          NoteTag,
+          NoteBoard.configure({ onOpen: follow }),
+          References.configure({ onOpen: follow, tagName: knownTag }),
           ...(notesEnabled ? [
             NoteLinkTrigger.configure({
               onStateChange: (state) => { noteLinkState.value = state },
               onKeyDown: (event) => noteLinkMenu.value?.handleKeyDown(event) === true,
+            }),
+            TagTrigger.configure({
+              onStateChange: (state) => { tagState.value = state },
+              onKeyDown: (event) => tagMenu.value?.handleKeyDown(event) === true,
             }),
           ] : []),
           // The margin handle is for a document with blocks to rearrange. The

@@ -398,6 +398,14 @@
 
                 <template v-else-if="activeSection === 'reading'"><SettingsReading /></template>
 
+                <template v-else-if="activeSection === 'offline'">
+                    <header class="settings-pane-header">
+                        <h2 class="settings-pane-title">{{ $t('offline.title') }}</h2>
+                    </header>
+
+                    <SettingsOffline />
+                </template>
+
                 <!-- Backups -->
                 <template v-else-if="activeSection === 'backups'">
                     <header class="settings-pane-header">
@@ -574,6 +582,7 @@ const sections = computed(() => [
   { id: 'data', label: t('settings.other_options.title'), icon: 'i-heroicons-circle-stack' },
   { id: 'automations', label: t('settings_modal.automations_title'), icon: 'i-heroicons-bolt' },
   { id: 'reading', label: 'Reading libraries', icon: 'i-tabler-books' },
+  { id: 'offline', label: t('offline.title'), icon: 'i-tabler-cloud-off' },
   { id: 'backups', label: t('settings.backups.title'), icon: 'i-heroicons-cloud-arrow-up' },
   { id: 'digest', label: t('digest.settings.title'), icon: 'i-heroicons-newspaper' },
   { id: 'about', label: t('settings_modal.extensions_label'), icon: 'i-heroicons-puzzle-piece' },

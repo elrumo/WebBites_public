@@ -707,6 +707,12 @@
     "grid_columns": "열 수",
     "grid_columns_auto": "자동",
     "grid_view": "그리드 보기",
+    "group_by_date": "날짜별로 그룹화",
+    "group_by_date_options": {
+      "off": "끔",
+      "periods": "기간",
+      "days": "정확한 날짜"
+    },
     "image_ratio": {
       "original": "원본"
     },
@@ -1578,6 +1584,10 @@
         "noteLink": {
           "title": "메모 연결",
           "subtitle": "다른 메모로 가는 링크, 멘션, 카드"
+        },
+        "tag": {
+          "title": "태그",
+          "subtitle": "메모와 북마크에 #태그 추가"
         }
       },
       "groups": {
@@ -2200,7 +2210,14 @@
   "bookmark_group": {
     "add_to_board": "보드에 추가",
     "board_empty_title": "이 보드는 비어 있습니다",
-    "board_empty_message": "북마크 카드의 옵션 메뉴를 사용해 내 컬렉션에서 이 보드에 북마크를 추가하세요."
+    "board_empty_message": "북마크 카드의 옵션 메뉴를 사용해 내 컬렉션에서 이 보드에 북마크를 추가하세요.",
+    "date_groups": {
+      "today": "오늘",
+      "yesterday": "어제",
+      "previous_7_days": "지난 7일",
+      "previous_30_days": "지난 30일",
+      "count": "{count}개"
+    }
   },
   "bookmark_options": {
     "remove_from_board": "보드에서 제거",
@@ -3012,6 +3029,80 @@
     "settings_needs_link": "위시리스트를 열 수 있도록 링크로 공유하세요.",
     "settings_open": "위시리스트 열기",
     "settings_error": "위시리스트를 업데이트하지 못했습니다"
+  },
+  "offline": {
+    "title": "오프라인",
+    "offline": "오프라인",
+    "syncing": "변경사항을 보내는 중…",
+    "attention": "변경사항 {count}개를 확인해야 합니다 | 변경사항 {count}개를 확인해야 합니다",
+    "pending": "보낼 변경사항 {count}개 | 보낼 변경사항 {count}개",
+    "needs_attention": "서버가 받아들이지 않은 변경사항",
+    "description_offline": "계속 둘러보고, 편집하고, 저장할 수 있습니다. 변경사항은 다시 온라인 상태가 되면 전송됩니다.",
+    "description_no_copy": "라이브러리가 아직 이 기기에 복사되지 않았습니다. 지금 저장하는 내용은 다시 온라인 상태가 되면 전송됩니다.",
+    "description_syncing": "오프라인에서 변경한 내용을 보내는 중입니다.",
+    "description_ready": "라이브러리가 이 기기에 있어 연결 없이도 둘러보고, 편집하고, 저장할 수 있습니다.",
+    "copying": "라이브러리를 이 기기에 복사하는 중…",
+    "retry": "다시 시도",
+    "retry_all": "모두 다시 시도",
+    "discard": "버리기",
+    "gone": "다른 기기에서 삭제되었습니다.",
+    "needs_connection": "연결이 필요한 작업입니다.",
+    "locked_board": "잠긴 보드는 이 기기에 보관되지 않습니다.",
+    "kept_bookmarks": "이 기기의 북마크",
+    "updated": "마지막 업데이트",
+    "update_now": "지금 업데이트",
+    "not_kept": "Private의 북마크와 잠긴 보드의 내용은 이 기기에 보관되지 않습니다. 동영상, PDF, 웹페이지는 여전히 연결이 필요합니다.",
+    "logout_title": "아직 보내지 않은 변경사항이 {count}개 있습니다 | 아직 보내지 않은 변경사항이 {count}개 있습니다",
+    "logout_description": "지금 로그아웃하면 이 기기에서 삭제됩니다.",
+    "logout_confirm": "그래도 로그아웃",
+    "kinds": {
+      "bookmark": "북마크",
+      "board": "보드",
+      "settings": "설정"
+    }
+  },
+  "references": {
+    "references": "참조",
+    "linked_from": "연결된 곳",
+    "board": "보드",
+    "board_not_found": "이 보드는 더 이상 없거나 나와 공유되지 않았습니다.",
+    "tag_picker": {
+      "label": "태그 추가",
+      "create": "새 태그 “{tag}”"
+    },
+    "graph": {
+      "title": "그래프",
+      "description": "북마크, 보드, 태그가 연결된 모습입니다.",
+      "items": "항목 {count}개 | 항목 {count}개",
+      "some_items": "항목 {total}개 중 {count}개",
+      "links": "연결 {count}개 | 연결 {count}개",
+      "kinds": {
+        "note": "메모",
+        "bookmark": "북마크",
+        "board": "보드",
+        "tag": "태그"
+      },
+      "legend": {
+        "note": "메모",
+        "bookmark": "북마크",
+        "board": "보드",
+        "tag": "태그"
+      },
+      "reach": "표시 범위",
+      "reach_near": "직접",
+      "reach_far": "주변",
+      "reach_all": "전체",
+      "search": "그래프 검색",
+      "all_items": "모든 항목",
+      "open": "열기",
+      "focus": "주변 보기",
+      "zoom_in": "확대",
+      "zoom_out": "축소",
+      "fit": "화면에 맞추기",
+      "loading": "라이브러리를 이 기기에 복사하는 중…",
+      "empty_title": "아직 연결된 항목이 없습니다",
+      "empty_text": "메모에서 [[를 입력하면 다른 메모, 북마크, 보드에 연결하고, #을 입력하면 태그를 추가할 수 있습니다. 연결한 항목이 여기에 표시됩니다."
+    }
   },
   "todos": {
     "title": "할 일",

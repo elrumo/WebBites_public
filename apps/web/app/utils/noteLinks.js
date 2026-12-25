@@ -36,7 +36,7 @@ export function isNoteLinkStyle(value) {
  * Where a new link points: webbites.io when the page is on webbites.io (or on no page at all),
  * otherwise the page's own origin, so a link made on a self-hosted copy opens that copy.
  */
-function linkOrigin() {
+export function linkOrigin() {
   if (typeof window === 'undefined') return NOTE_LINK_ORIGIN
   const { hostname, origin } = window.location
   return hostname === 'webbites.io' || hostname === 'www.webbites.io' ? NOTE_LINK_ORIGIN : origin

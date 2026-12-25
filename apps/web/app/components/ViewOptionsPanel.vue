@@ -33,6 +33,18 @@
                     />
                 </div>
 
+                <div class="toggle-wrapper">
+                    <label>{{ $t('settings.group_by_date') }}</label>
+                    <USelectMenu
+                        class="min-w-40"
+                        v-model="selectedDateGrouping"
+                        :items="dateGroupingOptions"
+                        size="sm"
+                        color="neutral"
+                        :search-input="false"
+                    />
+                </div>
+
                 <div class="toggle-wrapper !mt-3">
                     <label>{{ $t('settings.show_summary_card') }}</label>
                     <USwitch v-model="userOptions.summaryCardOnHover" @update:model-value="saveUserOptions('Show sumary card on hover')" size="lg" />
@@ -69,6 +81,7 @@
 import { computed } from 'vue'
 import { storeToRefs } from 'pinia'
 import { useStore } from '~/stores/myStore'
+import { dateGroupings } from '~/utils/dateGroups'
 
 const store = useStore()
 
@@ -111,6 +124,19 @@ const selectedColumns = computed({
         if (!option) return
         userOptions.value.gridColumns = option.id
         saveUserOptions('gridColumns')
+    }
+})
+
+const dateGroupingOptions = computed(() =>
+    dateGroupings.map(id => ({ id, label: t(`settings.group_by_date_options.${id}`) }))
+)
+
+const selectedDateGrouping = computed({
+    get: () => dateGroupingOptions.value.find(o => o.id === userOptions.value.groupByDate) ?? dateGroupingOptions.value[0],
+    set: (option) => {
+        if (!option) return
+        userOptions.value.groupByDate = option.id
+        saveUserOptions('groupByDate')
     }
 })
 

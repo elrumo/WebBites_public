@@ -707,6 +707,12 @@
     "grid_columns": "Columnes",
     "grid_columns_auto": "Automàtic",
     "grid_view": "Vista de quadrícula",
+    "group_by_date": "Agrupa per data",
+    "group_by_date_options": {
+      "off": "No",
+      "periods": "Període",
+      "days": "Data exacta"
+    },
     "image_ratio": {
       "original": "Original"
     },
@@ -1578,6 +1584,10 @@
         "noteLink": {
           "title": "Enllaça una nota",
           "subtitle": "Enllaç, menció o targeta a una altra nota"
+        },
+        "tag": {
+          "title": "Etiqueta",
+          "subtitle": "Afegeix una #etiqueta a la nota i al marcador"
         }
       },
       "groups": {
@@ -2200,7 +2210,14 @@
   "bookmark_group": {
     "add_to_board": "Afegeix a un tauler",
     "board_empty_title": "Aquest tauler és buit",
-    "board_empty_message": "Afegeix marcadors a aquest tauler des de la teva col·lecció amb el menú d’opcions de qualsevol targeta de marcador."
+    "board_empty_message": "Afegeix marcadors a aquest tauler des de la teva col·lecció amb el menú d’opcions de qualsevol targeta de marcador.",
+    "date_groups": {
+      "today": "Avui",
+      "yesterday": "Ahir",
+      "previous_7_days": "7 dies anteriors",
+      "previous_30_days": "30 dies anteriors",
+      "count": "{count} marcador | {count} marcadors"
+    }
   },
   "bookmark_options": {
     "remove_from_board": "Treu del tauler",
@@ -3012,6 +3029,80 @@
     "settings_needs_link": "Comparteix per enllaç perquè puguin obrir la teva llista de desitjos.",
     "settings_open": "Obre la llista de desitjos",
     "settings_error": "No s’ha pogut actualitzar la llista de desitjos"
+  },
+  "offline": {
+    "title": "Sense connexió",
+    "offline": "Sense connexió",
+    "syncing": "S'estan enviant els teus canvis…",
+    "attention": "{count} canvi necessita la teva atenció | {count} canvis necessiten la teva atenció",
+    "pending": "{count} canvi per enviar | {count} canvis per enviar",
+    "needs_attention": "El servidor no ha acceptat aquests canvis",
+    "description_offline": "Pots continuar navegant, editant i desant. Els teus canvis s'enviaran quan recuperis la connexió.",
+    "description_no_copy": "La teva biblioteca encara no s'ha copiat en aquest dispositiu. El que desis ara s'enviarà quan recuperis la connexió.",
+    "description_syncing": "S'està enviant el que has canviat sense connexió.",
+    "description_ready": "La teva biblioteca és en aquest dispositiu, així que pots navegar, editar i desar sense connexió.",
+    "copying": "S'està copiant la teva biblioteca en aquest dispositiu…",
+    "retry": "Tornar-ho a provar",
+    "retry_all": "Tornar-los a provar tots",
+    "discard": "Descarta",
+    "gone": "S'ha eliminat en un altre dispositiu.",
+    "needs_connection": "Això necessita connexió.",
+    "locked_board": "Els taulers bloquejats no es desen en aquest dispositiu.",
+    "kept_bookmarks": "Marcadors en aquest dispositiu",
+    "updated": "Última actualització",
+    "update_now": "Actualitza ara",
+    "not_kept": "Els marcadors de Private i el contingut dels taulers bloquejats no es desen mai en aquest dispositiu. Els vídeos, els PDF i les pàgines web continuen necessitant connexió.",
+    "logout_title": "{count} canvi encara no s'ha enviat | {count} canvis encara no s'han enviat",
+    "logout_description": "Si tanques la sessió ara, s'eliminaran d'aquest dispositiu.",
+    "logout_confirm": "Tanca la sessió igualment",
+    "kinds": {
+      "bookmark": "Marcador",
+      "board": "Tauler",
+      "settings": "Configuració"
+    }
+  },
+  "references": {
+    "references": "Referències",
+    "linked_from": "Enllaçat des de",
+    "board": "Tauler",
+    "board_not_found": "Aquest tauler ja no existeix o no s'ha compartit amb tu.",
+    "tag_picker": {
+      "label": "Afegir una etiqueta",
+      "create": "Etiqueta nova «{tag}»"
+    },
+    "graph": {
+      "title": "Graf",
+      "description": "Com es connecten els teus marcadors, taulers i etiquetes.",
+      "items": "{count} element | {count} elements",
+      "some_items": "{count} de {total} elements",
+      "links": "{count} connexió | {count} connexions",
+      "kinds": {
+        "note": "Nota",
+        "bookmark": "Marcador",
+        "board": "Tauler",
+        "tag": "Etiqueta"
+      },
+      "legend": {
+        "note": "Notes",
+        "bookmark": "Marcadors",
+        "board": "Taulers",
+        "tag": "Etiquetes"
+      },
+      "reach": "Què es mostra",
+      "reach_near": "Directe",
+      "reach_far": "Proper",
+      "reach_all": "Tot",
+      "search": "Cerca al graf",
+      "all_items": "Tots els elements",
+      "open": "Obre",
+      "focus": "Mostra'n l'entorn",
+      "zoom_in": "Amplia",
+      "zoom_out": "Redueix",
+      "fit": "Ajusta a la pantalla",
+      "loading": "S'està copiant la teva biblioteca en aquest dispositiu…",
+      "empty_title": "Encara no hi ha res connectat",
+      "empty_text": "En una nota, escriu [[ per enllaçar una altra nota, un marcador o un tauler, o # per afegir una etiqueta. El que connectis apareixerà aquí."
+    }
   },
   "todos": {
     "title": "Tasques",

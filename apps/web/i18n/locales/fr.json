@@ -707,6 +707,12 @@
     "grid_columns": "Colonnes",
     "grid_columns_auto": "Auto",
     "grid_view": "Vue en grille",
+    "group_by_date": "Regrouper par date",
+    "group_by_date_options": {
+      "off": "Non",
+      "periods": "Période",
+      "days": "Date exacte"
+    },
     "image_ratio": {
       "original": "Original"
     },
@@ -1578,6 +1584,10 @@
         "noteLink": {
           "title": "Lier une note",
           "subtitle": "Lien, mention ou carte vers une autre note"
+        },
+        "tag": {
+          "title": "Tag",
+          "subtitle": "Ajouter un #tag à la note et au signet"
         }
       },
       "groups": {
@@ -2200,7 +2210,14 @@
   "bookmark_group": {
     "add_to_board": "Ajouter à un tableau",
     "board_empty_title": "Ce tableau est vide",
-    "board_empty_message": "Ajoutez des signets à ce tableau depuis votre collection, via le menu d’options de n’importe quelle carte de signet."
+    "board_empty_message": "Ajoutez des signets à ce tableau depuis votre collection, via le menu d’options de n’importe quelle carte de signet.",
+    "date_groups": {
+      "today": "Aujourd’hui",
+      "yesterday": "Hier",
+      "previous_7_days": "7 jours précédents",
+      "previous_30_days": "30 jours précédents",
+      "count": "{count} signet | {count} signets"
+    }
   },
   "bookmark_options": {
     "remove_from_board": "Retirer du tableau",
@@ -3012,6 +3029,80 @@
     "settings_needs_link": "Partagez par lien pour que l’on puisse ouvrir votre liste de souhaits.",
     "settings_open": "Ouvrir la liste de souhaits",
     "settings_error": "Impossible de mettre à jour la liste de souhaits"
+  },
+  "offline": {
+    "title": "Hors ligne",
+    "offline": "Hors ligne",
+    "syncing": "Envoi de vos modifications…",
+    "attention": "{count} modification demande votre attention | {count} modifications demandent votre attention",
+    "pending": "{count} modification à envoyer | {count} modifications à envoyer",
+    "needs_attention": "Le serveur n’a pas accepté ces modifications",
+    "description_offline": "Vous pouvez continuer à parcourir, modifier et enregistrer. Vos modifications seront envoyées une fois la connexion rétablie.",
+    "description_no_copy": "Votre bibliothèque n’a pas encore été copiée sur cet appareil. Ce que vous enregistrez maintenant sera envoyé une fois la connexion rétablie.",
+    "description_syncing": "Envoi de ce que vous avez modifié hors ligne.",
+    "description_ready": "Votre bibliothèque est sur cet appareil : vous pouvez parcourir, modifier et enregistrer sans connexion.",
+    "copying": "Copie de votre bibliothèque sur cet appareil…",
+    "retry": "Réessayer",
+    "retry_all": "Tout réessayer",
+    "discard": "Ignorer",
+    "gone": "Cet élément a été supprimé sur un autre appareil.",
+    "needs_connection": "Une connexion est nécessaire.",
+    "locked_board": "Les tableaux verrouillés ne sont pas conservés sur cet appareil.",
+    "kept_bookmarks": "Signets sur cet appareil",
+    "updated": "Dernière mise à jour",
+    "update_now": "Mettre à jour",
+    "not_kept": "Les signets de Privé et le contenu des tableaux verrouillés ne sont jamais conservés sur cet appareil. Les vidéos, les PDF et les pages web nécessitent toujours une connexion.",
+    "logout_title": "{count} modification n’a pas encore été envoyée | {count} modifications n’ont pas encore été envoyées",
+    "logout_description": "Si vous vous déconnectez maintenant, elles seront supprimées de cet appareil.",
+    "logout_confirm": "Se déconnecter quand même",
+    "kinds": {
+      "bookmark": "Signet",
+      "board": "Tableau",
+      "settings": "Réglages"
+    }
+  },
+  "references": {
+    "references": "Références",
+    "linked_from": "Cité dans",
+    "board": "Tableau",
+    "board_not_found": "Ce tableau n’existe plus ou n’est pas partagé avec vous.",
+    "tag_picker": {
+      "label": "Ajouter un tag",
+      "create": "Nouveau tag « {tag} »"
+    },
+    "graph": {
+      "title": "Graphe",
+      "description": "Comment vos signets, tableaux et tags sont reliés.",
+      "items": "{count} élément | {count} éléments",
+      "some_items": "{count} éléments sur {total}",
+      "links": "{count} lien | {count} liens",
+      "kinds": {
+        "note": "Note",
+        "bookmark": "Signet",
+        "board": "Tableau",
+        "tag": "Tag"
+      },
+      "legend": {
+        "note": "Notes",
+        "bookmark": "Signets",
+        "board": "Tableaux",
+        "tag": "Tags"
+      },
+      "reach": "Que montrer",
+      "reach_near": "Direct",
+      "reach_far": "Proche",
+      "reach_all": "Tout",
+      "search": "Rechercher dans le graphe",
+      "all_items": "Tous les éléments",
+      "open": "Ouvrir",
+      "focus": "Voir autour",
+      "zoom_in": "Zoom avant",
+      "zoom_out": "Zoom arrière",
+      "fit": "Ajuster à l’écran",
+      "loading": "Copie de votre bibliothèque sur cet appareil…",
+      "empty_title": "Rien n’est encore relié",
+      "empty_text": "Dans une note, tapez [[ pour créer un lien vers une autre note, un signet ou un tableau, ou # pour ajouter un tag. Ce que vous reliez apparaît ici."
+    }
   },
   "todos": {
     "title": "À faire",

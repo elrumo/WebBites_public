@@ -1,3 +1,5 @@
+import { tagFilter } from '~/utils/tagFilter'
+
 export interface TagRow { name: string; count: number }
 
 /** The user's tags, straight from the search index: live counts, no sync. */
@@ -17,7 +19,7 @@ export const useTags = () => {
   const bookmarks = async (tag: string, hitsPerPage = 8) => {
     const res = await backendFetch<any>('search', {
       method: 'POST',
-      body: { query: '', filters: `tags = "${tag.replace(/["\\]/g, '\\$&')}"`, page: 0, hitsPerPage }
+      body: { query: '', filters: tagFilter(tag), page: 0, hitsPerPage }
     })
     return (res?.search?.hits ?? res?.hits ?? []) as any[]
   }

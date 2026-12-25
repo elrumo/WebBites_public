@@ -713,8 +713,9 @@ const handleEscape = (val) => {
     // Define the handler function once to avoid creating multiple function references
     const escapeHandler = (e) => {
       // An Escape the editor already used (closing its link field or block
-      // list) is not a request to close the whole bookmark.
-      if (e.key === 'Escape' && !e.defaultPrevented) {
+      // list) is not a request to close the whole bookmark, and neither is one
+      // that closes the graph on top of it.
+      if (e.key === 'Escape' && !e.defaultPrevented && !store.showGraphModal) {
         showWebsiteModal.value = false
       }
     }

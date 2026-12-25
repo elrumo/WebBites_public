@@ -2595,27 +2595,31 @@ pre, code{
     ;
 }
 
-.details-notes{
-    @apply w-full;
+/* A list of bookmarks, boards and tags: in the details, and beside the graph. */
+.references-list {
+  @apply m-0 -mx-2 flex list-none flex-col p-0;
+}
 
-    textarea{
-        @apply
-            rounded-xl
-            bg-neutral-50 dark:bg-neutral-800/60
-            border border-neutral-200 dark:border-neutral-700/60
-            text-sm
-            shadow-none
-            transition-all duration-200
-        ;
+.references-row {
+  @apply flex w-full items-center gap-2.5 rounded-lg px-2 py-1 text-left text-sm
+         text-neutral-800 dark:text-neutral-100
+         hover:bg-neutral-900/[0.05] dark:hover:bg-white/[0.08]
+         focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-neutral-400;
 
-        &:focus{
-            @apply
-                bg-white dark:bg-neutral-800
-                border-neutral-300 dark:border-neutral-600
-                shadow-sm
-            ;
-        }
-    }
+  &:disabled { @apply cursor-default line-through opacity-60; }
+}
+
+.references-row__icon {
+  @apply flex size-7 shrink-0 items-center justify-center rounded-md text-sm
+         bg-neutral-900/[0.05] text-neutral-600 dark:bg-white/[0.08] dark:text-neutral-300;
+}
+
+.references-row__text {
+  @apply flex min-w-0 flex-col leading-tight;
+}
+
+.references-row__subtitle {
+  @apply truncate text-xs text-neutral-500 dark:text-neutral-400;
 }
 
 .details-tag-badge{
@@ -4559,6 +4563,26 @@ kbd{
 }
 
 /* .tiptap { */
+/* A #tag in a note, in the editor and on its card. */
+.ProseMirror a[data-tag],
+a[data-tag] {
+  @apply
+    mx-px! rounded-md px-1.5! py-px
+    bg-neutral-900/[0.05] dark:bg-white/[0.08]
+    font-medium text-neutral-700! dark:text-neutral-200!
+    no-underline! cursor-pointer
+    transition-colors
+  ;
+
+  &:hover {
+    @apply bg-neutral-900/[0.1]! dark:bg-white/[0.14]!;
+  }
+
+  &.ProseMirror-selectednode {
+    @apply ring-2 ring-neutral-900/20 dark:ring-white/30;
+  }
+}
+
 /* To-dos in the note editor. These were scoped to `.tiptap-checkbox`, a class
    nothing in the app sets, so a task list rendered as a bulleted list with the
    checkbox and its text on separate lines. */

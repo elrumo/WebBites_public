@@ -20,7 +20,7 @@ import {
  *   preview  — a larger block that also shows the first lines of the note
  *
  * Typing "[[" opens a picker (NoteLinkTrigger, drawn by
- * TiptapNoteLinkMenu.vue); the bubble switches an existing link's look.
+ * TiptapReferenceMenu.vue); the bubble switches an existing link's look.
  */
 
 const currentOrigin = () => (typeof window !== 'undefined' ? window.location.origin : undefined)
@@ -230,7 +230,7 @@ export const NoteLinkCommands = Extension.create({
           tr.replaceWith(from, to, content)
           tr.setSelection(TextSelection.create(tr.doc, from + content[0].nodeSize + 1))
           // The space after a link shouldn't carry the link on.
-          tr.removeStoredMark(state.schema.marks.link)
+          if (state.schema.marks.link) tr.removeStoredMark(state.schema.marks.link)
         }
         dispatch(tr.scrollIntoView())
         return true
@@ -296,29 +296,33 @@ export const NoteLinkCommands = Extension.create({
 
 // ── "[[" picker trigger ──────────────────────────────────────────────────
 
-export const NoteLinkTriggerKey = new PluginKey('noteLinkTrigger')
-const EMPTY = { active: false, query: '', from: null, to: null }
-
-function findTrigger(state) {
+/** What is before the caret in its block, one character per leaf. Null in code, or with a selection. */
+export function textBeforeCaret(state) {
   const { selection } = state
-  if (!selection.empty) return null
-  const { $from } = selection
-  const parent = $from.parent
-  if (!parent.isTextblock || parent.type.name === 'codeBlock') return null
-  const before = parent.textBetween(0, $from.parentOffset, null, '￼')
-  const index = before.lastIndexOf('[[')
+  const parent = selection.$from.parent
+  if (!selection.empty || !parent.isTextblock || parent.type.name === 'codeBlock') return null
+  return parent.textBetween(0, selection.$from.parentOffset, null, '\uFFFC')
+}
+
+function findNoteTrigger(state) {
+  const before = textBeforeCaret(state)
+  const index = before?.lastIndexOf('[[') ?? -1
   if (index === -1) return null
   const query = before.slice(index + 2)
-  if (/[[\]\n￼]/.test(query) || query.length > 60) return null
+  if (/[[\]\n\uFFFC]/.test(query) || query.length > 60) return null
+  const { $from } = state.selection
   return { active: true, query, from: $from.start() + index, to: $from.pos }
 }
 
+const EMPTY = { active: false, query: '', from: null, to: null }
+
 /**
- * Tracks "[[" and what has been typed after it, like SlashCommand does for
- * "/". It inserts nothing: the menu picks a note and runs insertNoteLink.
+ * An extension that follows what is typed after a trigger ("[[", "#"), like
+ * SlashCommand does for "/". It inserts nothing: `find(state)` says where the
+ * trigger is and what follows it, and a menu picks what goes in its place.
  */
-export const NoteLinkTrigger = Extension.create({
-  name: 'noteLinkTrigger',
+export const pickerTrigger = (name, key, find) => Extension.create({
+  name,
 
   addOptions() {
     return {
@@ -331,15 +335,15 @@ export const NoteLinkTrigger = Extension.create({
     const options = this.options
     return [
       new Plugin({
-        key: NoteLinkTriggerKey,
+        key,
         state: {
           init: () => ({ ...EMPTY, dismissedAt: null }),
           apply(tr, previous, oldState, state) {
-            if (tr.getMeta(NoteLinkTriggerKey)?.dismiss) {
-              const current = findTrigger(state)
+            if (tr.getMeta(key)?.dismiss) {
+              const current = find(state)
               return { ...EMPTY, dismissedAt: current ? current.from : null }
             }
-            const match = findTrigger(state)
+            const match = find(state)
             if (!match) return { ...EMPTY, dismissedAt: null }
             if (previous.dismissedAt !== null && previous.dismissedAt === match.from) {
               return { ...EMPTY, dismissedAt: previous.dismissedAt }
@@ -349,7 +353,7 @@ export const NoteLinkTrigger = Extension.create({
         },
         props: {
           handleKeyDown(view, event) {
-            if (!NoteLinkTriggerKey.getState(view.state)?.active) return false
+            if (!key.getState(view.state)?.active) return false
             return options.onKeyDown(event) === true
           },
         },
@@ -357,7 +361,7 @@ export const NoteLinkTrigger = Extension.create({
           let previous = { ...EMPTY }
           return {
             update(view) {
-              const next = NoteLinkTriggerKey.getState(view.state)
+              const next = key.getState(view.state)
               if (!next) return
               const unchanged = next.active === previous.active && next.query === previous.query && next.from === previous.from
               if (unchanged && !next.active) return
@@ -380,8 +384,11 @@ export const NoteLinkTrigger = Extension.create({
   },
 })
 
-/** Closes the "[[" picker without touching what has been typed. */
-export function dismissNoteLinkTrigger(editor) {
+export const NoteLinkTriggerKey = new PluginKey('noteLinkTrigger')
+export const NoteLinkTrigger = pickerTrigger('noteLinkTrigger', NoteLinkTriggerKey, findNoteTrigger)
+
+/** Closes a picker without touching what has been typed. */
+export function dismissTrigger(editor, key) {
   if (!editor) return
-  editor.view.dispatch(editor.state.tr.setMeta(NoteLinkTriggerKey, { dismiss: true }))
+  editor.view.dispatch(editor.state.tr.setMeta(key, { dismiss: true }))
 }

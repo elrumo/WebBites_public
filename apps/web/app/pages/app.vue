@@ -3,6 +3,7 @@
       <IosAppBanner/>
       <AppModals/>
       <OpenSourceBanner/>
+      <OfflineStatus/>
 
       <div
           class="app-content-shell"
@@ -56,6 +57,7 @@ import { storeToRefs } from 'pinia'
 import { useStore } from '~/stores/myStore'
 import { useScopeUrlSync, parseScopeQuery, typeFilterExpression } from '~/composables/useScopeUrlSync'
 import { boardSites } from '~/composables/useBoards'
+import { tagFilter } from '~/utils/tagFilter'
 
 definePageMeta({
     middleware: 'auth'
@@ -104,7 +106,13 @@ const ssrSessionToken = useCookie('parse.session')
 const isFirstPaint = import.meta.server || useNuxtApp().isHydrating
 const getParse = () => (import.meta.client && window.Parse ? window.Parse : Parse)
 
-// Sidebar scope ↔ URL query (?feed / ?board / ?type / ?private). Registering it
+// Before the first request of this page and of what is on it: offline, their answers are on this device.
+if (import.meta.client) {
+  const user = getParse().User?.current?.()
+  if (user) useOffline().start(user.id)
+}
+
+// Sidebar scope ↔ URL query (?feed / ?board / ?type / ?tag / ?private). Registering it
 // here ties the watchers to the page lifetime. The scope is applied as soon as
 // auth is ready — before the init batch, so a deep-linked view never paints the
 // library first — and is usually already hydrated from the server prefetch.
@@ -235,6 +243,9 @@ const { data: ssrData } = await useAsyncData('app-ssr', async () => {
               bookmarks = await fetchBookmarks(typeFilterExpression(scope.value))
               log('[APP SSR] Type scope', scope.value, 'items', bookmarks.hits.length)
             }
+          } else if (scope.kind === 'tag') {
+            bookmarks = await fetchBookmarks(tagFilter(scope.value))
+            log('[APP SSR] Tag scope', scope.value, 'items', bookmarks.hits.length)
           }
 
           if (scope.kind === 'none') {
@@ -282,12 +293,13 @@ if (isFirstPaint) {
     store.websiteCount = board.totalBookmarks
     store.boards = board.boards
     store.boardsLoaded = true
-  } else if ((type || kind === 'none') && bookmarks?.hits.length) {
+  } else if ((type || kind === 'tag' || kind === 'none') && bookmarks?.hits.length) {
     if (type) {
       const filter = { label: type.label, value: type.value, icon: type.icon, filterType: type.filterType }
       store.typesFilter = type.filterType === 'mainType' ? [filter] : []
       store.subTypesFilter = type.filterType === 'subType' ? [filter] : []
     }
+    if (kind === 'tag') store.selectedTags = [scope.value]
     store.filteredSites = bookmarks.hits
     store.allSitesLoaded = bookmarks.allLoaded
   } else if (kind === 'private') {
@@ -402,7 +414,6 @@ onMounted(async () => {
   window.addEventListener('scroll', handleScroll)
   window.addEventListener('dragenter', onDragEnter)
   document.addEventListener('visibilitychange', onVisibilityChange)
-  window.addEventListener('online', refreshOnReturn)
 
   startFor(currentUser?.id)
 
@@ -434,6 +445,16 @@ onMounted(async () => {
 
   fetchCurrentUser()
 
+  // A bookmark's own URL (`/app?bookmarkId=…`), which is also what a linked
+  // note points at, opens it, the same way following the link in-app does.
+  // It does not wait for the live connection below: without one there is none.
+  const { bookmarkId } = Object.fromEntries(new URLSearchParams(window.location.search))
+  if (bookmarkId) {
+    listReady
+      .then(() => useNoteLinks().openNote(bookmarkId))
+      .catch((error) => console.error('[APP] Error opening the bookmark of the URL:', error))
+  }
+
   try {
     await Promise.all([
       // fetchPinnedSites(),
@@ -448,17 +469,6 @@ onMounted(async () => {
     log('[APP] initialFetch promises: ', performance.now() - parseOperationsStart, 'ms')
   }
 
-  try {
-    const params = Object.fromEntries(new URLSearchParams(window.location.search))
-    // A bookmark's own URL (`/app?bookmarkId=…`), which is also what a linked
-    // note points at, opens it — the same way following the link in-app does.
-    if(params.bookmarkId){
-      await useNoteLinks().openNote(params.bookmarkId)
-    }
-  } catch (error) {
-    console.error('error in onMounted: ', error)
-  }
-
   initTauriCode()
 })
 
@@ -467,7 +477,6 @@ onBeforeUnmount(() => {
     window.removeEventListener('scroll', handleScroll)
     window.removeEventListener('dragenter', onDragEnter)
     document.removeEventListener('visibilitychange', onVisibilityChange)
-    window.removeEventListener('online', refreshOnReturn)
 
     // Keep a copy of the view, and fetch it afresh when the user comes back to /app
     const { resetInitialization } = store

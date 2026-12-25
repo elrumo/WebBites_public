@@ -76,7 +76,7 @@
     if (!props.state.active) return []
     const found = matchSlashCommands(props.state.query)
     // AI and note links live in notes, not in the new-bookmark composer.
-    return props.aiEnabled ? found : found.filter((command) => command.group !== 'ai' && command.id !== 'noteLink')
+    return props.aiEnabled ? found : found.filter((command) => command.group !== 'ai' && !['noteLink', 'tag'].includes(command.id))
   })
 
   const groups = computed(() =>

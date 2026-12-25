@@ -2,6 +2,8 @@ import { computed, reactive, ref } from 'vue'
 import Parse from 'parse'
 import { storeToRefs } from 'pinia'
 import { useStore } from '~/stores/myStore'
+import { useOffline } from '~/composables/useOffline'
+import { search } from '~/utils/offline/query'
 import {
   DEFAULT_NOTE_LINK_STYLE,
   bookmarkExcerpt,
@@ -165,22 +167,19 @@ export function useNoteLinks() {
    */
   async function searchNotes(query, { excludeId } = {}) {
     const { backendFetch } = useBackendFetch()
+    const { library, isReady } = useOffline()
     const term = (query || '').trim()
-    const response = await backendFetch('search', {
-      method: 'post',
-      body: {
-        userId: Parse.User.current()?.id,
-        query: term,
-        page: 0,
-        hitsPerPage: 8,
-        orderBy: store.userOptions?.orderBy,
-        filters: term ? null : 'type = textNote',
-      },
-    })
+    const asked = { query: term, page: 0, hitsPerPage: 8, orderBy: store.userOptions?.orderBy, filters: term ? null : 'type = textNote' }
+    // The copy on this device answers at once, and already has the note made a moment ago.
+    const response = isReady.value
+      ? search(library.value.libraryRows, asked)
+      : await backendFetch('search', { method: 'post', body: { userId: Parse.User.current()?.id, ...asked } })
     const hits = response?.search?.hits || response?.hits || response?.results || []
     return hits
       .map((hit) => {
         const bookmark = { ...hit, objectId: hit.objectId || hit.id }
+        // What the index calls a note without a title of its own; its first line is one.
+        if (bookmark.siteTitle === 'Untitled' && bookmark.textNote) bookmark.siteTitle = ''
         return {
           id: bookmark.objectId,
           type: bookmark.type || 'website',

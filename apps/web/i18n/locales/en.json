@@ -707,6 +707,12 @@
     "grid_columns": "Columns",
     "grid_columns_auto": "Auto",
     "grid_view": "Grid view",
+    "group_by_date": "Group by date",
+    "group_by_date_options": {
+      "off": "Off",
+      "periods": "Time period",
+      "days": "Exact date"
+    },
     "image_ratio": {
       "original": "Original"
     },
@@ -1578,6 +1584,10 @@
         "noteLink": {
           "title": "Link to note",
           "subtitle": "Link, mention or card for another note"
+        },
+        "tag": {
+          "title": "Tag",
+          "subtitle": "Add a #tag to the note and the bookmark"
         }
       },
       "groups": {
@@ -2200,7 +2210,14 @@
   "bookmark_group": {
     "add_to_board": "Add to Board",
     "board_empty_title": "This board is empty",
-    "board_empty_message": "Add bookmarks to this board from your collection using the options menu on any bookmark card."
+    "board_empty_message": "Add bookmarks to this board from your collection using the options menu on any bookmark card.",
+    "date_groups": {
+      "today": "Today",
+      "yesterday": "Yesterday",
+      "previous_7_days": "Previous 7 days",
+      "previous_30_days": "Previous 30 days",
+      "count": "{count} bookmark | {count} bookmarks"
+    }
   },
   "bookmark_options": {
     "remove_from_board": "Remove from Board",
@@ -3012,6 +3029,80 @@
     "settings_needs_link": "Share by link so people can open your wishlist.",
     "settings_open": "Open wishlist",
     "settings_error": "Couldn’t update the wishlist"
+  },
+  "offline": {
+    "title": "Offline",
+    "offline": "Offline",
+    "syncing": "Sending your changes…",
+    "attention": "{count} change needs attention | {count} changes need attention",
+    "pending": "{count} change to send | {count} changes to send",
+    "needs_attention": "The server did not accept these",
+    "description_offline": "You can keep browsing, editing and saving. Your changes are sent when you are back online.",
+    "description_no_copy": "Your library has not been copied to this device yet. What you save now is sent when you are back online.",
+    "description_syncing": "Sending what you changed while you were offline.",
+    "description_ready": "Your library is on this device, so you can browse, edit and save without a connection.",
+    "copying": "Copying your library to this device…",
+    "retry": "Try again",
+    "retry_all": "Try all again",
+    "discard": "Discard",
+    "gone": "It was deleted on another device.",
+    "needs_connection": "This needs a connection.",
+    "locked_board": "Locked boards are not kept on this device.",
+    "kept_bookmarks": "Bookmarks on this device",
+    "updated": "Last updated",
+    "update_now": "Update now",
+    "not_kept": "Bookmarks in Private and the contents of locked boards are never kept on this device. Videos, PDFs and web pages still need a connection.",
+    "logout_title": "{count} change has not been sent yet | {count} changes have not been sent yet",
+    "logout_description": "Signing out now deletes them from this device.",
+    "logout_confirm": "Sign out anyway",
+    "kinds": {
+      "bookmark": "Bookmark",
+      "board": "Board",
+      "settings": "Settings"
+    }
+  },
+  "references": {
+    "references": "References",
+    "linked_from": "Linked from",
+    "board": "Board",
+    "board_not_found": "This board no longer exists, or is not shared with you.",
+    "tag_picker": {
+      "label": "Add a tag",
+      "create": "New tag “{tag}”"
+    },
+    "graph": {
+      "title": "Graph",
+      "description": "How your bookmarks, boards and tags are connected.",
+      "items": "{count} item | {count} items",
+      "some_items": "{count} of {total} items",
+      "links": "{count} connection | {count} connections",
+      "kinds": {
+        "note": "Note",
+        "bookmark": "Bookmark",
+        "board": "Board",
+        "tag": "Tag"
+      },
+      "legend": {
+        "note": "Notes",
+        "bookmark": "Bookmarks",
+        "board": "Boards",
+        "tag": "Tags"
+      },
+      "reach": "What to show",
+      "reach_near": "Direct",
+      "reach_far": "Nearby",
+      "reach_all": "Everything",
+      "search": "Search the graph",
+      "all_items": "All items",
+      "open": "Open",
+      "focus": "Show around this",
+      "zoom_in": "Zoom in",
+      "zoom_out": "Zoom out",
+      "fit": "Fit to screen",
+      "loading": "Copying your library to this device…",
+      "empty_title": "Nothing is connected yet",
+      "empty_text": "In a note, type [[ to link to another note, bookmark or board, or # to add a tag. What you connect shows up here."
+    }
   },
   "todos": {
     "title": "To-dos",
