@@ -11,7 +11,7 @@ globalThis.localStorage = { removeItem: (name) => storage.delete(name) }
 
 const {
   EVERYWHERE, HIDDEN_PLACES, allowItems, clearViewCache, forgetItems, forgetViews, isGone, isIn,
-  noteAdded, recallView, recentlyAdded, reconcileList, saveView, wasAdded
+  noteAdded, noteChanged, recallView, recentlyAdded, reconcileList, saveView, wasAdded, withChanges
 } = await import('./useViewCache.js')
 
 const site = (objectId, more = {}) => ({ objectId, siteTitle: objectId, tags: ['x'], ...more })
@@ -94,6 +94,15 @@ noteAdded(site('n', { siteTitle: 'enriched' }))
 assert.ok(wasAdded('n'))
 assert.deepEqual(recentlyAdded().map(item => item.siteTitle), ['enriched'])
 
+// The search index lists a bookmark as it was before the change made just now.
+noteChanged('c', { todoStatus: 'todo', remindAt: 'then' })
+noteChanged('c', { todoStatus: 'done', remindAt: undefined })
+assert.deepEqual(withChanges(site('c', { todoStatus: '', remindAt: 'then' })), site('c', { todoStatus: 'done', remindAt: undefined }))
+assert.deepEqual(withChanges(site('d')), site('d'))
+noteChanged('c', null)
+assert.equal(withChanges(site('c', { todoStatus: '' })).todoStatus, '')
+noteChanged('e', { todoStatus: 'done' })
+
 // The live connection dropped: no copy, but what was deleted here still is.
 forgetItems(['z'])
 forgetViews()
@@ -105,6 +114,7 @@ storage.set('filteredSites', '[]')
 saveView('u1 library []', [site('a')])
 clearViewCache()
 assert.equal(recallView('u1 library []'), null)
+assert.equal(withChanges(site('e')).todoStatus, undefined)
 assert.ok(!wasAdded('n') && !isGone('z', 'library []') && storage.size === 0)
 
 console.log('useViewCache: ok')

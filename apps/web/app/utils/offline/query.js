@@ -136,20 +136,27 @@ function score(row, words, phrase) {
   return fields[0][1].includes(phrase) ? total + 20 : total
 }
 
-/** Reads the filters the app writes, `tags = "x" AND type = image`, into `[{ field, operator, value }]`. */
+/** Reads the filters the app writes, `tags = "x" AND type = image`, into `[{ field, operator, value }]`; `IN` has a list for a value. */
 export function parseFilters(filters) {
   const found = []
-  const pattern = /([A-Za-z0-9_.]+)\s*(!=|=|CONTAINS)\s*(?:"((?:\\.|[^"\\])*)"|'((?:\\.|[^'\\])*)'|(.+?)(?=\s+AND\s|$))/gi
-  for (const [, field, operator, double, single, bare] of String(filters || '').matchAll(pattern)) {
+  const pattern = /([A-Za-z0-9_.]+)\s*(!=|=|CONTAINS|IN(?=\s*\[))\s*(?:"((?:\\.|[^"\\])*)"|'((?:\\.|[^'\\])*)'|\[([^\]]*)\]|(.+?)(?=\s+AND\s|$))/gi
+  for (const [, field, operator, double, single, list, bare] of String(filters || '').matchAll(pattern)) {
+    if (list !== undefined) {
+      found.push({ field, operator: operator.toUpperCase(), value: list.split(',').map((item) => item.trim().replace(/^(["'])(.*)\1$/, '$2')).filter(Boolean) })
+      continue
+    }
     found.push({ field, operator: operator.toUpperCase(), value: (double ?? single ?? bare).replace(double === undefined && single === undefined ? /^$/ : /\\(.)/g, '$1').trim() })
   }
   return found
 }
 
+/** A column as the search index has it: `opened` is one it works out for itself. */
+const indexed = (row, field) => (field === 'opened' ? Boolean(row.openedAt) : row[field])
+
 function passes(row, { field, operator, value }) {
-  const wanted = fold(value)
-  if (operator === 'CONTAINS') return fold(field === 'colorDescription' ? colorText(row) : row[field]).includes(wanted)
-  const has = [].concat(row[field] ?? []).some((item) => fold(item?.label ?? item) === wanted)
+  if (operator === 'CONTAINS') return fold(field === 'colorDescription' ? colorText(row) : row[field]).includes(fold(value))
+  const wanted = [].concat(value).map(fold)
+  const has = [].concat(indexed(row, field) ?? []).some((item) => wanted.includes(fold(item?.label ?? item)))
   return operator === '!=' ? !has : has
 }
 

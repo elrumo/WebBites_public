@@ -63,6 +63,21 @@ function applyOperation(current, value) {
   }
 }
 
+const TODO_COLUMNS = ['todoStatus', 'remindAt', 'remindVia']
+const CLEARED = { __op: 'Delete' }
+
+/**
+ * The server keeps the to-do columns consistent as it saves (apps/parse/src/todoState.js), and so does the
+ * copy here. Spelled out in full, because edits to a bookmark are sent as one: "done" and then "remind me"
+ * has to arrive as a to-do with a reminder, whichever came first.
+ */
+function withTodoRules(body) {
+  if (body.remindAt && !body.remindAt.__op) return { ...body, todoStatus: 'todo', doneAt: CLEARED }
+  if (!('todoStatus' in body)) return body
+  if (body.todoStatus === 'todo') return { ...body, doneAt: CLEARED }
+  return { ...body, remindAt: CLEARED, remindVia: CLEARED, ...(body.todoStatus === 'done' ? {} : { doneAt: CLEARED }) }
+}
+
 const NOT_COLUMNS = ['ACL', '_method', '_ApplicationId', '_JavaScriptKey', '_ClientVersion', '_InstallationId', '_SessionToken', 'objectId', 'createdAt', 'updatedAt']
 
 /**
@@ -201,10 +216,14 @@ export function createLocalServer({ library, userId, getUser = () => null, keepF
     const before = { ...heavyRow, ...row }
     const fields = {}
     const base = {}
-    for (const [column, value] of Object.entries(body)) {
-      if (NOT_COLUMNS.includes(column)) continue
-      const next = applyOperation(before[column], value)
-      if (JSON.stringify(next) === JSON.stringify(before[column])) continue
+    const columns = Object.entries(isSent ? body : withTodoRules(body))
+      .filter(([column]) => !NOT_COLUMNS.includes(column))
+      .map(([column, value]) => [column, applyOperation(before[column], value)])
+    const isNew = ([column, next]) => JSON.stringify(next) !== JSON.stringify(before[column])
+    // A to-do and its reminder are one fact in three columns: all of it is sent, or none.
+    const isTodoNew = columns.some((entry) => TODO_COLUMNS.includes(entry[0]) && isNew(entry))
+    for (const [column, next] of columns) {
+      if (!isNew([column, next]) && !(isTodoNew && TODO_COLUMNS.includes(column))) continue
       // `null` for a column taken out: JSON, and so the queue, has no `undefined`.
       fields[column] = next === undefined ? { __op: 'Delete' } : next
       base[column] = before[column] ?? null

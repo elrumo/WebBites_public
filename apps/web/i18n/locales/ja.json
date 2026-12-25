@@ -2953,6 +2953,13 @@
         "title": "ニューカマー",
         "blurb": "始めたばかり。もう少し保存すると、ここにあなたのパターンが表れます。"
       }
+    },
+    "activity": {
+      "got_through": "この期間に見たもの",
+      "opened": "開いた",
+      "articles": "読んだ記事",
+      "todos_done": "完了した To Do",
+      "unopened": "保存したまま未開封: {count} 件"
     }
   },
   "ios_app_banner": {
@@ -3082,6 +3089,61 @@
       "loading": "ライブラリをこのデバイスにコピーしています…",
       "empty_title": "まだつながりがありません",
       "empty_text": "メモで [[ と入力するとほかのメモ、ブックマーク、ボードにリンクでき、# と入力するとタグを追加できます。つなげたものはここに表示されます。"
+    }
+  },
+  "todos": {
+    "title": "To Do",
+    "opened_title": "開いたもの",
+    "filter": {
+      "everything": "すべて",
+      "any": "すべての To Do",
+      "todo": "未完了",
+      "done": "完了",
+      "opened": "開いた",
+      "unopened": "未開封"
+    },
+    "status": {
+      "todo": "未完了",
+      "done": "完了"
+    },
+    "mark": {
+      "todo": "To Do にする",
+      "done": "完了にする",
+      "none": "To Do から外す"
+    },
+    "saved": {
+      "todo": "To Do に追加しました",
+      "done": "完了にしました",
+      "none": "To Do から外しました"
+    },
+    "save_error": "保存できませんでした。もう一度お試しください。",
+    "reminder": {
+      "set": "リマインダーを設定…",
+      "change": "リマインダーを変更…",
+      "title": "リマインダー",
+      "when": "日時",
+      "presets": {
+        "evening": "今日の夕方",
+        "tomorrow": "明日",
+        "weekend": "今週末",
+        "next_week": "来週"
+      },
+      "how": "通知方法",
+      "via": {
+        "email": "メール",
+        "notification": "アプリの通知"
+      },
+      "hint": {
+        "email": "リンクをメールでお送りします。",
+        "notification": "WebBites アプリを入れた iPhone、iPad、Mac に届きます。アプリに届かない場合はメールでお送りします。"
+      },
+      "save": "リマインダーを設定",
+      "remove": "削除",
+      "saved": "{when} にお知らせします",
+      "removed": "リマインダーを削除しました",
+      "at": "リマインダー: {when}",
+      "error_past": "これからの日時を選んでください。",
+      "error_empty": "日付と時刻を選んでください。"
     }
   }
 }

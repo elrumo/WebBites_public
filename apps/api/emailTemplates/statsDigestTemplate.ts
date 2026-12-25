@@ -57,6 +57,17 @@ export function statsDigestEmail(stats: BookmarkStats, options: { insightsUrl: s
     ? `You save most on <b>${busiestDay}s</b>, around <b>${busiestHour}</b>. A good time to schedule your reading.`
     : '';
 
+  // Only what there is something to say about: a row of zeros is no news.
+  const a = stats.activity;
+  const activityParts = [
+    a.opened ? `opened <b>${a.opened}</b> ${a.opened === 1 ? 'bookmark' : 'bookmarks'}` : '',
+    a.articlesRead ? `read <b>${a.articlesRead}</b> feed ${a.articlesRead === 1 ? 'article' : 'articles'}` : '',
+    a.todosDone ? `finished <b>${a.todosDone}</b> ${a.todosDone === 1 ? 'to-do' : 'to-dos'}` : '',
+  ].filter(Boolean);
+  const activityLine = activityParts.length
+    ? `You ${activityParts.length > 1 ? `${activityParts.slice(0, -1).join(', ')} and ${activityParts[activityParts.length - 1]}` : activityParts[0]}.${a.unopened ? ` ${a.unopened} of what you saved ${a.unopened === 1 ? 'is' : 'are'} still unopened.` : ''}`
+    : '';
+
   const section = (title: string, inner: string) => inner
     ? `<tr><td style="padding:22px 0 0"><div style="font-family:${sans};font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:#6d5ff5;font-weight:700;margin-bottom:10px">${title}</div>${inner}</td></tr>`
     : '';
@@ -74,6 +85,7 @@ ${stats.change !== null ? `<div style="font-family:${sans};font-size:13px;color:
 <div style="font-family:${sans};font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:#8a8a8a">You are</div>
 <div style="font-family:${serif};font-size:26px;font-weight:700;color:#111;margin:4px 0">${escapeHtml(stats.bookmarkerType.title)}</div>
 <div style="font-family:${sans};font-size:14px;line-height:1.5;color:#444">${escapeHtml(stats.bookmarkerType.blurb)}</div></div></td></tr>
+${section('What you got through', activityLine ? `<div style="font-family:${sans};font-size:14px;line-height:1.5;color:#444">${activityLine}</div>` : '')}
 ${section('What you save', types ? `<table role="presentation" width="100%" cellspacing="0" cellpadding="0">${types}</table>` : '')}
 ${section('Last 26 weeks', `${heatmapHtml(stats.heatmap)}<div style="font-family:${sans};font-size:12px;color:#8a8a8a;margin-top:6px">Current streak ${stats.streak.current} ${stats.streak.current === 1 ? 'day' : 'days'} &middot; longest ${stats.streak.longest}</div>`)}
 ${section('Your rhythm', rhythm ? `<div style="font-family:${sans};font-size:14px;line-height:1.5;color:#444">${rhythm}</div>` : '')}
@@ -89,6 +101,7 @@ ${section('Worth a second look', highlights)}
     '',
     stats.summary,
     `You are ${stats.bookmarkerType.title}: ${stats.bookmarkerType.blurb}`,
+    activityLine.replace(/<\/?b>/g, ''),
     stats.topTags.length ? `Top tags: ${stats.topTags.slice(0, 5).map((t) => `#${t.tag}`).join(', ')}` : '',
     `Streak: ${stats.streak.current} days (longest ${stats.streak.longest}).`,
     '',

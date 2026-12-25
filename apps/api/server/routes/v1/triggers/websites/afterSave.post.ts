@@ -188,7 +188,10 @@ const SEARCH_RELEVANT_KEYS = new Set([
     // A recipe bookmark's card (the full `recipe` is not indexed, but it changes with it).
     'reading', 'book', 'place', 'recipe', 'recipeCard',
     // A shop page's card: first picture, name and price.
-    'productCard'
+    'productCard',
+    // The to-do and opened filters and the card's badge. `opened` is the trigger's own key for the first
+    // open; `openedAt` is left out on purpose, it moves every time the bookmark is opened again.
+    'opened', 'todoStatus', 'remindAt', 'remindVia'
 ]);
 
 async function afterSaveWebsites(websiteId: string, userId: string, isNewWebsite: boolean, changedKeys?: string[]) {

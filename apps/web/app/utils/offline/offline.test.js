@@ -7,6 +7,8 @@ import { flush, isUnreachable } from './replay'
 import { pull, pullBodies, storeLive } from './mirror'
 import { boardLinkHref, tagLinkHref } from '../noteReferences'
 import { noteLinkHref } from '../noteLinks'
+import { matchesState, stateClauses } from '../todos'
+import { normaliseTodoState } from '../../../../parse/src/todoState.js'
 
 const USER = 'user123456'
 const OWNER = { __type: 'Pointer', className: '_User', objectId: USER }
@@ -150,6 +152,8 @@ describe('queries', () => {
     expect(parseFilters('tags = "say \\"hi\\" AND more" AND type = textNote AND colorDescription CONTAINS Deep Blue')).toEqual([
       { field: 'tags', operator: '=', value: 'say "hi" AND more' }, { field: 'type', operator: '=', value: 'textNote' }, { field: 'colorDescription', operator: 'CONTAINS', value: 'Deep Blue' },
     ])
+    const state = stateClauses({ todo: 'any', opened: 'unopened' }).join(' AND ')
+    expect(parseFilters(state)).toEqual([{ field: 'todoStatus', operator: 'IN', value: ['todo', 'done'] }, { field: 'opened', operator: '!=', value: 'true' }])
   })
 
   test('search: every word, best match first, accents and case aside, nothing hidden or deleted', () => {
@@ -166,6 +170,21 @@ describe('queries', () => {
     expect(ids({ orderBy: 'oldFirst' })).toEqual(['2', '1', '3'])
     expect(ids({ filters: 'tags = "dessert"' })).toEqual(['2'])
     expect(ids({ hiddenOnly: true })).toEqual([])
+  })
+
+  test('the to-do and opened filters find what the server would', () => {
+    const rows = [
+      { objectId: 'a', todoStatus: 'todo', createdAt: '4' },
+      { objectId: 'b', todoStatus: 'done', openedAt: { __type: 'Date', iso: '2026-12-01T00:00:00.000Z' }, createdAt: '3' },
+      { objectId: 'c', openedAt: { __type: 'Date', iso: '2026-12-01T00:00:00.000Z' }, createdAt: '2' },
+      { objectId: 'd', createdAt: '1' },
+    ]
+    for (const todo of [null, 'any', 'todo', 'done']) {
+      for (const opened of [null, 'opened', 'unopened']) {
+        const { results } = search(rows, { filters: stateClauses({ todo, opened }).join(' AND ') })
+        expect(results.map((hit) => hit.objectId)).toEqual(rows.filter((row) => matchesState(row, { todo, opened })).map((row) => row.objectId))
+      }
+    }
   })
 
   test('tags are counted once whatever their case', () => {
@@ -367,6 +386,53 @@ describe('coming back', () => {
     await sync()
     expect(server.rows.get(row.objectId)).toMatchObject({ textNote: '<p>A!</p><p>b</p><p>theirs</p>', tags: ['y', 'their', 'mine'], siteTitle: 'Mine', siteNotes: 'ONE\ntwo\nthree' })
     expect(library.rows.get(row.objectId).textNote).toBe('<p>A!</p><p>b</p><p>theirs</p>')
+  })
+
+  test('to-dos and reminders: whatever was done last is what the server ends up with', async () => {
+    const at = (day) => ({ __type: 'Date', iso: `2026-12-${day}T09:00:00.000Z` })
+    const gone = { __op: 'Delete' }
+    const steps = { // as `setTodoStatus` and `setReminder` send them
+      todo: { todoStatus: 'todo' },
+      done: { todoStatus: 'done', remindAt: gone, remindVia: gone },
+      none: { todoStatus: gone, remindAt: gone, remindVia: gone },
+      remind: { todoStatus: 'todo', remindAt: at(28), remindVia: 'email' },
+      quiet: { remindAt: gone, remindVia: gone },
+    }
+    const state = (row) => [row.todoStatus, row.remindAt?.iso, row.remindVia]
+    const starts = [{}, { todoStatus: 'todo', remindAt: at(26), remindVia: 'notification' }, { todoStatus: 'done', doneAt: at(20) }]
+    for (const start of starts) {
+      for (const first of Object.keys(steps)) {
+        for (const second of Object.keys(steps)) {
+          const row = server.add({ siteTitle: 'T', url: 'https://x.com', ...start })
+          await pull(library, server.deps)
+          await edit(row.objectId, steps[first])
+          await edit(row.objectId, steps[second])
+          const wanted = state(library.rows.get(row.objectId))
+          const { fields = {} } = library.ops.find((op) => op.id === row.objectId) || {}
+
+          // The save trigger of the real server, over the one request that is sent.
+          const saved = { ...server.rows.get(row.objectId) }
+          for (const [column, value] of Object.entries(fields)) value?.__op ? delete saved[column] : (saved[column] = value)
+          normaliseTodoState({
+            dirty: (column) => column in fields, get: (column) => saved[column],
+            set: (column, value) => { saved[column] = value }, unset: (column) => { delete saved[column] },
+          })
+          expect([first, second, ...state(saved)]).toEqual([first, second, ...wanted])
+          await sync()
+          expect(state(library.rows.get(row.objectId))).toEqual(wanted)
+        }
+      }
+    }
+  })
+
+  test('a reminder moved here keeps its channel, even if the old one went out meanwhile', async () => {
+    const at = (day) => ({ __type: 'Date', iso: `2026-12-${day}T09:00:00.000Z` })
+    const row = server.add({ todoStatus: 'todo', remindAt: at(26), remindVia: 'notification', url: 'https://x.com' })
+    await pull(library, server.deps)
+    await edit(row.objectId, { todoStatus: 'todo', remindAt: at(28), remindVia: 'notification' })
+    server.edit(row.objectId, { remindAt: undefined, remindVia: undefined })
+    await sync()
+    expect(server.rows.get(row.objectId)).toMatchObject({ todoStatus: 'todo', remindAt: at(28), remindVia: 'notification' })
   })
 
   test('a pull does not undo what is still waiting', async () => {

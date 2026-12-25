@@ -2953,6 +2953,13 @@
         "title": "新人",
         "blurb": "刚刚开始。再保存几样，你的专属模式就会在这里出现。"
       }
+    },
+    "activity": {
+      "got_through": "你看过的内容",
+      "opened": "已打开",
+      "articles": "读过的订阅文章",
+      "todos_done": "完成的待办",
+      "unopened": "已保存但未打开：{count}"
     }
   },
   "ios_app_banner": {
@@ -3082,6 +3089,61 @@
       "loading": "正在将您的资料库复制到此设备…",
       "empty_title": "还没有任何连接",
       "empty_text": "在笔记中输入 [[ 可链接到其他笔记、书签或看板，输入 # 可添加标签。您建立的连接会显示在这里。"
+    }
+  },
+  "todos": {
+    "title": "待办",
+    "opened_title": "打开情况",
+    "filter": {
+      "everything": "全部",
+      "any": "所有待办",
+      "todo": "未完成",
+      "done": "已完成",
+      "opened": "已打开",
+      "unopened": "未打开"
+    },
+    "status": {
+      "todo": "未完成",
+      "done": "已完成"
+    },
+    "mark": {
+      "todo": "标记为待办",
+      "done": "标记为已完成",
+      "none": "移出待办"
+    },
+    "saved": {
+      "todo": "已加入待办",
+      "done": "已标记为完成",
+      "none": "已移出待办"
+    },
+    "save_error": "无法保存，请重试。",
+    "reminder": {
+      "set": "提醒我…",
+      "change": "更改提醒…",
+      "title": "提醒我",
+      "when": "时间",
+      "presets": {
+        "evening": "今天傍晚",
+        "tomorrow": "明天",
+        "weekend": "本周末",
+        "next_week": "下周"
+      },
+      "how": "方式",
+      "via": {
+        "email": "邮件",
+        "notification": "应用通知"
+      },
+      "hint": {
+        "email": "我们会把链接发到你的邮箱。",
+        "notification": "发送到装有 WebBites 应用的 iPhone、iPad 或 Mac。如果无法送达应用，我们会改发邮件。"
+      },
+      "save": "设置提醒",
+      "remove": "移除",
+      "saved": "我们会在 {when} 提醒你",
+      "removed": "提醒已移除",
+      "at": "提醒：{when}",
+      "error_past": "请选择将来的时间。",
+      "error_empty": "请选择日期和时间。"
     }
   }
 }

@@ -87,7 +87,7 @@
           </UChip>
 
           <template #content>
-            <div class="flex w-72 max-w-[calc(100vw-2rem)] flex-col gap-3 p-3">
+            <div class="flex max-h-[min(var(--reka-popover-content-available-height),40rem)] w-72 max-w-[calc(100vw-2rem)] flex-col gap-3 overflow-y-auto p-3">
               <div class="flex items-start gap-3">
                 <div class="flex flex-col items-start gap-[2px]">
                   <p class="text-sm opacity-90">
@@ -100,6 +100,27 @@
                 </div>
                 <USwitch v-model="useEmbeddings" />
               </div>
+
+              <USeparator />
+
+              <RadioPills
+                :model-value="todoFilter"
+                :legend="$t('todos.title')"
+                :options="[
+                  { value: null, label: $t('todos.filter.everything') },
+                  ...TODO_FILTERS.map(value => ({ value, label: $t(`todos.filter.${value}`) }))
+                ]"
+                @update:model-value="setStateFilter('todoFilter', $event)"
+              />
+              <RadioPills
+                :model-value="openedFilter"
+                :legend="$t('todos.opened_title')"
+                :options="[
+                  { value: null, label: $t('todos.filter.everything') },
+                  ...OPENED_FILTERS.map(value => ({ value, label: $t(`todos.filter.${value}`) }))
+                ]"
+                @update:model-value="setStateFilter('openedFilter', $event)"
+              />
 
               <USeparator />
 
@@ -173,10 +194,12 @@
 import { useStore } from '~/stores/myStore'
 import { ref, computed, nextTick, watch, onMounted, onBeforeUnmount } from 'vue'
 import { watchDebounced } from '@vueuse/core'
+import { OPENED_FILTERS, TODO_FILTERS } from '~/utils/todos'
 
 const store = useStore()
 const { 
   searchSites, 
+  setStateFilter,
   createDebounce
  } = store
 
@@ -185,8 +208,11 @@ const {
   selectedColors,
   searchValue,
   useEmbeddings,
-  isSearching
+  isSearching,
+  todoFilter,
+  openedFilter
 } = storeToRefs(store)
+const { t } = useI18n()
 
 
 const searchBar = ref(null)
@@ -262,7 +288,16 @@ watch([selectedTags, selectedColors], (newVal, oldVal) => {
 }, { deep: true })
 
 // --- Filter chips: fit, widen, collapse into "+n" ---------------------------
+const STATE_ICONS = {
+  any: 'i-tabler-list-check', todo: 'i-tabler-circle', done: 'i-tabler-circle-check',
+  opened: 'i-tabler-eye', unopened: 'i-tabler-eye-off'
+}
+const stateChip = (name, value) => value
+  ? [{ key: `s:${value}`, kind: 'state', name, label: t(`todos.filter.${value}`), icon: STATE_ICONS[value] }]
+  : []
 const filters = computed(() => [
+  ...stateChip('todoFilter', todoFilter.value),
+  ...stateChip('openedFilter', openedFilter.value),
   ...selectedTags.value.map(t => ({ key: `t:${t}`, kind: 'tag', label: t })),
   ...selectedColors.value.map(c => ({ key: `c:${c.name}`, kind: 'color', label: c.name, hex: c.hex }))
 ])
@@ -343,7 +378,7 @@ onBeforeUnmount(() => {
   cancelAnimationFrame(layoutRaf)
 })
 
-const removeFilter = (f) => f.kind === 'tag' ? removeTag(f.label) : removeColor(f.label)
+const removeFilter = (f) => f.kind === 'state' ? setStateFilter(f.name, null) : f.kind === 'tag' ? removeTag(f.label) : removeColor(f.label)
 const focusInput = () => searchBar.value?.inputRef?.focus()
 
 // --- Filters popover: add tags and colours without typing the syntax --------
@@ -482,6 +517,10 @@ if (searchValue.value === '') {
     selectedColors.value.pop()
   } else if (selectedTags.value.length > 0) {
     selectedTags.value.pop()
+  } else if (openedFilter.value) {
+    setStateFilter('openedFilter', null)
+  } else if (todoFilter.value) {
+    setStateFilter('todoFilter', null)
   }
 }
 }
@@ -490,6 +529,9 @@ const clearSearch = () => {
   searchValue.value = ''
   selectedTags.value = []
   selectedColors.value = []
+  if (!todoFilter.value && !openedFilter.value) return
+  todoFilter.value = null
+  setStateFilter('openedFilter', null)
 }
 
 </script>

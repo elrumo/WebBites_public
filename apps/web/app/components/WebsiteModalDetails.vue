@@ -77,6 +77,8 @@
                 </div>
             </section>
 
+            <TodoControls v-if="webToShow.objectId" :website="webToShow" class="pt-1" />
+
             <!-- Preview thumbnail with file-type badge -->
             <!-- <section v-if="getPreviewImage" class="details-preview">
                 <img

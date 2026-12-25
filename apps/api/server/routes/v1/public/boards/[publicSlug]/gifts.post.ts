@@ -1,6 +1,7 @@
 import { defineHandler, getRouterParam, readBody, HTTPError } from 'nitro/h3';
 import { initParseForBoards, openSharedBoard } from '#root/server/utils/boardUtils';
 import { claimGift } from '#root/server/utils/boardGifts';
+import { wishlistGiftChanged } from '#root/server/utils/wishlistTodos';
 import { defineRouteMeta } from 'nitro'
 
 defineRouteMeta({
@@ -47,5 +48,6 @@ export default defineHandler(async (event) => {
     throw new HTTPError({ statusCode: 400, statusMessage: 'websiteId is required' });
   }
   const claimToken = await claimGift(board, body.websiteId, body.name);
+  await wishlistGiftChanged(board, body.websiteId, 'gifted');
   return { success: true, claimToken };
 });

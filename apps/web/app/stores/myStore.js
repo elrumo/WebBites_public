@@ -27,8 +27,9 @@ import { useOffline } from '~/composables/useOffline'
 import { toHit } from '~/utils/offline/query'
 import {
   EVERYWHERE, HIDDEN_PLACES, allowItems, clearViewCache, forgetItems, forgetViews, isGone, isIn,
-  noteAdded, recallView, recentlyAdded, reconcileList, removeOldCopies, saveView, wasAdded
+  noteAdded, noteChanged, recallView, recentlyAdded, reconcileList, removeOldCopies, saveView, wasAdded, withChanges
 } from '~/composables/useViewCache'
+import { matchesState, stateClauses } from '~/utils/todos'
 
 /** `options` with each label translated from `<ns>.<value>` (hyphens become underscores). */
 const localisedOptions = (options, ns) => options.map(option => ({
@@ -388,6 +389,11 @@ export const useStore = defineStore('websitesStore', {
 
     typesFilter: [],
     subTypesFilter: [],
+    // Null is "everything"; the values are in utils/todos.js.
+    todoFilter: null,
+    openedFilter: null,
+    // The bookmark whose reminder is being set, or null with the dialog closed.
+    reminderSite: null,
     
     currentSearchType: null,
 
@@ -546,8 +552,15 @@ export const useStore = defineStore('websitesStore', {
         this.privateScope ||
         this.typesFilter.length > 0 ||
         this.subTypesFilter.length > 0 ||
-        this.selectedTags.length > 0
+        this.selectedTags.length > 0 ||
+        this.todoFilter ||
+        this.openedFilter
       )
+    },
+
+    /** The to-do and opened filters, as utils/todos.js takes them. */
+    stateFilter() {
+      return { todo: this.todoFilter, opened: this.openedFilter }
     },
 
     /** Which list is on screen. Holds everything that changes what the server answers. */
@@ -559,7 +572,8 @@ export const useStore = defineStore('websitesStore', {
       const text = this.searchValue.trim()
       return `library ${JSON.stringify([
         this.userOptions.orderBy, values(this.typesFilter), values(this.subTypesFilter),
-        this.selectedTags, this.selectedColors.map(color => color.name), ...(text ? [text, this.useEmbeddings] : [])
+        this.selectedTags, this.selectedColors.map(color => color.name),
+        ...(this.todoFilter || this.openedFilter ? [this.stateFilter] : []), ...(text ? [text, this.useEmbeddings] : [])
       ])}`
     },
 
@@ -879,7 +893,7 @@ export const useStore = defineStore('websitesStore', {
       const { board, items, totalBookmarks } = await useBoards().fetchBoard(id, limit, page * limit, this.boardUnlockToken(id))
       // Only the device can check a biometric lock, so the server answers anyway.
       if (board?.lockType && !this.isBoardUnlocked(board)) throw Object.assign(new Error('Board locked'), { statusCode: 423 })
-      return { items: boardSites(items), total: totalBookmarks || 0 }
+      return { items: boardSites(items).map(withChanges), total: totalBookmarks || 0 }
     },
 
     async fetchSearchPage(page, hitsPerPage) {
@@ -887,12 +901,13 @@ export const useStore = defineStore('websitesStore', {
         ...this.selectedTags.map(tagFilter),
         ...this.selectedColors.map(color => `colorDescription CONTAINS ${color.name}`),
         ...this.typesFilter.filter(type => type.value !== 'default').map(type => `type = ${type.value}`),
-        ...this.subTypesFilter.map(type => `subType = ${type.value}`)
+        ...this.subTypesFilter.map(type => `subType = ${type.value}`),
+        ...stateClauses(this.stateFilter)
       ]
       const answer = await this.search({ filters: filters.join(' AND '), page, hitsPerPage })
       if (!Array.isArray(answer?.search?.hits)) throw new Error('search returned no hits')
       // The search's total is an estimate, so paging ends on a short page instead.
-      return { items: answer.search.hits, total: 0 }
+      return { items: answer.search.hits.map(withChanges), total: 0 }
     },
 
     showAnswer({ items, total, cursor }) {
@@ -910,7 +925,7 @@ export const useStore = defineStore('websitesStore', {
       } else {
         this.setViewSites(reconcileList(
           this.viewSites(),
-          items.filter(site => !isGone(site.objectId, name)),
+          items.filter(site => !isGone(site.objectId, name) && matchesState(site, this.stateFilter)),
           { extra: this.unlistedSites(items), extraLast: this.userOptions.orderBy === 'oldFirst' }
         ))
         this.websiteCount = total
@@ -936,6 +951,7 @@ export const useStore = defineStore('websitesStore', {
         && this.typesFilter.every(type => type.value === 'default' || site.type === type.value)
         && this.subTypesFilter.every(type => has(site.subType, type.value))
         && this.selectedTags.every(tag => has(site.tags, tag))
+        && matchesState(site, this.stateFilter)
       )]
     },
 
@@ -983,6 +999,7 @@ export const useStore = defineStore('websitesStore', {
         rssSubscriptions: [], rssSubscriptionsLoaded: false, rssTotalUnread: 0, rssScope: null, rssItems: [], rssItemDetails: {}, activeRssItem: null,
         privateScope: false, privateUnlocked: false, searchValue: '',
         typesFilter: [], subTypesFilter: [], selectedTags: [], selectedColors: [],
+        todoFilter: null, openedFilter: null, reminderSite: null,
         entitlements: null, usage: null, userPlan: {}, features: {}
       })
     },
@@ -1045,6 +1062,20 @@ export const useStore = defineStore('websitesStore', {
         this.subTypesFilter.push(filter)
       }
 
+      this.searchSites(this.searchValue)
+    },
+
+    /**
+     * Pick a to-do or opened filter: `'todoFilter'` or `'openedFilter'`, and one of its values or null for
+     * everything. They go over the whole library, so like a type filter one leaves the board, the Private
+     * section or the reader. A type, a tag and a search term stay, and narrow it further.
+     */
+    setStateFilter(name, value) {
+      if (value) {
+        this.privateScope = false
+        this.activeBoard = null
+      }
+      this[name] = value
       this.searchSites(this.searchValue)
     },
 
@@ -1176,6 +1207,8 @@ export const useStore = defineStore('websitesStore', {
       this.activeBoard = null;
       this.typesFilter = [];
       this.subTypesFilter = [];
+      this.todoFilter = null;
+      this.openedFilter = null;
       this.privateScope = true;
       this.searchValue = '';
       await this.openView();
@@ -1210,7 +1243,8 @@ export const useStore = defineStore('websitesStore', {
         const listed = new Set(sites.map((site) => site.objectId));
         this.setViewSites([
           ...sites,
-          ...items.filter((site) => !listed.has(site.objectId) && !isGone(site.objectId, this.viewName))
+          ...items.filter((site) => !listed.has(site.objectId)
+            && !isGone(site.objectId, this.viewName) && matchesState(site, this.stateFilter))
         ]);
       } catch (error) {
         console.error('[MYSTORE] Error loading more bookmarks:', error);
@@ -1274,7 +1308,8 @@ export const useStore = defineStore('websitesStore', {
       this.leaveReader()
       Object.assign(this, {
         activeBoard: null, privateScope: false, searchValue: '',
-        typesFilter: [], subTypesFilter: [], selectedColors: [], selectedTags: [tag]
+        typesFilter: [], subTypesFilter: [], selectedColors: [], selectedTags: [tag],
+        todoFilter: null, openedFilter: null
       })
       return this.openView()
     },
@@ -1312,6 +1347,8 @@ export const useStore = defineStore('websitesStore', {
       this.privateScope = false
       this.typesFilter = []
       this.subTypesFilter = []
+      this.todoFilter = null
+      this.openedFilter = null
       this.activeBoard = board
       this.openView()
     },
@@ -1656,6 +1693,8 @@ export const useStore = defineStore('websitesStore', {
       this.activeBoard = null
       this.typesFilter = []
       this.subTypesFilter = []
+      this.todoFilter = null
+      this.openedFilter = null
       this.privateScope = false
 
       this.rssScope = scope
@@ -2792,9 +2831,83 @@ export const useStore = defineStore('websitesStore', {
       await this.openView()
     },
 
-    setDone(website){
-      website.done = !website.done;
-      this.saveUpdatedSite(website.objectId, 'done', website.done);
+    /**
+     * Write some columns of one bookmark and show them at once, wherever it is on screen. `undefined`
+     * clears a column. A write the server refuses is put back, and the error thrown on.
+     */
+    async saveSiteFields(id, fields) {
+      const copies = [...new Set([...this.viewSites(), ...this.filteredSites, ...this.pinnedSites, this.webToShow, this.reminderSite])]
+        .filter(site => site?.objectId === id)
+      const before = copies.map(site => Object.fromEntries(Object.keys(fields).map(key => [key, site[key]])))
+      copies.forEach(site => Object.assign(site, fields))
+      noteChanged(id, fields)
+      // It may have stopped matching the filter that lists it: a to-do ticked off under "To do".
+      const [name, listed] = [this.viewName, this.viewSites()]
+      const stays = listed.filter(site => site.objectId !== id || matchesState(site, this.stateFilter))
+      if (stays.length < listed.length) this.setViewSites(stays)
+
+      const row = Websites.createWithoutData(id)
+      try {
+        for (const [key, value] of Object.entries(fields)) value === undefined ? row.unset(key) : row.set(key, value)
+        await row.save()
+        copies.forEach(site => { site.updatedAt = row.updatedAt })
+      } catch (error) {
+        row.revert() // or the next save of this bookmark would send it again
+        noteChanged(id, null)
+        copies.forEach((site, index) => Object.assign(site, before[index]))
+        if (stays.length < listed.length && this.viewName === name) this.setViewSites(listed)
+        throw error
+      }
+    },
+
+    /** Mark a bookmark `'todo'` or `'done'`, or take it off the to-dos with null. */
+    async setTodoStatus(site, status) {
+      const { $i18n } = useNuxtApp()
+      try {
+        this.showAlert({ message: $i18n.t(`todos.saved.${status ?? 'none'}`) })
+        await this.saveSiteFields(site.objectId, {
+          todoStatus: status ?? undefined,
+          // The server drops the reminder of anything that is not to do; so does the screen.
+          ...(status === 'todo' ? {} : { remindAt: undefined, remindVia: undefined })
+        })
+      } catch (error) {
+        console.error('error setting the to-do status: ', error)
+        this.showAlert({ message: $i18n.t('todos.save_error'), type: 'danger' })
+      }
+    },
+
+    /** Remind of a bookmark at a time, by `'email'` or `'notification'`; `at` null takes the reminder off. Resolves to whether it was saved. */
+    async setReminder(site, at, via) {
+      const { $i18n } = useNuxtApp()
+      try {
+        await this.saveSiteFields(site.objectId, at
+          ? { todoStatus: 'todo', remindAt: at, remindVia: via }
+          : { remindAt: undefined, remindVia: undefined })
+        this.showAlert({
+          message: at
+            ? $i18n.t('todos.reminder.saved', { when: at.toLocaleString($i18n.locale.value, { dateStyle: 'medium', timeStyle: 'short' }) })
+            : $i18n.t('todos.reminder.removed')
+        })
+        return true
+      } catch (error) {
+        console.error('error setting the reminder: ', error)
+        this.showAlert({ message: $i18n.t('todos.save_error'), type: 'danger' })
+        return false
+      }
+    },
+
+    /**
+     * `openedAt` is what the opened filter and "what did I open this week" are answered from, here and in
+     * the apps. At most once an hour: paging through with the arrows is not ten reads, and every save is
+     * sent to the user's other open devices.
+     */
+    markOpened(site) {
+      if (!site?.objectId) return
+      const last = site.openedAt?.iso ?? site.openedAt
+      if (last && Date.now() - new Date(last).getTime() < 60 * 60 * 1000) return
+      site.openedAt = new Date()
+      noteChanged(site.objectId, { openedAt: site.openedAt })
+      this.saveUpdatedSite(site.objectId, 'openedAt', site.openedAt)
     },
 
     generateCustomId(){
