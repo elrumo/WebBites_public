@@ -141,21 +141,26 @@
                     :style="fixedColumns ? { gridTemplateColumns: `repeat(${fixedColumns}, minmax(0, 1fr))` } : undefined"
                 >
                     <!-- :class="`display-${userOptions.displayMode.replaceAll(' ', '-').toLowerCase()} bookmark-static-grid`" -->
-                    <div
-                        class="masonry-item"
+                    <template
                         v-for="(site, siteIndex) in filteredSites"
                         :key="site.objectId || site.customId"
                     >
-                        <BookmarkCard
-                            v-if="site.objectId"
-                            :viewType="userOptions.displayMode"
-                            :website="site"
-                            :forceShowSummary="siteIndex === 1"
-                            :isCompact="cardSize === 'compact'"
-                        />
+                        <h2 v-if="dateHeadings.has(siteIndex)" class="date-group-heading">
+                            <span class="date-group-name">{{ dateHeadings.get(siteIndex).name }}</span>
+                            <small v-if="dateHeadings.get(siteIndex).count">{{ dateHeadings.get(siteIndex).count }}</small>
+                        </h2>
+                        <div class="masonry-item">
+                            <BookmarkCard
+                                v-if="site.objectId"
+                                :viewType="userOptions.displayMode"
+                                :website="site"
+                                :forceShowSummary="siteIndex === 1"
+                                :isCompact="cardSize === 'compact'"
+                            />
 
-                        <PreviewBookmarkCard v-else :class="{ 'aspect-[16/12]': userOptions.displayMode == 'grid' }" />
-                    </div>
+                            <PreviewBookmarkCard v-else :class="{ 'aspect-[16/12]': userOptions.displayMode == 'grid' }" />
+                        </div>
+                    </template>
                 </div>
 
                 <!-- Client: virtual scroller takes over after mount (only for large collections) -->
@@ -169,7 +174,11 @@
                     :class="`display-${userOptions.displayMode.replaceAll(' ', '-').toLowerCase()}`"
                 >
                     <template #default="{ item: row, index, active }">
+                        <!-- Keyed, so every row is measured as itself: handed the element of
+                             another row, it can keep that one's height, and a row with a
+                             heading is taller than one without. -->
                         <DynamicScrollerItem
+                            :key="row.id"
                             :item="row"
                             :active="active"
                             :size-dependencies="[
@@ -180,6 +189,10 @@
                             ]"
                             :data-index="index"
                         >
+                            <h2 v-if="row.heading" class="date-group-heading">
+                                <span class="date-group-name">{{ row.heading.name }}</span>
+                                <small v-if="row.heading.count">{{ row.heading.count }}</small>
+                            </h2>
                             <div class="bookmark-row">
                                 <div
                                     class="masonry-item"
@@ -277,9 +290,11 @@ import lodashDebounce from 'lodash/debounce';
 import Parse from 'parse';
 import { DynamicScroller, DynamicScrollerItem } from 'vue-virtual-scroller'
 import 'vue-virtual-scroller/dist/vue-virtual-scroller.css'
+import { useNow } from '@vueuse/core'
 import { vTilt } from '~/utils/vanillaTilt'
+import { calendarLabel, groupByDate } from '~/utils/dateGroups'
 
-const { t } = useI18n();
+const { t, locale } = useI18n();
 const { log } = useDevLog()
 const store = useStore()
 
@@ -609,18 +624,51 @@ const columnWidth = computed(() => {
     return (100 / columnCount.value) - newGutterSize - minusSize;
 });
 
+// A string, so the headings are worked out again at midnight and not every minute.
+const now = useNow({ interval: 60_000 })
+const today = computed(() => now.value.toDateString())
+
+// Typed text orders its results by how well they match, which has no dates to
+// head. Not before mounting either: the server doesn't know the reader's day.
+const dateGroups = computed(() => {
+    const grouping = userOptions.value.groupByDate ?? 'off'
+    if (!isMounted.value || grouping === 'off' || searchValue.value.length > 0) return []
+    // A board lists what was added to it last first, however old the bookmark.
+    const dates = filteredSites.value.map(site =>
+        activeBoard.value ? site._boardMembership?.addedAt : site.createdAt
+    )
+    const runs = groupByDate(dates, grouping, new Date(today.value))
+    return runs.map(({ group, start, end }, index) => {
+        // The last day's count is only known once the page after it is in.
+        const isWhole = index < runs.length - 1 || allSitesLoaded.value
+        return {
+            start,
+            end,
+            heading: {
+                name: calendarLabel(group, locale.value) ?? t(`bookmark_group.date_groups.${group}`),
+                count: grouping === 'days' && isWhole ? t('bookmark_group.date_groups.count', end - start) : '',
+            },
+        }
+    })
+})
+
+const dateHeadings = computed(() => new Map(dateGroups.value.map(({ start, heading }) => [start, heading])))
+
 const virtualRows = computed(() => {
     if (!useVirtualScroller.value) return []
     const rows = []
     const cols = columnCount.value
     const sites = filteredSites.value
-    for (let i = 0; i < sites.length; i += cols) {
-        const rowSites = sites.slice(i, i + cols)
-        rows.push({
-            id: `row-${Math.floor(i / cols)}`,
-            sites: rowSites,
-            startIndex: i,
-        })
+    const groups = dateGroups.value.length ? dateGroups.value : [{ start: 0, end: sites.length }]
+    for (const { start, end, heading } of groups) {
+        for (let i = start; i < end; i += cols) {
+            rows.push({
+                id: `row-${rows.length}`,
+                heading: i === start ? heading : undefined,
+                sites: sites.slice(i, Math.min(i + cols, end)),
+                startIndex: i,
+            })
+        }
     }
     return rows
 })
@@ -816,6 +864,39 @@ const mergeSelectedSites = async () => {
     .masonry-item {
         min-width: 0;
     }
+}
+
+.date-group-heading {
+    @apply col-span-full pt-4 text-lg md:text-2xl font-bold truncate;
+
+    small {
+        @apply ml-1.5 text-sm md:text-lg font-normal opacity-60;
+
+        &::before {
+            content: '· ';
+        }
+    }
+}
+
+/* Months and weekdays are lower case in some languages. */
+.date-group-name {
+    display: inline-block;
+    vertical-align: bottom;
+
+    &::first-letter {
+        text-transform: uppercase;
+    }
+}
+
+.bookmark-static-grid > .date-group-heading:first-child,
+.bookmark-static-list > .date-group-heading:first-child {
+    @apply pt-0;
+}
+
+/* Neither of these is a grid, with a gap of its own. */
+.bookmark-static-compact .date-group-heading,
+.vue-recycle-scroller .date-group-heading {
+    padding-bottom: var(--gutter-size, 16px);
 }
 
 /* Override masonry-grid's CSS grid when used on the virtual scroller */

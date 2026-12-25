@@ -707,6 +707,12 @@
     "grid_columns": "Columns",
     "grid_columns_auto": "Auto",
     "grid_view": "Grid view",
+    "group_by_date": "Group by date",
+    "group_by_date_options": {
+      "off": "Off",
+      "periods": "Time period",
+      "days": "Exact date"
+    },
     "image_ratio": {
       "original": "Original"
     },
@@ -2204,7 +2210,14 @@
   "bookmark_group": {
     "add_to_board": "Add to Board",
     "board_empty_title": "This board is empty",
-    "board_empty_message": "Add bookmarks to this board from your collection using the options menu on any bookmark card."
+    "board_empty_message": "Add bookmarks to this board from your collection using the options menu on any bookmark card.",
+    "date_groups": {
+      "today": "Today",
+      "yesterday": "Yesterday",
+      "previous_7_days": "Previous 7 days",
+      "previous_30_days": "Previous 30 days",
+      "count": "{count} bookmark | {count} bookmarks"
+    }
   },
   "bookmark_options": {
     "remove_from_board": "Remove from Board",

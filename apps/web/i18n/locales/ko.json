@@ -707,6 +707,12 @@
     "grid_columns": "열 수",
     "grid_columns_auto": "자동",
     "grid_view": "그리드 보기",
+    "group_by_date": "날짜별로 그룹화",
+    "group_by_date_options": {
+      "off": "끔",
+      "periods": "기간",
+      "days": "정확한 날짜"
+    },
     "image_ratio": {
       "original": "원본"
     },
@@ -2204,7 +2210,14 @@
   "bookmark_group": {
     "add_to_board": "보드에 추가",
     "board_empty_title": "이 보드는 비어 있습니다",
-    "board_empty_message": "북마크 카드의 옵션 메뉴를 사용해 내 컬렉션에서 이 보드에 북마크를 추가하세요."
+    "board_empty_message": "북마크 카드의 옵션 메뉴를 사용해 내 컬렉션에서 이 보드에 북마크를 추가하세요.",
+    "date_groups": {
+      "today": "오늘",
+      "yesterday": "어제",
+      "previous_7_days": "지난 7일",
+      "previous_30_days": "지난 30일",
+      "count": "{count}개"
+    }
   },
   "bookmark_options": {
     "remove_from_board": "보드에서 제거",

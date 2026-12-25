@@ -37,6 +37,9 @@ export const defaultUserOptions = {
   displayMode: 'grid',
   // Grid columns: 'auto' follows the screen width, otherwise a fixed count.
   gridColumns: 'auto',
+  // Date headings over the bookmarks: one of `dateGroupings`. The native app
+  // reads and writes it too.
+  groupByDate: 'off',
   imageRatio: 'original',
   previewTags: true,
   summaryCardOnHover: false,
