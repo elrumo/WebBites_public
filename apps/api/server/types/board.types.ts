@@ -3,6 +3,8 @@
  * Supports manual, smart (AI-driven), and mixed board types
  */
 
+import type { CardLook } from '../utils/cardLook';
+
 /** Board mode determines how bookmarks are added */
 export type BoardMode = 'manual' | 'smart' | 'mixed';
 
@@ -95,6 +97,8 @@ export interface BoardResponse {
   lockType: 'password' | 'biometric' | null;
   /** Off keeps the board's bookmarks out of Everything. Always effectively off while locked. */
   showInEverything: boolean;
+  /** How this board's cards are drawn; null is the look the reader has everywhere else. */
+  cardLook: CardLook | null;
   /** The caller's role, when the route knows it. Absent means owner. */
   role?: 'owner' | 'editor' | 'viewer';
   /** Shared with people, or published by link (owner); always true for a board shared with you. */

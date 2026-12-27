@@ -434,6 +434,39 @@ export async function getBoardBookmarkEntries(
   });
 }
 
+/** What a board holds, for the filters over it. */
+export interface BoardContents {
+  types: string[];
+  subTypes: string[];
+  /** The caller has a to-do among them; other members' are not theirs to know of. */
+  hasTodos: boolean;
+}
+
+export function contentsOf(entries: Parse.Object[], viewerId: string): BoardContents {
+  const types = new Set<string>();
+  const subTypes = new Set<string>();
+  let hasTodos = false;
+  for (const entry of entries) {
+    const website = entry.get('website');
+    if (!website || website.get('isDeleted') || website.get('hiddenFrom') === 'everywhere') continue;
+    if (website.get('type')) types.add(website.get('type'));
+    for (const subType of [website.get('subType') ?? []].flat()) subTypes.add(subType);
+    hasTodos ||= !!website.get('todoStatus') && website.get('user')?.id === viewerId;
+  }
+  return { types: [...types], subTypes: [...subTypes], hasTodos };
+}
+
+/** Every bookmark on a board, with only the columns `contentsOf` reads. */
+export async function getBoardContentEntries(boardId: string): Promise<Parse.Object[]> {
+  const query = membershipQuery(boardId);
+  query.include('website');
+  query.select(...['type', 'subType', 'todoStatus', 'user', 'isDeleted', 'hiddenFrom'].map((field) => `website.${field}`));
+  query.descending('createdAt');
+  // ponytail: a type found only past the newest 1000 has no filter; an aggregate if boards get that big.
+  query.limit(1000);
+  return await query.find({ useMasterKey: true });
+}
+
 /** What `serializeBoardItems` sends besides the columns every board page reads: the viewer's own bookmarks only. */
 export const VIEWER_FIELDS = ['textNote', 'user', 'openedAt', 'todoStatus', 'remindAt', 'remindVia'];
 
@@ -941,6 +974,7 @@ export function sanitizeBoard(
     shareShowTags: !!board.get('shareShowTags'),
     lockType: (board.get('lockType') as 'password' | 'biometric' | undefined) ?? null,
     showInEverything: board.get('hideFromEverything') !== true,
+    cardLook: board.get('cardLook') || null,
     createdAt: board.createdAt?.toISOString?.() || board.get('createdAt'),
     updatedAt: board.updatedAt?.toISOString?.() || board.get('updatedAt'),
   };

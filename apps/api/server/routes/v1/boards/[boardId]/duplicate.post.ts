@@ -67,6 +67,7 @@ export default defineHandler(async (event) => {
   if (source.get('smartRules')) copy.set('smartRules', source.get('smartRules'));
   if (source.get('color')) copy.set('color', source.get('color'));
   if (source.get('icon')) copy.set('icon', source.get('icon'));
+  if (source.get('cardLook')) copy.set('cardLook', source.get('cardLook'));
   // Same place in the tree as the original, beside it.
   if (source.get('parent')) copy.set('parent', source.get('parent'));
   copy.set('path', source.get('path') || []);

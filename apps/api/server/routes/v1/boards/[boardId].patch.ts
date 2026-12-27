@@ -5,6 +5,7 @@ import {
 } from '#root/server/utils/boardUtils';
 import { syncBoardAutomation, parseBoardRule } from '#root/server/utils/automations';
 import { parseRevealAt } from '#root/server/utils/boardAccessRules';
+import { parseCardLook } from '#root/server/utils/cardLook';
 import { reconcileBoard } from '#root/server/utils/boardPrivacy';
 import { wishlistToggled, giftRevealChanged } from '#root/server/utils/wishlistTodos';
 import { defineRouteMeta } from 'nitro'
@@ -58,6 +59,11 @@ defineRouteMeta({
                 type: 'boolean',
                 description: 'Off keeps the board\'s bookmarks out of Everything (and search, tags and types); they stay in the board. A locked board is always kept out.',
               },
+              cardLook: {
+                type: 'object',
+                nullable: true,
+                description: 'How this board\'s cards are drawn, for everyone who opens it: the picture\'s frame and shape, where the words go and which of them show (`showsTitle`, `showsDomain`…). A key left out is at its default. null draws them the way each reader has their cards everywhere else.',
+              },
               archived: {
                 type: 'boolean',
                 description: 'Archive or restore. An archived collection keeps its contents and leaves the sidebar.',
@@ -84,7 +90,7 @@ export default defineHandler(async (event) => {
   const board = await getOwnedBoardOrThrow(auth.user, boardId, { allowFolder: true });
   const folder = isFolder(board);
   // A folder is only a name, colour, icon and place: nothing to smart-file or share.
-  if (folder) for (const key of ['mode', 'smartRules', 'rule', 'visibility', 'visibilityConfig', 'wishlist', 'giftRevealAt', 'shareStyle', 'shareTitle', 'shareDescription', 'shareShowTags', 'showInEverything']) delete body[key];
+  if (folder) for (const key of ['mode', 'smartRules', 'rule', 'visibility', 'visibilityConfig', 'wishlist', 'giftRevealAt', 'shareStyle', 'shareTitle', 'shareDescription', 'shareShowTags', 'showInEverything', 'cardLook']) delete body[key];
   const rule = body.rule ? parseBoardRule(body.rule) : undefined;
 
   if (body.name !== undefined) board.set('name', String(body.name).trim().substring(0, 100));
@@ -128,6 +134,14 @@ export default defineHandler(async (event) => {
   if (body.shareTitle !== undefined) board.set('shareTitle', String(body.shareTitle ?? '').trim().substring(0, 100));
   if (body.shareDescription !== undefined) board.set('shareDescription', String(body.shareDescription ?? '').trim().substring(0, 1000));
   if (body.shareShowTags !== undefined) board.set('shareShowTags', !!body.shareShowTags);
+  if (body.cardLook !== undefined) {
+    let look: ReturnType<typeof parseCardLook>;
+    try { look = parseCardLook(body.cardLook); } catch (error: any) {
+      throw new HTTPError({ statusCode: 400, statusMessage: error.message });
+    }
+    if (look) board.set('cardLook', look);
+    else board.unset('cardLook');
+  }
   if (body.archived !== undefined) {
     board.set('archivedAt', body.archived ? new Date() : null);
   }

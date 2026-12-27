@@ -5,7 +5,7 @@
  */
 import assert from 'node:assert/strict'
 import Parse from 'parse/node.js'
-import { serializeBoardItems } from './boardUtils'
+import { contentsOf, serializeBoardItems } from './boardUtils'
 
 const user = (id: string) => Parse.User.createWithoutData(id) as Parse.User
 const viewer = user('viewer')
@@ -24,6 +24,21 @@ async function main() {
     [false, 'todo', '2026-12-31T09:00:00.000Z', 'email'],
   )
   assert.ok(!/todo|remind|opened/.test(JSON.stringify(theirs)), "another member's to-dos are not sent")
+
+  // The filters over a board: what is on it, and only the viewer's own to-dos.
+  const holding = (fields: Record<string, unknown>) => new Parse.Object('boardBookmarks', { website: new Parse.Object('websites', fields) })
+  assert.deepEqual(
+    contentsOf([
+      holding({ type: 'website', subType: ['social', 'instagram'] }),
+      holding({ type: 'website', subType: ['social'] }),
+      holding({ type: 'image', user: viewer, todoStatus: 'done' }),
+      holding({ type: 'pdf', isDeleted: true }),
+      holding({ type: 'audio', hiddenFrom: 'everywhere' }),
+      new Parse.Object('boardBookmarks', {}),
+    ], 'viewer'),
+    { types: ['website', 'image'], subTypes: ['social', 'instagram'], hasTodos: true },
+  )
+  assert.equal(contentsOf([entry(user('someoneElse'))], 'viewer').hasTodos, false)
   console.log('boardItems: all passed')
 }
 
