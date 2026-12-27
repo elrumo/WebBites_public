@@ -3254,7 +3254,7 @@ pre, code{
     /* Decoration only — it spans the whole hero, so it must not take taps. */
     pointer-events: none;
     filter: blur(0.4px);
-    background-image: url('/assets/images/grid_bg.svg');
+    background-image: url('/images/grid_bg.svg');
 }
 
 @keyframes popUp {
