@@ -46,6 +46,7 @@
       :isLoggedIn="currentUser"
       :preventClose="true"
       :isExtensionAuth="isExtensionAuth"
+      :inline="!isExtensionAuth"
       @auth-success="handleAuthSuccess"
     />
   </div>
@@ -243,7 +244,7 @@ watch(() => authSuccess.value, (val) => {
 @reference "../assets/css/tailwind.css";
 .extension-auth-container {
     @apply
-        h-screen
+        min-h-screen py-6
         flex flex-col items-center justify-center
         bg-neutral-100 dark:bg-neutral-900
     ;

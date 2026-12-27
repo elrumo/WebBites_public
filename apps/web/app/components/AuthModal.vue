@@ -2,7 +2,8 @@
   <!-- AuthModal.vue — the sign-in card mirrors the native app's SignInView:
        charcoal canvas, faded grid, green bloom behind the mark, translucent
        fields with a green focus ring, and white pill buttons. -->
-  <UModal
+  <component
+    :is="inline ? InlineCard : UModal"
     v-model:open="showAuthModal"
     :dismissible="!(preventClose)"
     :ui="{ content: 'sm:max-w-md bg-transparent dark:bg-transparent ring-0 divide-y-0 rounded-[1.75rem] shadow-[0_20px_40px_rgba(0,0,0,0.45)]' }"
@@ -174,11 +175,12 @@
         </div>
       </div>
     </template>
-  </UModal>
+  </component>
 </template>
 
 <script setup>
-import { ref, watch, computed, onMounted } from 'vue';
+import { h, ref, watch, computed, onMounted } from 'vue';
+import { UModal } from '#components';
 
 import Parse from 'parse';
 import { useStore } from '~/stores/myStore';
@@ -219,8 +221,24 @@ const props = defineProps({
     isExtensionAuth: {
         type: Boolean,
         default: false
+    },
+    // The card in the page itself instead of a modal. A modal is only drawn once the scripts have
+    // run; this one is in the HTML the server sends, so /login isn't blank until then.
+    inline: {
+        type: Boolean,
+        default: false
     }
 });
+
+const InlineCard = (_, { slots }) => h('div', {
+  class: 'w-[calc(100vw-2rem)] max-w-md rounded-[1.75rem] shadow-[0_20px_40px_rgba(0,0,0,0.45)]'
+}, slots.content?.());
+InlineCard.inheritAttrs = false;
+
+// What was typed before the scripts ran: taking over the field empties it, so it is put back below.
+const typedEarly = import.meta.client && props.inline && useNuxtApp().isHydrating
+  ? document.getElementById('emailInput')?.value
+  : '';
 
 
 // Refs
@@ -644,6 +662,8 @@ onNuxtReady(() => preloadRouteComponents('/app'));
 
 // Lifecycle hooks
 onMounted(() => {
+  if (typedEarly) email.value = typedEarly;
+
   // if (Parse.User.current()) {
   //   currentUser.value = Parse.User.current();
   // }
