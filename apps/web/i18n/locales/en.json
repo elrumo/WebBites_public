@@ -707,6 +707,18 @@
     "grid_columns": "Columns",
     "grid_columns_auto": "Auto",
     "grid_view": "Grid view",
+    "card_look": "Card look",
+    "card_look_failed": "The card look could not be saved",
+    "card_look_options": {
+      "same": "Same as everywhere",
+      "classic": "Classic",
+      "gallery": "Gallery",
+      "poster": "Poster",
+      "photo": "Photo",
+      "album": "Album",
+      "plain": "Plain",
+      "custom": "Custom"
+    },
     "group_by_date": "Group by date",
     "group_by_date_options": {
       "off": "Off",

@@ -33,6 +33,19 @@
                     />
                 </div>
 
+                <!-- The open board's own card look (grid only), for everyone who opens it -->
+                <div v-if="canPickLook" class="toggle-wrapper">
+                    <label>{{ $t('settings.card_look') }}</label>
+                    <USelectMenu
+                        class="min-w-40"
+                        v-model="selectedLook"
+                        :items="lookOptions"
+                        size="sm"
+                        color="neutral"
+                        :search-input="false"
+                    />
+                </div>
+
                 <div class="toggle-wrapper">
                     <label>{{ $t('settings.group_by_date') }}</label>
                     <USelectMenu
@@ -82,6 +95,7 @@ import { computed } from 'vue'
 import { storeToRefs } from 'pinia'
 import { useStore } from '~/stores/myStore'
 import { dateGroupings } from '~/utils/dateGroups'
+import { cardLookName, cardLookPresets } from '~/utils/cardLook'
 
 const store = useStore()
 
@@ -89,6 +103,7 @@ const { saveUserOptions } = store
 
 const {
     userOptions,
+    openBoard,
     viewingOptions
 } = storeToRefs(store)
 
@@ -124,6 +139,25 @@ const selectedColumns = computed({
         if (!option) return
         userOptions.value.gridColumns = option.id
         saveUserOptions('gridColumns')
+    }
+})
+
+const canPickLook = computed(() =>
+    Boolean(openBoard.value) && (openBoard.value.role ?? 'owner') === 'owner'
+    && userOptions.value.displayMode?.toLowerCase() === 'grid'
+)
+
+// "Custom" is a look adjusted in one of the apps. It can be left from here, not made.
+const lookOptions = computed(() => [
+    { id: null, label: t('settings.card_look_options.same') },
+    ...[...Object.keys(cardLookPresets), ...(cardLookName(openBoard.value?.cardLook) === 'custom' ? ['custom'] : [])]
+        .map(id => ({ id, label: t(`settings.card_look_options.${id}`) }))
+])
+
+const selectedLook = computed({
+    get: () => lookOptions.value.find(o => o.id === cardLookName(openBoard.value?.cardLook)),
+    set: (option) => {
+        if (option && option.id !== 'custom') store.setBoardLook(openBoard.value, cardLookPresets[option.id] ?? null)
     }
 })
 

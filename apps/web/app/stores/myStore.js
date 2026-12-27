@@ -94,6 +94,10 @@ const onNotificationsVisible = () => {
   if (!document.hidden) useStore().fetchNotifications()
 }
 
+/** Whether a card is of one of `bookmarkTypes`. */
+const isOfType = (site, { value, filterType }) =>
+  filterType === 'subType' ? [].concat(site.subType ?? []).includes(value) : site.type === value
+
 /**
  * The list on screen, as `openView` and `refreshView` track it. Not state:
  * nothing draws from it, and it is only touched in the browser.
@@ -218,6 +222,8 @@ export const useStore = defineStore('websitesStore', {
     activeBoard: null,           // null = "All Bookmarks" view; object = board view
     activeBoardBookmarks: [],
     activeBoardTotalBookmarks: 0,
+    boardContents: {},           // what each board opened holds, as the server says it: { types, subTypes, hasTodos }
+    boardType: null,             // the `bookmarkTypes` entry narrowing the open board
     boardsLoaded: false,
     boardsLoading: false,
     showBoardModal: false,
@@ -517,15 +523,33 @@ export const useStore = defineStore('websitesStore', {
       return this.boards.filter(b => b.kind !== 'folder');
     },
 
+    /** The board on screen, as the sidebar has it: the copy that renames and settings keep current. */
+    openBoard() {
+      return this.activeBoard && (this.boards.find(b => b.id === this.activeBoard.id) ?? this.activeBoard)
+    },
+
+    /** The type pills worth showing: all of them, or on a board the ones it has something for. */
+    typePills() {
+      if (!this.activeBoard) return this.bookmarkTypes
+      const contents = this.boardContents[this.activeBoard.id]
+      // A server that doesn't say: any of them might be there.
+      if (contents === null) return this.bookmarkTypes
+      const sites = this.viewSites()
+      return this.bookmarkTypes.filter(type =>
+        type.value === this.boardType?.value
+        || contents?.[type.filterType === 'subType' ? 'subTypes' : 'types'].includes(type.value)
+        || sites.some(site => isOfType(site, type))
+      )
+    },
+
     /**
      * The board on screen, when what is saved now should land in it: paste,
      * drop, Quick save and the composer's default board all read this. None
      * in the feed reader, and none on a board shared with the user to view.
      */
     boardForNewSaves() {
-      if (this.rssScope !== null || !this.activeBoard) return null;
-      // The sidebar's copy, which renames keep current.
-      const board = this.boards.find(b => b.id === this.activeBoard.id) ?? this.activeBoard;
+      const board = this.openBoard;
+      if (this.rssScope !== null || !board) return null;
       return board.kind === 'folder' || board.role === 'viewer' ? null : board;
     },
 
@@ -758,17 +782,31 @@ export const useStore = defineStore('websitesStore', {
       return `${userId} ${this.viewName}`
     },
 
-    /** The view's own cards: the grid's, unless text typed on a board is narrowing them. */
+    /** The view's own cards: the grid's, unless text or a type is narrowing a board's. */
     viewSites() {
-      return view.boardSearch ? this.activeBoardBookmarks : this.filteredSites
+      return view.boardSearch || this.boardType ? this.activeBoardBookmarks : this.filteredSites
     },
 
     setViewSites(sites) {
       if (this.activeBoard) this.activeBoardBookmarks = sites
+      if (this.boardType) sites = sites.filter(site => isOfType(site, this.boardType))
       this.filteredSites = view.boardSearch
         ? new Fuse(sites, { keys: ['siteTitle', 'siteDescription', 'url', 'tags'], threshold: 0.3 })
           .search(view.boardSearch).map(result => result.item)
         : sites
+    },
+
+    /** Narrow the open board to one of `bookmarkTypes`; the one it is on already, or null, takes that off. */
+    setBoardType(type) {
+      const sites = this.viewSites()
+      this.boardType = type?.value === this.boardType?.value ? null : type
+      this.setViewSites(sites)
+      const total = this.activeBoardTotalBookmarks
+      if (!this.boardType || sites.length >= total) return
+      // The board comes a page at a time, and what was asked for may be on any of them.
+      this.currentPage = Math.ceil(total / this.hitsPerPage) - 1
+      this.loading = this.filteredSites.length === 0
+      return this.refreshView()
     },
 
     /** Keep a copy of what is on screen, before its lists are handed to another view. */
@@ -795,6 +833,7 @@ export const useStore = defineStore('websitesStore', {
 
       view.name = this.viewName
       view.boardSearch = ''
+      this.boardType = null
       this.currentPage = 0
       this.allSitesLoaded = false
       this.websiteCount = 0
@@ -890,9 +929,10 @@ export const useStore = defineStore('websitesStore', {
 
     async fetchBoardPage(page, limit) {
       const { id } = this.activeBoard
-      const { board, items, totalBookmarks } = await useBoards().fetchBoard(id, limit, page * limit, this.boardUnlockToken(id))
+      const { board, items, totalBookmarks, contents } = await useBoards().fetchBoard(id, limit, page * limit, this.boardUnlockToken(id))
       // Only the device can check a biometric lock, so the server answers anyway.
       if (board?.lockType && !this.isBoardUnlocked(board)) throw Object.assign(new Error('Board locked'), { statusCode: 423 })
+      if (page === 0) this.boardContents[id] = contents ?? null
       return { items: boardSites(items).map(withChanges), total: totalBookmarks || 0 }
     },
 
@@ -996,6 +1036,7 @@ export const useStore = defineStore('websitesStore', {
       Object.assign(this, {
         filteredSites: [], pinnedSites: [], trashedSites: [], sitesSelected: [], webToShow: {}, loading: true,
         boards: [], boardsLoaded: false, boardUnlocks: {}, activeBoard: null, activeBoardBookmarks: [], activeBoardTotalBookmarks: 0,
+        boardContents: {}, boardType: null,
         rssSubscriptions: [], rssSubscriptionsLoaded: false, rssTotalUnread: 0, rssScope: null, rssItems: [], rssItemDetails: {}, activeRssItem: null,
         privateScope: false, privateUnlocked: false, searchValue: '',
         typesFilter: [], subTypesFilter: [], selectedTags: [], selectedColors: [],
@@ -1362,6 +1403,7 @@ export const useStore = defineStore('websitesStore', {
       this.relockBoard(board.id)
       this.activeBoard = null
       Object.assign(view, { name: null, key: null, boardSearch: '' })
+      this.boardType = null
       this.activeBoardBookmarks = []
       this.filteredSites = []
       this.loading = false
@@ -1435,6 +1477,20 @@ export const useStore = defineStore('websitesStore', {
       if (['lockType', 'showInEverything'].some(key => key in board && board[key] !== before?.[key])) {
         forgetViews()
         this.refreshView()
+      }
+    },
+
+    /** Give a board its own card look (`utils/cardLook.js`), or null for the usual one. Drawn before the server has it. */
+    async setBoardLook(board, cardLook) {
+      const before = board.cardLook ?? null
+      this.replaceBoard({ id: board.id, cardLook })
+      try {
+        const answer = await useBoards().updateBoard(board.id, { cardLook })
+        this.replaceBoard({ id: board.id, cardLook: answer.board?.cardLook ?? null })
+      } catch (error) {
+        console.error('[MYSTORE] Could not save the card look:', error)
+        this.replaceBoard({ id: board.id, cardLook: before })
+        this.showAlert({ message: useNuxtApp().$i18n.t('settings.card_look_failed'), type: 'danger' })
       }
     },
 

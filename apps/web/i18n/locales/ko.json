@@ -707,6 +707,18 @@
     "grid_columns": "열 수",
     "grid_columns_auto": "자동",
     "grid_view": "그리드 보기",
+    "card_look": "카드 룩",
+    "card_look_failed": "카드 룩을 저장하지 못했어요",
+    "card_look_options": {
+      "same": "다른 곳과 동일",
+      "classic": "클래식",
+      "gallery": "갤러리",
+      "poster": "포스터",
+      "photo": "사진",
+      "album": "앨범",
+      "plain": "플레인",
+      "custom": "사용자 정의"
+    },
     "group_by_date": "날짜별로 그룹화",
     "group_by_date_options": {
       "off": "끔",

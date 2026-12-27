@@ -371,7 +371,12 @@ export function createLocalServer({ library, userId, getUser = () => null, keepF
       membershipId: member.membershipId, source: member.source, aiTopic: member.aiTopic || null, aiConfidence: member.aiConfidence || null,
       addedAt: member.addedAt, addedBy: member.addedBy || null, website: { ...toHit(row), id: row.objectId ?? row.id },
     }))
-    return { success: true, board, role: board.role, items, totalBookmarks: all.length }
+    const rows = all.map(({ row }) => row)
+    const contents = {
+      types: [...new Set(rows.map((row) => row.type))], subTypes: [...new Set(rows.flatMap((row) => row.subType ?? []))],
+      hasTodos: rows.some((row) => row.todoStatus),
+    }
+    return { success: true, board, role: board.role, items, totalBookmarks: all.length, contents }
   }
 
   // ── The two ways in ─────────────────────────────────────────────────

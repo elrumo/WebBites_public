@@ -707,6 +707,18 @@
     "grid_columns": "Colonnes",
     "grid_columns_auto": "Auto",
     "grid_view": "Vue en grille",
+    "card_look": "Apparence des cartes",
+    "card_look_failed": "L'apparence des cartes n'a pas pu être enregistrée",
+    "card_look_options": {
+      "same": "Comme partout ailleurs",
+      "classic": "Classique",
+      "gallery": "Galerie",
+      "poster": "Affiche",
+      "photo": "Photo",
+      "album": "Album",
+      "plain": "Simple",
+      "custom": "Personnalisé"
+    },
     "group_by_date": "Regrouper par date",
     "group_by_date_options": {
       "off": "Non",

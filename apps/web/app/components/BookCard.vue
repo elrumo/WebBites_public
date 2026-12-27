@@ -7,7 +7,7 @@
       <BookCover :bookmark="bookmark" :backdrop="grid" lazy class="h-full w-full motion-safe:transition-transform motion-safe:group-hover/grid:scale-105" />
       <slot />
     </div>
-    <div class="@container w-full min-w-0 shrink-0" :class="grid ? 'px-3 py-1.5' : 'flex-1 pr-6'">
+    <div class="book-card-words @container w-full min-w-0 shrink-0" :class="grid ? 'px-3 py-1.5' : 'flex-1 pr-6'">
       <h4 class="truncate text-sm leading-5 font-semibold">{{ bookmark.siteTitle || book?.title || $t('bookmarks.types.book') }}</h4>
       <p class="flex items-center gap-1 text-xs leading-4 text-muted">
         <UIcon name="i-lucide-book-open" class="size-3.5 shrink-0" />

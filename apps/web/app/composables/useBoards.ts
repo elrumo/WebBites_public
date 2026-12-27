@@ -41,6 +41,8 @@ export const useBoards = () => {
       board: any
       items: any[]
       totalBookmarks: number
+      /** With the first page: what is on the whole board. */
+      contents?: { types: string[]; subTypes: string[]; hasTodos: boolean }
     }>(`boards/${boardId}`, {
       query: { limit, skip },
       headers: unlockToken ? { 'x-board-unlock': unlockToken } : undefined

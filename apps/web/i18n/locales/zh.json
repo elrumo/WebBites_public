@@ -707,6 +707,18 @@
     "grid_columns": "列数",
     "grid_columns_auto": "自动",
     "grid_view": "网格视图",
+    "card_look": "卡片外观",
+    "card_look_failed": "无法保存卡片外观",
+    "card_look_options": {
+      "same": "与其他位置相同",
+      "classic": "经典",
+      "gallery": "画廊",
+      "poster": "海报",
+      "photo": "照片",
+      "album": "专辑",
+      "plain": "简约",
+      "custom": "自定义"
+    },
     "group_by_date": "按日期分组",
     "group_by_date_options": {
       "off": "关闭",

@@ -707,6 +707,18 @@
     "grid_columns": "Spalten",
     "grid_columns_auto": "Automatisch",
     "grid_view": "Rasteransicht",
+    "card_look": "Kartenstil",
+    "card_look_failed": "Der Kartenstil konnte nicht gespeichert werden",
+    "card_look_options": {
+      "same": "Wie überall",
+      "classic": "Klassisch",
+      "gallery": "Galerie",
+      "poster": "Poster",
+      "photo": "Foto",
+      "album": "Album",
+      "plain": "Schlicht",
+      "custom": "Benutzerdefiniert"
+    },
     "group_by_date": "Nach Datum gruppieren",
     "group_by_date_options": {
       "off": "Aus",

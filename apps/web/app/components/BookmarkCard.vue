@@ -488,7 +488,7 @@
                         <div v-if="isMusic"></div>
                         
                         <ClientOnly>
-                          <span class="text-xs opacity-70">
+                          <span class="card-date text-xs opacity-70">
                               {{ getDate(website.createdAt) }}
                           </span>
                         </ClientOnly>

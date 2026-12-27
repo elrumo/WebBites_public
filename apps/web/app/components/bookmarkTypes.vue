@@ -20,7 +20,7 @@
             </button>
 
             <button
-                v-for="type in bookmarkTypes"
+                v-for="type in typePills"
                 :key="type.value"
                 type="button"
                 class="type-pill"
@@ -87,6 +87,8 @@ const { t } = useI18n()
 const store = useStore()
 const { 
     bookmarkTypes, 
+    typePills,
+    boardType,
     typesFilter, 
     subTypesFilter, 
     activeBoard,
@@ -95,7 +97,7 @@ const {
     typeIsActive
 } = storeToRefs(store)
 
-const { setSearchType } = store
+const { setBoardType, setSearchType } = store
 
 const props = defineProps({
   horizontal: {
@@ -134,9 +136,10 @@ const selectedTabValue = computed({
 })
 
 /** Which pill reads as chosen: a type, everything, or nothing at all while a
- *  board or a feed owns the grid. */
+ *  feed or a whole board owns the grid. */
 const activeValue = computed(() => {
-  if (activeBoard.value || rssScope.value !== null) return null
+  if (rssScope.value !== null) return null
+  if (activeBoard.value) return boardType.value?.value ?? null
   const activeFilter = typesFilter.value[0] || subTypesFilter.value[0]
   return activeFilter ? activeFilter.value : 'all'
 })
@@ -144,6 +147,11 @@ const activeValue = computed(() => {
 /** The pills hand over the whole type, so the filter keeps its icon; the tabs
  *  go through `onTabChange`, which only has the tab item to work with. */
 const selectType = (value) => {
+  // On a board they are its own types, and stay on it. Everything still leaves it.
+  if (activeBoard.value && value !== 'all') {
+    return setBoardType(bookmarkTypes.value.find(item => item.value === value))
+  }
+
   if (value === 'all') {
     setSearchType('', true)
   } else {

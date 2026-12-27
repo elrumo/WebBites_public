@@ -707,6 +707,18 @@
     "grid_columns": "列数",
     "grid_columns_auto": "自動",
     "grid_view": "グリッド表示",
+    "card_look": "カードの外観",
+    "card_look_failed": "カードの外観を保存できませんでした",
+    "card_look_options": {
+      "same": "ほかと同じ",
+      "classic": "クラシック",
+      "gallery": "ギャラリー",
+      "poster": "ポスター",
+      "photo": "写真",
+      "album": "アルバム",
+      "plain": "プレーン",
+      "custom": "カスタム"
+    },
     "group_by_date": "日付でグループ化",
     "group_by_date_options": {
       "off": "オフ",

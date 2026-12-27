@@ -707,6 +707,18 @@
     "grid_columns": "Columnas",
     "grid_columns_auto": "Automático",
     "grid_view": "Vista en cuadrícula",
+    "card_look": "Aspecto de las tarjetas",
+    "card_look_failed": "No se pudo guardar el aspecto de las tarjetas",
+    "card_look_options": {
+      "same": "Igual que en el resto",
+      "classic": "Clásico",
+      "gallery": "Galería",
+      "poster": "Póster",
+      "photo": "Foto",
+      "album": "Álbum",
+      "plain": "Simple",
+      "custom": "Personalizado"
+    },
     "group_by_date": "Agrupar por fecha",
     "group_by_date_options": {
       "off": "No",

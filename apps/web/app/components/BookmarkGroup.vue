@@ -132,7 +132,7 @@
             @setModalView="setModalView"
         /> -->
 
-        <div class="bookmark-group-wrapper">
+        <div class="bookmark-group-wrapper" v-bind="boardLook">
             
             <div v-if="filteredSites.length > 0">
                 <div
@@ -186,6 +186,7 @@
                                 userOptions.displayMode,
                                 userOptions.imageRatio,
                                 userOptions.screenshotAsThumbnail,
+                                boardLook,
                             ]"
                             :data-index="index"
                         >
@@ -293,6 +294,7 @@ import 'vue-virtual-scroller/dist/vue-virtual-scroller.css'
 import { useNow } from '@vueuse/core'
 import { vTilt } from '~/utils/vanillaTilt'
 import { calendarLabel, groupByDate } from '~/utils/dateGroups'
+import { cardLookAttrs } from '~/utils/cardLook'
 
 const { t, locale } = useI18n();
 const { log } = useDevLog()
@@ -313,6 +315,7 @@ const {
     showWebsiteModal,
     activeBoard,
     activeBoardTotalBookmarks,
+    openBoard,
     showBoardModal,
     boardToEdit,
     webToShow,
@@ -350,6 +353,11 @@ const fixedColumns = computed(() => {
     return userOptions.value.displayMode?.toLowerCase() === 'grid' && n >= 2 ? n : 0
 })
 const isMounted = ref(false)
+
+// The open board's own card look, for the grid; a list row is the same everywhere.
+const boardLook = computed(() =>
+    userOptions.value.displayMode?.toLowerCase() === 'grid' ? cardLookAttrs(openBoard.value?.cardLook) : {}
+)
 
 // Keep the live DOM smaller so layout/style recalculation stays predictable,
 // especially when DevTools inspector is attached.
@@ -924,5 +932,108 @@ const mergeSelectedSites = async () => {
     flex: 0 0 calc((100% - (var(--gutter-size, 16px) * (var(--column-count, 4) - 1))) / var(--column-count, 4));
     min-width: 0;
     max-width: calc((100% - (var(--gutter-size, 16px) * (var(--column-count, 4) - 1))) / var(--column-count, 4));
+}
+
+/* ----------------------------------------------------------------
+   A BOARD'S OWN CARD LOOK: the classes and variables come from
+   utils/cardLook.js. Only what the look changes has a variable, so the
+   fallbacks here are the card as it is everywhere else.
+   ---------------------------------------------------------------- */
+.card-look {
+    .bookmark-static-grid {
+        gap: var(--look-gap, 1rem);
+    }
+
+    .bookmark-card-base.grid-item {
+        aspect-ratio: var(--look-aspect, 16 / 12);
+        border-radius: var(--look-corner, var(--radius-xl));
+    }
+
+    .card-title {
+        font-size: calc(0.875rem * var(--look-title-scale, 1));
+        line-height: 1.43;
+    }
+
+    .grid-item .card-body-content {
+        padding-top: var(--look-words-gap, 0.625rem);
+    }
+}
+
+/* Tailwind's own variable, so the hairline ring around the card stays. */
+.look-shadow .bookmark-card-base.grid-item:not(.stack) {
+    --tw-shadow: var(--look-shadow);
+}
+
+.look-framed .bookmark-card-base.grid-item:not(.stack) > .card-header {
+    padding: var(--look-inset);
+
+    > div {
+        overflow: hidden;
+        border-radius: var(--look-picture-corner);
+    }
+}
+
+.look-centered .grid-item {
+    .card-title { text-align: center; }
+    .footer-bookmark-card { justify-content: center; }
+}
+
+.look-over .bookmark-card-base.grid-item:not(.spotify) {
+    /* The words are on the picture already: it has nothing to lift out of the way of. */
+    > .card-header { translate: none !important; }
+
+    > .card-body-wrapper {
+        position: absolute;
+        inset: auto var(--look-inset, 0px) var(--look-inset, 0px);
+        z-index: 2;
+        padding-top: 2rem;
+        color: white;
+        background: linear-gradient(to top, rgb(0 0 0 / 0.75), transparent);
+        border-radius: 0 0 var(--look-picture-corner, 0px) var(--look-picture-corner, 0px);
+    }
+
+    /* Above the title and the line that rises under it. */
+    .tags-wrapper-card { margin-bottom: 3rem; }
+}
+
+/* Out of sight, not out of the page: a screen reader still has to say which bookmark this is. */
+.look-no-title .grid-item .card-title,
+.look-no-words .grid-item :is(.card-body-wrapper, .book-card-words, .games-bookmark-card) {
+    position: absolute !important;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
+.look-no-words .bookmark-card-base.grid-item {
+    > .card-header { translate: none !important; }
+    :is(.tags-wrapper-card, .social-hover, .card-product-sticker) { display: none; }
+    &.media .games-bookmark-card-overview::after { display: none; }
+}
+
+/* With no title to rise from under, the site and the date stand where it was. */
+.look-no-title .bookmark-card-base.grid-item:not(.spotify) {
+    > .card-header { translate: none !important; }
+
+    .card-body-content { translate: none !important; }
+
+    .card-description { display: none; }
+
+    .footer-bookmark-card {
+        position: static;
+        width: 100%;
+        opacity: 0.7 !important;
+        translate: none !important;
+    }
+}
+
+.look-no-logo .grid-item .bookmark-favicon,
+.look-no-domain .grid-item .card-link,
+.look-no-date .grid-item .card-date,
+.look-no-badge .grid-item :is(.card-social-badge, .card-pdf-badge, .media-type-tab, .card-product-favicon, .x-logo) {
+    display: none;
 }
 </style>

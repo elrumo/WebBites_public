@@ -64,8 +64,7 @@ export const useBookmarkMenu = (
     if (boardId == null) return () => {}
     const before = store.activeBoardBookmarks
     const index = before.findIndex((b: any) => b.objectId === websiteId)
-    store.activeBoardBookmarks = before.filter((b: any) => b.objectId !== websiteId)
-    store.filteredSites = store.activeBoardBookmarks
+    store.setViewSites(before.filter((b: any) => b.objectId !== websiteId))
     store.activeBoardTotalBookmarks -= 1
     return () => {
       // Only onto the same board, and only if nothing has put it back since.
@@ -73,8 +72,7 @@ export const useBookmarkMenu = (
       if (store.activeBoardBookmarks.some((b: any) => b.objectId === websiteId)) return
       const cards = [...store.activeBoardBookmarks]
       cards.splice(Math.min(index, cards.length), 0, before[index])
-      store.activeBoardBookmarks = cards
-      store.filteredSites = cards
+      store.setViewSites(cards)
       store.activeBoardTotalBookmarks += 1
     }
   }
