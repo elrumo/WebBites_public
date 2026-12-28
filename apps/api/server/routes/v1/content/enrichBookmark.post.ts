@@ -29,6 +29,7 @@ import { applyProduct, productFromHtml } from '#root/server/utils/productPage';
 import { htmlSourceManager } from '#root/server/utils/htmlSourceManager.js';
 import { sendToQstash, getPartitionedQueue } from '#root/server/utils/serverUtils.js';
 import { enrichmentContext, immediateMessages, queueBase } from '#root/server/utils/enrichmentMessages';
+import { enqueueAiStages } from '#root/server/utils/jobs/processJob.js';
 import { defineRouteMeta } from 'nitro'
 
 Parse.initialize(
@@ -71,6 +72,11 @@ defineRouteMeta({
                 type: 'string',
                 description:
                   'The page as the device rendered it, at most 400 KB. Stored on the bookmark and extracted the way every save is, which replaces a body our own fetch could only get a bot check or login wall for.'
+              },
+              reprocess: {
+                type: 'boolean',
+                description:
+                  'The owner asked for this bookmark to be processed again and the device read the page for it: the summary, tags, colours and automations run again on what was sent, not on a fetch of ours.'
               }
             }
           }
@@ -98,6 +104,7 @@ export default defineHandler(async (event) => {
 
   const enrichment = sanitizeDeviceEnrichment(body?.deviceEnrichment);
   const pageHtml = sanitizePageHtml(body?.pageHtml);
+  const reprocess = body?.reprocess === true;
   if (!enrichment && !pageHtml) {
     throw new HTTPError({ statusCode: 422, statusMessage: 'deviceEnrichment was empty or malformed' });
   }
@@ -127,6 +134,9 @@ export default defineHandler(async (event) => {
       const product = productFromHtml(pageHtml, website.get('url'));
       if (product) applyProduct(website, product);
     }
+    // Without a page this is a post the device read, so the row is no longer
+    // the wall our own fetch got, and the AI stages below may use its text.
+    if (reprocess && !pageHtml) website.set('contentWalled', false);
     // The row already exists and its card is on screen; this is the content
     // arriving, which is exactly what `metadata` means elsewhere in the save
     // path. afterSave re-indexes from here.
@@ -140,12 +150,23 @@ export default defineHandler(async (event) => {
     // reads `siteHtmlFile` before fetching anything, so queueing it again
     // extracts the device's copy into the reader body, clears `contentWalled`,
     // and re-runs the AI stages that first ran on the wall.
-    if (pageHtml) {
-      await htmlSourceManager.storeHtmlFile(website, pageHtml, website.id);
+    if (pageHtml) await htmlSourceManager.storeHtmlFile(website, pageHtml, website.id);
+    if (pageHtml || reprocess) {
       try {
-        const ctx = enrichmentContext(website.id as string, { url: website.get('url'), userId, deviceEnrichment: enrichment });
-        const { pageContent } = immediateMessages(ctx, false);
-        await sendToQstash(pageContent, { isBatch: false, queueName: getPartitionedQueue(queueBase(ctx, 'getPageContent')) });
+        const ctx = enrichmentContext(website.id as string, { url: website.get('url'), userId, deviceEnrichment: enrichment, reprocess });
+        if (reprocess) {
+          // `fromCache` keeps the device's screenshot and only reads its
+          // colours again. A web page that came without one gets a new capture;
+          // a post does not, as ours would be of the login page.
+          const { screenshots } = immediateMessages({ ...ctx, fromCache: Boolean(enrichment?.desktopScreenshot) || !pageHtml }, false);
+          await sendToQstash([screenshots], { isBatch: true, queueName: getPartitionedQueue(queueBase(ctx, 'getBookmarkContent')) });
+        }
+        if (pageHtml) {
+          const { pageContent } = immediateMessages(ctx, false);
+          await sendToQstash(pageContent, { isBatch: false, queueName: getPartitionedQueue(queueBase(ctx, 'getPageContent')) });
+        } else {
+          await enqueueAiStages(ctx);
+        }
       } catch (error: any) {
         console.error('[enrichBookmark] Could not queue content extraction:', error);
         captureException(error);

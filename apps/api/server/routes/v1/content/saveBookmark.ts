@@ -322,6 +322,10 @@ export function applyDeviceEnrichment(website: Parse.Object, enrichment: DeviceE
         const file = Parse.File.fromJSON({ __type: 'File', ...enrichment.desktopScreenshot });
         website.set('fullPageScreenshot', file);
         website.set('siteScreenshot', file);
+        // The search index reads the URL columns first: left alone, a row that
+        // already had a screenshot kept showing the old one there.
+        website.set('fullPageScreenshotUrl', enrichment.desktopScreenshot.url);
+        website.set('siteScreenshotUrl', enrichment.desktopScreenshot.url);
     }
     if (enrichment.mobileScreenshot) {
         website.set('mobileScreenshot', Parse.File.fromJSON({ __type: 'File', ...enrichment.mobileScreenshot }));
