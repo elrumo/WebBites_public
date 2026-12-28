@@ -33,7 +33,6 @@ const masterKeyIps = env.list('PARSE_MASTER_KEY_IPS', [
 // several Parse instances. One instance does not need it.
 const redisCacheUrl = env.str('REDIS_CACHE_URL');
 const redisLiveQueryUrl = env.str('REDIS_LIVEQUERY_URL');
-const RedisCacheAdapter = redisCacheUrl ? require('parse-server').RedisCacheAdapter : null;
 
 // Every audience a Sign in with Apple identity token may be issued to. Empty when
 // Apple sign-in is not configured.
@@ -100,7 +99,7 @@ const config = {
 };
 
 config.filesAdapter = buildFilesAdapter({ databaseURI: config.databaseURI });
-if (RedisCacheAdapter) config.cacheAdapter = new RedisCacheAdapter({ url: redisCacheUrl });
+if (redisCacheUrl) config.cacheAdapter = require('./redisCache').buildRedisCache(redisCacheUrl);
 
 // Password-reset and verification mail. Without a mailer there is no adapter, so Parse
 // answers a reset request with an honest error instead of pretending it sent one.
