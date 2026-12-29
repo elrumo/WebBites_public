@@ -53,14 +53,12 @@ export async function displayNames(userIds: string[]): Promise<Map<string, strin
 }
 
 /**
- * The account answering to `email`, as its email or its username (many email
- * sign-ups have both). Legacy accounts stored with capitals won't match the
- * lower-cased address, so those fall through to the pending path.
+ * The account whose email address is `email`. Its username is not looked at: people choose that freely,
+ * so one that reads like an address says nothing about who they are. Legacy accounts stored with
+ * capitals won't match the lower-cased address, so those fall through to the pending path.
  */
 export async function findUserByEmail(email: string): Promise<Parse.User | undefined> {
-  const byEmail = new Parse.Query(Parse.User).equalTo('email', email);
-  const byUsername = new Parse.Query(Parse.User).equalTo('username', email);
-  return (await Parse.Query.or(byEmail, byUsername).first({ useMasterKey: true })) as Parse.User | undefined;
+  return (await new Parse.Query(Parse.User).equalTo('email', email).first({ useMasterKey: true })) as Parse.User | undefined;
 }
 
 // ─── Reading ─────────────────────────────────────────────────────────────────
@@ -125,15 +123,6 @@ export async function sharedBoardsFor(userId: string): Promise<Array<{ board: Pa
   return rows
     .filter((row) => row.get('board') && !row.get('board').get('isDeleted'))
     .map((row) => ({ board: row.get('board') as Parse.Object, role: row.get('role') as MemberRole }));
-}
-
-/** Pending invites `inviterId` has sent in the last day — the emails they cost us. */
-export async function recentInviteEmails(inviterId: string): Promise<number> {
-  return await new Parse.Query(BoardMembers)
-    .equalTo('invitedBy', userPointer(inviterId))
-    .equalTo('status', 'pending')
-    .greaterThan('updatedAt', new Date(Date.now() - 24 * 60 * 60 * 1000))
-    .count({ useMasterKey: true });
 }
 
 /** A `boardMembers` row as the sharing dialog shows it. Emails are the owner's to see. */

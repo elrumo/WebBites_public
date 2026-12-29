@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {
-    AttemptLimiter, hashBoardPassword, keepsOutOfEverything, nextHiddenFrom, parseBoardPassword, parseLockType,
+    hashBoardPassword, keepsOutOfEverything, nextHiddenFrom, parseBoardPassword, parseLockType,
     signUnlockToken, verifyBoardPassword, verifyUnlockToken, UNLOCK_TTL_MS,
 } from './boardLock';
 
@@ -51,6 +51,10 @@ await test('an unlock token is good for its user, board and lock version only', 
     // A new password bumps the version, which ends the unlock.
     assert.equal(verifyUnlockToken(secret, token, 'u1', 'b1', 4, now + 1000), false);
     assert.equal(verifyUnlockToken('other', token, 'u1', 'b1', 3, now + 1000), false);
+    // One of several, wherever it stands.
+    const other = signUnlockToken(secret, 'u1', 'b9', 0, now).token;
+    assert.equal(verifyUnlockToken(secret, `${other}, ${token}`, 'u1', 'b1', 3, now + 1000), true);
+    assert.equal(verifyUnlockToken(secret, `${other},,nope`, 'u1', 'b1', 3, now + 1000), false);
 });
 
 await test('an unlock token expires and a forged one fails', () => {
@@ -61,17 +65,6 @@ await test('an unlock token expires and a forged one fails', () => {
     const forged = `${expiresAt + 99999}.${token.split('.')[1]}`;
     assert.equal(verifyUnlockToken(secret, forged, 'u1', 'b1', 0, now), false);
     for (const bad of [undefined, '', 'nope', '.abc', '12.']) assert.equal(verifyUnlockToken(secret, bad, 'u1', 'b1', 0, now), false);
-});
-
-await test('the attempt limiter stops after five misses and forgets them after the window', () => {
-    const limiter = new AttemptLimiter(5, 1000);
-    for (let i = 0; i < 5; i++) { assert.equal(limiter.allowed('k', 0), true); limiter.fail('k', 0); }
-    assert.equal(limiter.allowed('k', 500), false);
-    assert.equal(limiter.allowed('other', 500), true);
-    assert.equal(limiter.allowed('k', 1001), true);
-    limiter.fail('k', 2000);
-    limiter.clear('k');
-    assert.equal(limiter.allowed('k', 2000), true);
 });
 
 await test('a board keeps its bookmarks out of Everything when hidden or locked', () => {

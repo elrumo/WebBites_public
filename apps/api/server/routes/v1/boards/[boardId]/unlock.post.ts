@@ -1,7 +1,7 @@
 import { defineHandler, readBody, getRouterParam, HTTPError } from 'nitro/h3';
 import { initParseForBoards, requireAuth, getOwnedBoardOrThrow } from '#root/server/utils/boardUtils';
-import { signUnlockToken, verifyBoardPassword } from '#root/server/utils/boardLock';
-import { boardLockType, boardLockVersion, getLockHash, passwordAttempts, unlockSecret } from '#root/server/utils/boardPrivacy';
+import { signUnlockToken } from '#root/server/utils/boardLock';
+import { boardLockType, boardLockVersion, requireBoardPassword, unlockSecret } from '#root/server/utils/boardPrivacy';
 import { defineRouteMeta } from 'nitro'
 
 defineRouteMeta({
@@ -36,16 +36,7 @@ export default defineHandler(async (event) => {
     throw new HTTPError({ statusCode: 400, statusMessage: 'This board does not have a password' });
   }
 
-  const key = `${auth.userId}:${board.id}`;
-  if (!passwordAttempts.allowed(key)) {
-    throw new HTTPError({ statusCode: 429, statusMessage: 'Too many wrong passwords. Try again in a few minutes.' });
-  }
-  const ok = typeof body.password === 'string' && await verifyBoardPassword(body.password, await getLockHash(board.id));
-  if (!ok) {
-    passwordAttempts.fail(key);
-    throw new HTTPError({ statusCode: 400, statusMessage: 'That is not the board\'s password', data: { errorCode: 'WRONG_PASSWORD' } });
-  }
-  passwordAttempts.clear(key);
+  await requireBoardPassword(board, auth.userId, body.password);
 
   const { token, expiresAt } = signUnlockToken(unlockSecret(), auth.userId, board.id, boardLockVersion(board));
   return { success: true, token, expiresAt };

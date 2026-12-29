@@ -1,3 +1,4 @@
+import { isUnsafeLink } from '#root/server/utils/safeLink'
 import { defineHandler, readBody, HTTPError } from 'nitro/h3'
 import Parse from 'parse/node.js'
 import { requireRaycastAuth } from '../../../utils/raycast-auth.js'
@@ -189,6 +190,13 @@ export default defineHandler(async (event) => {
       customId,
       textNote
     } = body
+
+    // What is stored here is shown and followed later, so only take what a bookmark is made of.
+    const isText = (value: unknown, max: number) => value === undefined || value === null || (typeof value === 'string' && value.length <= max)
+    if (!isText(url, 8192) || isUnsafeLink(url) || !isText(title, 2000) || !isText(description, 100_000) || !isText(siteNotes, 100_000)
+      || !isText(customId, 200) || (tags && !(Array.isArray(tags) && tags.length <= 200 && tags.every((tag) => isText(tag, 200))))) {
+      throw new HTTPError({ statusCode: 400, statusMessage: 'That is not a bookmark we can save' })
+    }
 
     // Check if this is a text note (no URL) or a bookmark (requires URL)
     const isTextNote = textNote && !url

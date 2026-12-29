@@ -2,8 +2,9 @@ import { HTTPError, getHeader } from 'nitro/h3';
 import Parse from 'parse/node.js';
 import { markHiddenInMeilisearch } from './meilisearchTrash';
 import { saveWebsiteToSearchIndices } from './serverUtils.js';
+import { clearCap, requireCap } from './usageCap';
 import {
-    AttemptLimiter, UNLOCK_HEADER, keepsOutOfEverything, nextHiddenFrom, verifyUnlockToken,
+    UNLOCK_HEADER, keepsOutOfEverything, nextHiddenFrom, verifyBoardPassword, verifyUnlockToken,
 } from './boardLock';
 
 /**
@@ -27,9 +28,6 @@ export function unlockSecret(): string {
     if (!secret) throw new HTTPError({ statusCode: 500, statusMessage: 'Board locks are not configured' });
     return secret;
 }
-
-/** Wrong board passwords tried, per person and board. */
-export const passwordAttempts = new AttemptLimiter();
 
 export const boardLockType = (board: Parse.Object) => (board.get('lockType') as string | undefined) || null;
 export const boardLockVersion = (board: Parse.Object) => Number(board.get('lockVersion')) || 0;
@@ -58,6 +56,20 @@ export function assertBoardReadable(event: any, board: Parse.Object, userId: str
 export async function getLockHash(boardId: string): Promise<string | null> {
     const row = await new Parse.Query(BoardLocks).equalTo('boardId', boardId).first({ useMasterKey: true });
     return (row?.get('hash') as string | undefined) ?? null;
+}
+
+/**
+ * Throws unless `password` is the board's. The guess is counted before it is checked (guesses sent
+ * together would otherwise all see the same count), and the right one clears the count.
+ */
+export async function requireBoardPassword(board: Parse.Object, userId: string, password: unknown): Promise<void> {
+    const who = `${userId}:${board.id}`;
+    await requireCap('boardPassword', who, 'Too many wrong passwords. Try again in a few minutes.');
+    const ok = typeof password === 'string' && await verifyBoardPassword(password, await getLockHash(board.id));
+    if (!ok) {
+        throw new HTTPError({ statusCode: 400, statusMessage: 'That is not the board\'s password', data: { errorCode: 'WRONG_PASSWORD' } });
+    }
+    await clearCap('boardPassword', who);
 }
 
 export async function saveLockHash(boardId: string, ownerId: string, hash: string): Promise<void> {

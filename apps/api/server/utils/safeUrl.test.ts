@@ -22,11 +22,13 @@ for (const ip of [
     '100.113.112.19', '100.121.192.85', '224.0.0.1', '255.255.255.255',
     '192.0.0.1', '192.0.2.1',                 // 192.0.0.0/24 and TEST-NET-1, the only reserved parts of 192.0/16
     '::1', '::', 'fc00::1', 'fd12::1', 'fe80::1', '::ffff:127.0.0.1', '::ffff:7f00:1',
+    // IPv6 addresses that stand for one of the above
+    '64:ff9b::7f00:1', '64:ff9b::169.254.169.254', '64:ff9b:1::1', '::7f00:1', '::10.0.0.5', '2002:7f00:1::', '2002:a00:5::1', 'fec0::1',
     'not-an-ip',
 ]) check(`blocked ${ip}`, isBlockedAddress(ip), true);
 
 for (const ip of [
-    '8.8.8.8', '1.1.1.1', '93.184.216.34', '2606:2800:220:1:248:1893:25c8:1946',
+    '8.8.8.8', '1.1.1.1', '93.184.216.34', '2606:2800:220:1:248:1893:25c8:1946', '64:ff9b::808:808', '::ffff:8.8.8.8',
     '192.0.66.2', '192.0.78.24', '192.0.64.1', // Automattic (WordPress.com / VIP), e.g. pewresearch.org
 ]) {
     check(`allowed ${ip}`, isBlockedAddress(ip), false);

@@ -473,6 +473,7 @@ export async function addToWebsiteUrls(user: Parse.User, urls: string[]): Promis
     const WebsiteUrls = Parse.Object.extend('websiteUrls');
     const row = new WebsiteUrls();
     row.set('urls', unique);
+    row.setACL(new Parse.ACL()); // master key only
     user.set('websiteUrls', row);
     await user.save(null, { useMasterKey: true });
 }
@@ -945,6 +946,7 @@ async function getOrCreateUsageStats(user: Parse.User, month: string) {
     stats.set('user', user);
     stats.set('month', month);
     stats.set('bookmarksThisMonth', 0);
+    stats.setACL(new Parse.ACL()); // master key only
     await stats.save(null, { useMasterKey: true });
     return stats as Parse.Object;
 }
@@ -1675,6 +1677,7 @@ export async function saveBookmarkToUser(user: Parse.User, savedSite: Parse.Obje
             } else if (url) {
                 const row = new WebsiteUrls();
                 row.set('urls', [url]);
+                row.setACL(new Parse.ACL()); // master key only
                 user.set('websiteUrls', row);
             }
         } catch (error) {

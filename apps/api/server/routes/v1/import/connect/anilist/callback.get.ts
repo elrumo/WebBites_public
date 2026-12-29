@@ -1,21 +1,25 @@
-import { defineHandler, getQuery, sendRedirect, HTTPError } from "nitro/h3";
-import { finishReadingConnect } from "../../../../../utils/readingLibrary";
-import { siteUrl } from "../../../../../utils/site";
+import { defineHandler, getQuery, sendRedirect } from "nitro/h3";
+import {
+  finishReadingConnect,
+  readingConnectOwner,
+  readingReturnUrl,
+} from "../../../../../utils/readingLibrary";
+import { connectAnswer, connectPage } from "../../../../../utils/connectConfirm";
+
+// Shows which account is being connected; the button on the page posts to the same path.
 export default defineHandler(async (event) => {
-  const query = getQuery(event);
-  if (typeof query.state !== "string" || query.state.length > 200)
-    throw new HTTPError({
-      statusCode: 400,
-      statusMessage: "Invalid connection state.",
-    });
-  const result = await finishReadingConnect(
-    query.state,
-    typeof query.code === "string" && !query.error ? query.code : null,
-  );
-  return sendRedirect(
-    event,
-    result.client === "native"
-      ? `webbites://reading?connected=${result.connected ? "1" : "0"}`
-      : `${siteUrl()}/app?settings=true&readingConnect=${result.connected ? "anilist" : "denied"}`,
-  );
+  const { code, state } = connectAnswer(getQuery(event));
+  if (!code) {
+    const { client } = await finishReadingConnect(state, null);
+    return sendRedirect(event, readingReturnUrl(client, false));
+  }
+  const { userId, client } = await readingConnectOwner(state);
+  return connectPage(event, {
+    service: "AniList",
+    gives: "read and update your AniList library",
+    userId,
+    code,
+    state,
+    cancel: readingReturnUrl(client, false),
+  });
 });

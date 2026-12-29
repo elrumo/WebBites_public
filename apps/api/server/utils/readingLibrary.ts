@@ -1,3 +1,4 @@
+import { siteUrl } from "./site";
 import { reconcileReading } from "./readingSyncEngine";
 import Parse from "parse/node.js";
 import { randomBytes } from "node:crypto";
@@ -57,6 +58,22 @@ export async function readingConnect(
   );
   return `https://anilist.co/api/v2/oauth/authorize?${new URLSearchParams({ client_id: process.env.ANILIST_CLIENT_ID!, redirect_uri: anilistRedirect(), response_type: "code", state })}`;
 }
+/** Who a connection was started by, without using it up. */
+export async function readingConnectOwner(state: string): Promise<{ userId: string; client: string }> {
+  const redis = getRedisClient();
+  await ensureRedisConnected();
+  const stored = await redis.get(`reading_oauth:${state}`);
+  if (!stored)
+    throw new HTTPError({
+      statusCode: 400,
+      statusMessage: "Connection link expired. Start again.",
+    });
+  return JSON.parse(String(stored));
+}
+export const readingReturnUrl = (client: string, connected: boolean) =>
+  client === "native"
+    ? `webbites://reading?connected=${connected ? "1" : "0"}`
+    : `${siteUrl()}/app?settings=true&readingConnect=${connected ? "anilist" : "denied"}`;
 export async function finishReadingConnect(state: string, code: string | null) {
   const redis = getRedisClient();
   await ensureRedisConnected();

@@ -2,11 +2,23 @@ import { defineHandler, getCookie, HTTPError } from 'nitro/h3'
 import Parse from 'parse/node.js';
 import { verifySession } from '../utils/sessionCache.js';
 import { log } from '../utils/bookmarkLogger'
+import { siteUrl } from '../utils/site.ts'
 import { defineRouteMeta } from 'nitro'
 
 // Initialize Parse with your server details
 Parse.initialize(import.meta.env.VITE_PARSE_ID, import.meta.env.VITE_PARSE_JS_KEY, import.meta.env.VITE_PARSE_MASTER_KEY);
 Parse.serverURL = import.meta.env.VITE_PARSE_URL;
+
+const EXTENSION_SCHEMES = ['chrome-extension:', 'moz-extension:', 'safari-web-extension:']
+
+function mayAsk(origin) {
+  try {
+    const { protocol } = new URL(origin)
+    return EXTENSION_SCHEMES.includes(protocol) || origin === new URL(siteUrl()).origin
+  } catch {
+    return false
+  }
+}
 
 // Define OpenAPI documentation for this route
 defineRouteMeta({
@@ -107,6 +119,13 @@ defineRouteMeta({
 
 export default defineHandler(async (event) => {
   try {
+    // The answer carries the session, and the browser adds the cookie by itself: only an extension or the
+    // site itself may ask. A request without an Origin did not come from another page's script.
+    const origin = event.req.headers.get('origin')
+    if (origin && !mayAsk(origin)) {
+      throw new HTTPError({ statusCode: 403, statusMessage: 'This origin cannot ask for the session' })
+    }
+
     const sessionToken = getCookie(event, 'parse.session')
 
     if (!sessionToken) {
@@ -150,14 +169,7 @@ export default defineHandler(async (event) => {
     };
 
   } catch (error) {
-    const sessionToken = getCookie(event, 'parse.session')
-
-    // console.error('Extension auth error:', {
-    log('Extension auth error:', {
-      error,
-      event: JSON.stringify(event),
-      sessionToken
-    });
+    log('Extension auth error:', error?.message);
 
     // If error is already a H3Error (from createError)
     if (error.statusCode) {

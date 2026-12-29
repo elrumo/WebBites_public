@@ -5,6 +5,7 @@ import {
 } from '#root/server/utils/boardUtils';
 import { canSeeGifts, giftsOnBoard } from '#root/server/utils/boardGifts';
 import { displayNames } from '#root/server/utils/boardSharing';
+import { safeLink, withSafeLinks } from '#root/server/utils/safeLink';
 import { defineRouteMeta } from 'nitro'
 
 defineRouteMeta({
@@ -58,7 +59,7 @@ export default defineHandler(async (event) => {
       ...(gift && isOwner ? { gift } : {}),
       website: website ? {
         id: website.id,
-        url: website.get('url'),
+        url: safeLink(website.get('url')),
         siteTitle: website.get('siteTitle'),
         siteDescription: website.get('siteDescription'),
         OGImage: website.get('OGImageFile')?.url() || website.get('OGImage'),
@@ -67,9 +68,9 @@ export default defineHandler(async (event) => {
         // Only when the owner chose to show them: tags can be personal.
         tags: board.get('shareShowTags') ? website.get('tags') : [],
         // A shop page's picture, name and price, for its product card.
-        book: website.get('book') || null,
-        place: website.get('place') || null,
-        productCard: website.get('productCard') || null,
+        book: withSafeLinks(website.get('book')) || null,
+        place: withSafeLinks(website.get('place')) || null,
+        productCard: withSafeLinks(website.get('productCard')) || null,
       } : null,
     };
   });

@@ -1,4 +1,4 @@
-import { safeFetch } from './safeUrl'
+import { readCappedBody, safeFetch } from './safeUrl'
 import { isClientMetadataUrl, validateClientMetadataDocument, type ClientRecord } from './oauthRules'
 import { cacheClientMetadata, getCachedClientMetadata, getRegisteredClient } from './oauthStore'
 
@@ -32,13 +32,12 @@ async function fetchClientMetadata(url: string): Promise<{ ok: true; client: Cli
     return { ok: false, reason: `the client metadata could not be fetched (${error?.message || 'network error'})` }
   }
   if (response.status !== 200) return { ok: false, reason: `the client metadata URL answered ${response.status}` }
-  const declared = Number(response.headers.get('content-length') || 0)
-  if (declared > MAX_DOCUMENT_BYTES) return { ok: false, reason: 'the client metadata document is too large' }
-  const body = await response.text()
-  if (Buffer.byteLength(body) > MAX_DOCUMENT_BYTES) return { ok: false, reason: 'the client metadata document is too large' }
+  // Read no further than the cap: this address was picked by whoever is asking.
+  const body = await readCappedBody(response, MAX_DOCUMENT_BYTES).catch(() => null)
+  if (!body) return { ok: false, reason: 'the client metadata document is too large or could not be read' }
 
   let doc: unknown
-  try { doc = JSON.parse(body) } catch { return { ok: false, reason: 'the client metadata is not valid JSON' } }
+  try { doc = JSON.parse(body.toString('utf8')) } catch { return { ok: false, reason: 'the client metadata is not valid JSON' } }
   const checked = validateClientMetadataDocument(doc, url)
   if (checked.ok === false) return checked
 

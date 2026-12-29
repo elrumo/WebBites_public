@@ -1,6 +1,7 @@
 import { defineHandler, readBody, HTTPError } from 'nitro/h3';
 import { defineRouteMeta } from 'nitro';
 import { resolveActingUserId } from '#root/server/utils/requireUser';
+import { requireCap } from '#root/server/utils/usageCap';
 import { emailDigest, ensureSettingsRow, getDigestRow, sendStatsEmail } from '#root/server/utils/digest';
 
 defineRouteMeta({
@@ -16,6 +17,9 @@ defineRouteMeta({
 export default defineHandler(async (event) => {
   const userId = await resolveActingUserId(event);
   const body = (await readBody(event).catch(() => ({}))) || {};
+  if (body.kind === 'stats' || body.kind === 'digest') {
+    await requireCap('digestEmail', userId, 'You have asked for a lot of emails today. Try again tomorrow.');
+  }
   if (body.kind === 'stats') return { success: true, sent: await sendStatsEmail(userId) };
   if (body.kind === 'digest' && typeof body.id === 'string') {
     const row = await getDigestRow(userId, body.id);

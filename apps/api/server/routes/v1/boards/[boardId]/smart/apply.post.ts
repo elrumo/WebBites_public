@@ -6,6 +6,7 @@ import {
 } from '#root/server/utils/boardUtils';
 import { matchBookmarksToBoard } from '#root/server/utils/automations';
 import { notifyBoardAudience } from '#root/server/utils/boardNotifications';
+import { requireCap } from '#root/server/utils/usageCap';
 import { defineRouteMeta } from 'nitro'
 
 defineRouteMeta({
@@ -48,6 +49,8 @@ export default defineHandler(async (event) => {
     throw new HTTPError({ statusCode: 400, statusMessage: 'Board must be smart or mixed mode' });
   }
 
+  await requireCap('smartBoards', auth.userId, 'You have sorted bookmarks into boards a lot today. Try again tomorrow.');
+
   // Fetch bookmarks to analyze
   const query = new Parse.Query(Websites);
   query.equalTo('user', auth.user);
@@ -56,7 +59,7 @@ export default defineHandler(async (event) => {
   }
   query.select('siteTitle', 'siteDescription', 'url', 'tags', 'type', 'aiSummary', 'siteBody', 'siteScreenshot', 'OGImage', 'file', 'images');
   query.descending('createdAt');
-  query.limit(Math.min(limit, 300));
+  query.limit(Math.min(Math.max(Math.floor(Number(limit)) || 100, 1), 300));
   const bookmarks = await query.find({ useMasterKey: true });
 
   const matches = await matchBookmarksToBoard(board, bookmarks);

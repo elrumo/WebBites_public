@@ -149,8 +149,6 @@ defineRouteMeta({
 export default defineHandler<Promise<ApiResponse>>(async (event) => {
   try {
     const body = await readBody<RequestBody>(event);
-    console.log('[isPagedSaved] body', body);
-    
     const { url } = body;
     if (!url) {
       return { success: false, message: 'URL is required' };

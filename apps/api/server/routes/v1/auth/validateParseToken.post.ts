@@ -83,11 +83,12 @@ export default defineHandler(async (event) => {
     // const body = await readBody(event)
 
     try {
-        const parseUser = await validateParseToken(event)
-
-        return parseUser
+        const { user, ...session } = await validateParseToken(event)
+        // Read with the master key, so it holds what the sign-in providers gave us too. Nobody needs that back.
+        const { authData, sessionToken, ...profile } = user.toJSON()
+        return { ...session, user: profile }
     } catch (error) {
         console.error("[validateParseToken.post] Error: ", error)
-        return error
+        throw error
     }
 })

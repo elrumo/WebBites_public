@@ -1,3 +1,4 @@
+import { requireCap } from '#root/server/utils/usageCap';
 import { captureException } from '#root/server/utils/sentry.js';
 
 // Temporarily disable profiling integration due to missing native module
@@ -101,6 +102,7 @@ export default defineHandler(async (event): Promise<AiSummaryResult> => {
             throw new HTTPError({ statusCode: 403, statusMessage: 'savedSiteId requires the internal API key' });
         }
         const userId: string | null = isInternal ? (body?.userId || null) : await requireUserId(event);
+        if (!isInternal) await requireCap('pageSummary', userId as string, 'You have asked for a lot of summaries today. Try again tomorrow.');
 
         const fromCache = true;
 
@@ -141,7 +143,8 @@ export default defineHandler(async (event): Promise<AiSummaryResult> => {
 
         return {
             error: isRateLimited ? 'Rate limit exceeded' : 'Failed to generate AI summary',
-            details: error?.message || 'Unexpected error',
+            // Only what was written for the caller: anything else can carry a provider's or a server's own words.
+            details: HTTPError.isError(error) ? error.message : 'Unexpected error',
             ...(statusCode ? { statusCode } as any : {}),
             ...(isRateLimited && retryAfterSeconds ? { retryAfterSeconds } : {}),
         };

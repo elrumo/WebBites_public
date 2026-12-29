@@ -4,6 +4,7 @@ import {
   initParseForBoards, requireAuth, getOwnedBoardOrThrow, Websites,
 } from '#root/server/utils/boardUtils';
 import { matchBookmarksToBoard } from '#root/server/utils/automations';
+import { requireCap } from '#root/server/utils/usageCap';
 import { defineRouteMeta } from 'nitro'
 
 defineRouteMeta({
@@ -29,6 +30,8 @@ export default defineHandler(async (event) => {
   if (mode !== 'smart' && mode !== 'mixed') {
     throw new HTTPError({ statusCode: 400, statusMessage: 'Board must be smart or mixed mode' });
   }
+
+  await requireCap('smartBoards', auth.userId, 'You have sorted bookmarks into boards a lot today. Try again tomorrow.');
 
   const query = new Parse.Query(Websites);
   query.equalTo('user', auth.user);
