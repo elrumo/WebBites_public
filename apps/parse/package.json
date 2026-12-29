@@ -7,18 +7,18 @@
     "start": "node src/index.js",
     "dev": "nodemon src/index.js",
     "build": "node_modules/.bin/tsc",
-    "test": "node test/fileKeys.test.js && node test/config.test.js && node test/redisCache.test.js && node test/settings.test.js && node test/clientSchema.test.js && node test/indexes.test.js && node test/notifications.test.js && node test/todoState.test.js"
+    "test": "node test/fileKeys.test.js && node test/config.test.js && node test/redisCache.test.js && node test/settings.test.js && node test/clientSchema.test.js && node test/classAccess.test.js && node test/cloudGuards.test.js && node test/passwordChange.test.js && node test/auditAccess.test.js && node test/indexes.test.js && node test/notifications.test.js && node test/todoState.test.js"
   },
   "dependencies": {
-    "parse-server": "9.11.0",
+    "parse-server": "9.12.0",
     "express": "^5.2.1",
     "@parse/s3-files-adapter": "^4.2.0",
     "parse-server-api-mail-adapter": "^5.0.2",
     "parse": "8.7.0",
     "node-fetch": "2.6.7",
     "@sentry/node": "9.11.0",
-    "nodemailer": "^6.9.16",
-    "mongodb": "6.20.0"
+    "nodemailer": "^10.3.1",
+    "mongodb": "7.10.1"
   },
   "devDependencies": {
     "typescript": "^5.3.3",
@@ -31,6 +31,13 @@
   "license": "AGPL-3.0-only",
   "private": true,
   "overrides": {
-    "router": "2.2.0"
+    "router": "2.2.0",
+    "body-parser": "2.4.0",
+    "proxy-addr": "2.0.8",
+    "ws": "8.23.0",
+    "@fastify/busboy": "3.2.7",
+    "mongodb": "7.10.1",
+    "fast-xml-parser": "4.5.7",
+    "@graphql-tools/utils": "12.0.2"
   }
 }

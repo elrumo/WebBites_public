@@ -54,7 +54,7 @@
               <div class="modal-mobile-actions">
                 <UButton
                     v-if="canOpenExternally"
-                    :to="webToShow.url"
+                    :to="httpUrl(webToShow.url)"
                     target="_blank"
                     variant="ghost"
                     color="neutral"
@@ -959,7 +959,7 @@ const loadTwitter = async () => {
 const fetchTweet = async () => {
   try {
     const url = webToShow.value.url
-    const response = await $fetch(`http://noembed.com/embed?url=${url}`, {
+    const response = await $fetch(`https://noembed.com/embed?url=${encodeURIComponent(url)}`, {
       method: 'get',
       parseResponse: true // Let $fetch handle JSON parsing
     })

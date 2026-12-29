@@ -1,5 +1,7 @@
 const { assignAdminToNewUser } = require('./instance.js');
+const { assertSignupAllowed } = require('./signupPolicy.js');
 const { markWaitlistAccountCreated } = require('./notifications.js');
+const { endSignInKeys, notePasswordChange } = require('./passwordChange.js');
 
 // Parse.Cloud.beforeDelete(Parse.User, async (request) => {
 //     try {
@@ -28,7 +30,10 @@ Parse.Cloud.afterSave(Parse.User, async (request) => {
     const user = request.object;
 
     // If it's not a new user, then return
-    if (user.existed()) return;
+    if (user.existed()) {
+        await endSignInKeys(request);
+        return;
+    }
 
     // The first account on a self-hosted install becomes its administrator.
     await assignAdminToNewUser(user);
@@ -116,6 +121,8 @@ Parse.Cloud.beforeSave(Parse.User, async (request) => {
         }
     }
 
+    notePasswordChange(request);
+
     if (request.original) {
         // An email address only changes once the new one is verified, and
         // that happens in webbites-backend (`POST /v1/me/email`, then the
@@ -133,7 +140,10 @@ Parse.Cloud.beforeSave(Parse.User, async (request) => {
         return;
     }
 
-    console.log("FIRST TIME USER: ", user);
+    // The API checks this before it creates an account; a client can also ask Parse directly.
+    if (!request.master) await assertSignupAllowed(user);
+
+    console.log("FIRST TIME USER: ", user.get('username') ? 'with a username' : 'without a username');
 
     // With billing off (the self-hosted default) there are no plans: everyone is unlimited
     // and no `plans` row exists. A billing overlay sets BILLING_PROVIDER and, with it,
@@ -152,6 +162,7 @@ Parse.Cloud.beforeSave(Parse.User, async (request) => {
 
         websiteUrlsPointer = new WebsiteUrls();
         websiteUrlsPointer.set('urls', []);
+        websiteUrlsPointer.setACL(new Parse.ACL()); // master key only
         await websiteUrlsPointer.save(null, { useMasterKey: true });
 
         user.set('websiteUrls', websiteUrlsPointer);

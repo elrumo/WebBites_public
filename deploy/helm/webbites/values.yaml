@@ -219,7 +219,8 @@ meilisearch:
 # set FILES_DRIVER, S3_* in config and the keys in settingsSecrets.
 rustfs:
   enabled: false
-  image: rustfs/rustfs:latest
+  # Pinned to a release so an image change cannot arrive unnoticed; bump deliberately.
+  image: rustfs/rustfs:1.1.0
   bucket: webbites
   initImage: amazon/aws-cli:2.42.4
   persistence:

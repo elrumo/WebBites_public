@@ -13,8 +13,8 @@ export default defineEventHandler(async (event) => {
     hasUser: Boolean(user),
   })
 
-  // Build the redirect URL with the data as query parameters
-  // so the Vue page can process it
+  // The page reads these from the fragment, which stays in the browser: a query
+  // would be sent back here and end up in access logs and the referrer.
   const params = new URLSearchParams()
 
   if (code) params.append('code', code)
@@ -23,5 +23,5 @@ export default defineEventHandler(async (event) => {
   if (user) params.append('user', user)
 
   // Redirect to the client-side page with the data
-  return sendRedirect(event, `/auth/apple/callback?${params.toString()}`, 302)
+  return sendRedirect(event, `/auth/apple/callback#${params.toString()}`, 302)
 })

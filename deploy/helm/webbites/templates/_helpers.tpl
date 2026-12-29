@@ -202,6 +202,15 @@ capabilities:
   drop: ["ALL"]
 {{- end -}}
 
+{{/* The same for the database images. Their entry scripts start as root, hand the data folder to the
+     database's own user and switch to it, so they keep the few capabilities that takes. */}}
+{{- define "webbites.datastoreSecurity" -}}
+allowPrivilegeEscalation: false
+capabilities:
+  drop: ["ALL"]
+  add: ["CHOWN", "DAC_OVERRIDE", "FOWNER", "SETGID", "SETUID"]
+{{- end -}}
+
 {{/* A PersistentVolumeClaim template for a StatefulSet: (dict "name" "data" "p" .Values.mongodb.persistence) */}}
 {{- define "webbites.volumeClaim" -}}
 - metadata:

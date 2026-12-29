@@ -1,5 +1,5 @@
 import { getHeader, type H3Event } from 'nitro/h3'
-import { validateApiKey } from './api-keys'
+import { displayApiKey, hashApiKey, validateApiKey } from './api-keys'
 import { getUserWithPlan, getPlanTier } from './plans'
 import { initParseForBoards } from './boardUtils'
 import { ALL_SCOPES } from './mcpToolCatalogue'
@@ -81,7 +81,7 @@ export async function authenticateMcpRequest(event: H3Event): Promise<McpAuthRes
       return unavailable()
     }
     if (!userId || userId === 'custom') return unauthorized(INVALID_TOKEN)
-    const caller = await callerFor(userId, ALL_SCOPES, `api_rate:${token}`, `key:${token}`)
+    const caller = await callerFor(userId, ALL_SCOPES, `api_rate:${hashApiKey(token).slice(0, 32)}`, `key:${displayApiKey(token)}`)
     return caller ? { ok: true, caller } : unauthorized(INVALID_TOKEN)
   }
 

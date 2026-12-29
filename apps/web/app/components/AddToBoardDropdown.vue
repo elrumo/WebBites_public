@@ -174,7 +174,7 @@ const toggleBoard = (board) => {
     // is put right from the server once it answers.
     const ids = props.websiteIds
     bump(ids.length)
-    store.showAlert({ message: t('boards.added_bookmarks', { count: ids.length, board: board.name }, ids.length) })
+    store.showAlert({ message: t('boards.added_bookmarks', { count: ids.length, board: mdEscape(board.name) }, ids.length) })
     addBookmarksToBoard(board.id, ids).then(
       () => store.fetchBoards(),
       (error) => { bump(-ids.length); failed(error) }
@@ -185,7 +185,7 @@ const toggleBoard = (board) => {
     const setMember = (on) => on ? memberBoardIds.value.add(board.id) : memberBoardIds.value.delete(board.id)
     setMember(!removing)
     bump(removing ? -1 : 1)
-    store.showAlert({ message: removing ? t('boards.add_to.removed_from', { board: board.name }) : t('boards.added_to', { board: board.name }) })
+    store.showAlert({ message: removing ? t('boards.add_to.removed_from', { board: mdEscape(board.name) }) : t('boards.added_to', { board: mdEscape(board.name) }) })
     const request = removing ? removeBookmarkFromBoard(board.id, websiteId) : addBookmarksToBoard(board.id, [websiteId])
     request.catch((error) => { setMember(removing); bump(removing ? 1 : -1); failed(error) })
   }

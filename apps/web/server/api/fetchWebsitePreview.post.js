@@ -1,6 +1,6 @@
 import { load } from 'cheerio';
 import { verifySession } from '../utils/sessionCache';
-import { safeFetch } from '../utils/safeUrl';
+import { readCappedBody, safeFetch } from '../utils/safeUrl';
 
 // Lightweight metadata extractor using cheerio only
 function extractMetadata($, url) {
@@ -122,35 +122,18 @@ export default defineEventHandler(async (event) => {
 })
 
 async function fetchHtml(url) {
+    // Covers the body too: a page that answers and then trickles would hold the request open.
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 15000);
     try {
-        const response = await fetchUrl(url, {}, 'fetchHtml');
-        if (!response || typeof response.text !== 'function') throw new Error('Could not fetch the page');
+        const response = await safeFetch(url, { signal: controller.signal });
         // The metadata is all in <head>; nothing past the first couple of MB matters.
-        return (await response.text()).slice(0, MAX_PREVIEW_BYTES);
+        const body = await readCappedBody(response, MAX_PREVIEW_BYTES, { truncate: true });
+        return new TextDecoder().decode(body);
     } catch (error) {
         console.log('Error fetching HTML:', error);
         throw error;
-    }
-}
-
-async function fetchUrl(url, options = {}, funcName = 'fetchUrl') {
-    const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 15000);
-
-    try {
-        const response = await safeFetch(url, { signal: controller.signal, ...options });
+    } finally {
         clearTimeout(timeoutId);
-        const declared = Number(response.headers.get('content-length') || 0);
-        if (declared > MAX_PREVIEW_BYTES) throw new Error('Page too large to preview');
-        return response;
-    } catch (error) {
-        clearTimeout(timeoutId);
-        if (error.name === 'AbortError') {
-            console.log(`Request timed out in ${funcName} for ${url}`);
-            return { error: 'Timeout, took longer than 15s' };
-        } else {
-            console.error('error fetching URL in fetchUrl:' + error);
-            return { error: error };
-        }
     }
 }

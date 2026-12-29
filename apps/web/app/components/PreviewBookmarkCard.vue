@@ -220,7 +220,7 @@ export default {
         goTo(event) {
             const url = this.cleanUrl;
             if (!url || event.target.closest('.iconbrew-small')) return;
-            window.open(url, '_blank');
+            openExternal(url);
         },
 
         deletePreview() {

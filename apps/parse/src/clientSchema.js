@@ -3,22 +3,24 @@
  * The classes the browser writes with the user's own session (the web app's Parse SDK saves bookmarks,
  * options and import state directly).
  *
- * Data in them is protected by the per-row ACLs the code sets, so reads and writes keep Parse's
- * defaults. What is different is `addField`: a signed-in client must be able to add a column
+ * They need a signed-in user, who reaches their own rows only (cloud/ownership.js, and the per-row ACLs
+ * the code sets). What is different is `addField`: a signed-in client must be able to add a column
  * (the app grows `recentSearches` on `userOptions` the first time it saves, for example), which Parse 9
  * refuses on any class it controls through `schema.definitions`, and on every other class it forces shut at
  * each start. A long-running database has all its columns already; a fresh one does not. So these classes are
  * kept out of the definitions. After Parse is up, every start, a missing class is created with this CLP and
- * an existing one gets this `addField` with its other permissions left exactly as they are.
+ * an existing one gets this `addField` with its other permissions left exactly as they are
+ * (classAccess.js then replaces "everybody" with "signed in" where it finds it).
  *
  * `requiresAuthentication`: signed-in users only, never an anonymous client holding the (public) JS key.
  */
 const CLIENT_CLASSES = ['websites', 'userOptions', 'bookmarksToImport', 'ImportSession'];
 
+const SIGNED_IN = { requiresAuthentication: true };
 const CLP = {
-  find: { '*': true }, get: { '*': true }, count: { '*': true },
-  create: { '*': true }, update: { '*': true }, delete: { '*': true },
-  addField: { requiresAuthentication: true },
+  find: SIGNED_IN, get: SIGNED_IN, count: SIGNED_IN,
+  create: SIGNED_IN, update: SIGNED_IN, delete: SIGNED_IN,
+  addField: SIGNED_IN,
 };
 
 /**

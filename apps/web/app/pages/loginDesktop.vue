@@ -119,6 +119,10 @@ const handleAuthSuccess = async () => {
 
 const logout = async () => {
   try {
+    // The library kept on this device, then the cookies (the API key's is not Parse's to clear).
+    await useOffline().stop({ forget: true });
+    clearViewCache();
+    await $fetch('/api/auth/logout', { method: 'POST' });
     await Parse.User.logOut();
     currentUser.value = null;
     

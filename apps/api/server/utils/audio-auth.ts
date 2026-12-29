@@ -1,5 +1,6 @@
-import { createHmac } from 'crypto'
+import { createHash, createHmac, timingSafeEqual } from 'crypto'
 import LZString from 'lz-string'
+import { walkMarkup } from './markupScan'
 
 /**
  * The key audio stream tokens are signed with. There is deliberately no default: a fallback
@@ -30,7 +31,21 @@ export function verifyAudioToken(token: string | undefined): boolean {
     .update(payloadBase64)
     .digest('base64url')
 
-  return signature === expectedSignature
+  const given = Buffer.from(signature)
+  const expected = Buffer.from(expectedSignature)
+  return given.length === expected.length && timingSafeEqual(given, expected)
+}
+
+/** Text a stream URL may carry. The row behind it has the whole article; this is what is read without one. */
+export const SPEECH_QUERY_LIMIT = 8_000
+
+/**
+ * Fingerprint of the `text` parameter as it stands in the URL. The token carries it, so a token reads
+ * aloud the text it was made for and no other, and the parameter is checked before it is unpacked.
+ */
+export function speechTextHash(encodedText: string): string {
+  // A query parser may have turned a plus into a space; the unpacking treats the two alike.
+  return createHash('sha256').update(encodedText.replaceAll(' ', '+')).digest('base64url')
 }
 
 export type AudioTargetType = 'website' | 'rssItem'
@@ -112,6 +127,7 @@ export interface AudioEndpointOptions {
 export function buildAudioStreamEndpoint(options: AudioEndpointOptions): string {
   const { text, userId, websiteId, url, targetType = 'website', rssItemId = null, voice, accent } = options
 
+  const packedText = LZString.compressToEncodedURIComponent(stripHtmlForSpeech(text, SPEECH_QUERY_LIMIT))
   const now = Date.now()
   const tokenPayload = {
     websiteId,
@@ -121,6 +137,7 @@ export function buildAudioStreamEndpoint(options: AudioEndpointOptions): string 
     ...(rssItemId ? { rssItemId } : {}),
     voice: normaliseVoice(voice),
     accent: normaliseAccent(accent),
+    textHash: speechTextHash(packedText),
     timestamp: now,
     exp: Math.floor(now / 1000) + 600,
   }
@@ -140,9 +157,8 @@ export function buildAudioStreamEndpoint(options: AudioEndpointOptions): string 
     throw new Error('VITE_BACKEND_URL is not configured, cannot build a stream endpoint')
   }
   const baseUrl = audioServiceUrl.endsWith('/') ? audioServiceUrl : `${audioServiceUrl}/`
-  const encodedText = encodeURIComponent(LZString.compressToEncodedURIComponent(stripHtmlForSpeech(text, 8000)))
 
-  return `${baseUrl}v1/audio/streamAudio?token=${token}&text=${encodedText}&userId=${userId}`
+  return `${baseUrl}v1/audio/streamAudio?token=${token}&text=${encodeURIComponent(packedText)}&userId=${userId}`
 }
 
 /**
@@ -203,29 +219,32 @@ export function splitForSpeech(text: string, maxTokens = 1200): string[] {
   return parts
 }
 
-/** Speech input must be prose: tags, entities and collapsed runs all read badly. */
+const NOT_SPOKEN = new Set(['script', 'style', 'head', 'title', 'template'])
+/** Tags that end a word: publishers ship `<h1>Title</h1><p>Body.</p>` with nothing in between. */
+const WORD_BREAKS = new Set(['p', 'div', 'section', 'article', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'li', 'ul', 'ol', 'tr', 'td', 'th', 'blockquote', 'pre', 'br', 'hr'])
+
+/** Speech input must be prose: tags, entities and collapsed runs all read badly. `stringLimit` 0 is no limit. */
 export function stripHtmlForSpeech(htmlString: string | undefined | null, stringLimit = 1000): string {
-  if (htmlString === undefined || htmlString === null) return ''
-  try {
-    let cleaned = htmlString.replace(/<script[^>]*>([\s\S]*?)<\/script>/gi, '')
-    cleaned = cleaned.replace(/<head[^>]*>([\s\S]*?)<\/head>/gi, '')
-    // Block boundaries become a space before the tag strip. Without this
-    // `<h1>Title</h1><p>Body.</p>` collapses to `TitleBody.` and the voice
-    // reads the two as one word — which is most of what a feed body is, since
-    // publishers ship wall-to-wall block markup with no whitespace between.
-    // Inline tags are still removed without a space, so `<b>bold</b>face`
-    // stays one word.
-    cleaned = cleaned.replace(/<\/?(p|div|section|article|h[1-6]|li|ul|ol|tr|td|th|blockquote|pre|br|hr)\b[^>]*>/gi, ' ')
-    cleaned = cleaned.replace(/<\/?[^>]+(>|$)/g, '')
-    cleaned = cleaned.replace(/\\n/g, '')
-    cleaned = cleaned.replace(/\s\s+/g, ' ')
-    cleaned = cleaned.replaceAll('&nbsp', '')
-    // Trim before the limit, so the cap applies to real content rather than to
-    // the leading space the block-boundary pass leaves behind.
-    cleaned = cleaned.trim()
-    if (stringLimit !== 0) cleaned = cleaned.substring(0, stringLimit)
-    return cleaned
-  } catch {
-    return htmlString || ''
-  }
+  if (typeof htmlString !== 'string') return ''
+  const pieces: string[] = []
+  // Tidying only makes text shorter, so what is read is what is needed plus room for that.
+  const enough = stringLimit ? stringLimit * 4 : Infinity
+  let length = 0
+  walkMarkup(
+    htmlString,
+    NOT_SPOKEN,
+    (start, end) => {
+      pieces.push(htmlString.slice(start, Math.min(end, start + enough)))
+      length += end - start
+    },
+    // Inline tags leave no space behind, so `<b>bold</b>face` stays one word.
+    ({ name }) => {
+      if (WORD_BREAKS.has(name)) pieces.push(' ')
+      if (length > enough) return false
+    }
+  )
+  // Trim before the limit, so the cap applies to real content rather than to
+  // the leading space a block boundary leaves behind.
+  const cleaned = pieces.join('').replaceAll('\\n', '').replace(/\s\s+/g, ' ').replaceAll('&nbsp', '').trim()
+  return stringLimit ? cleaned.substring(0, stringLimit) : cleaned
 }

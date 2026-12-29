@@ -503,6 +503,11 @@ async function getWebsiteColors(savedSite: Parse.Object, screenshotBuffer?: Buff
     }
 }
 
+/** The id of a video or track, when that is all it is: it goes into markup as it stands. */
+function embedId(part: string | undefined): string | null {
+    return part && /^[\w-][\w.-]{0,79}$/.test(part) ? part : null;
+}
+
 async function getEmbedCode(savedSite: Parse.Object): Promise<void> {
     try {
         const embedCodeTime = 'GetEmbedCode-----' + new Date().getTime() + Math.random().toString().replace('0', '');
@@ -518,28 +523,28 @@ async function getEmbedCode(savedSite: Parse.Object): Promise<void> {
 
         if (siteSubType.includes('youtube')) {
             const urlParts = url.split(/(vi\/|v=|\/v\/|youtu\.be\/|\/embed\/)/);
-            const videoId = (urlParts[2] !== undefined) ? urlParts[2].split(/[^0-9a-z_\-]/i)[0] : urlParts[0];
-            embedCode = `<iframe width="560" height="315" src="https://www.youtube.com/embed/${videoId}" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>`;
+            const videoId = embedId(urlParts[2]?.split(/[^0-9a-z_\-]/i)[0]);
+            if (videoId) embedCode = `<iframe width="560" height="315" src="https://www.youtube.com/embed/${videoId}" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>`;
         }
 
         if (siteSubType.includes('vimeo')) {
-            const vimeoId = new URL(savedSite.get('url')).pathname.split("/").filter(Boolean).pop();
-            embedCode = `<iframe src="https://player.vimeo.com/video/${vimeoId}" width="640" height="360" frameborder="0" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen></iframe>`;
+            const vimeoId = embedId(new URL(url).pathname.split("/").filter(Boolean).pop());
+            if (vimeoId) embedCode = `<iframe src="https://player.vimeo.com/video/${vimeoId}" width="640" height="360" frameborder="0" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen></iframe>`;
         }
 
         if (siteSubType.includes('dailymotion')) {
-            const dailymotionId = new URL(savedSite.get('url')).pathname.split("/").filter(Boolean).pop();
-            embedCode = `<iframe frameborder="0" width="480" height="270" src="https://www.dailymotion.com/embed/video/${dailymotionId}" allowfullscreen allow="autoplay"></iframe>`;
+            const dailymotionId = embedId(new URL(url).pathname.split("/").filter(Boolean).pop());
+            if (dailymotionId) embedCode = `<iframe frameborder="0" width="480" height="270" src="https://www.dailymotion.com/embed/video/${dailymotionId}" allowfullscreen allow="autoplay"></iframe>`;
         }
 
         if (siteSubType.includes('spotify')) {
-            const spotifyId = new URL(savedSite.get('url')).pathname.split("/").filter(Boolean).pop();
-            embedCode = `<iframe src="https://open.spotify.com/embed/track/${spotifyId}" width="300" height="380" frameborder="0" allowtransparency="true" allow="encrypted-media"></iframe>`;
+            const spotifyId = embedId(new URL(url).pathname.split("/").filter(Boolean).pop());
+            if (spotifyId) embedCode = `<iframe src="https://open.spotify.com/embed/track/${spotifyId}" width="300" height="380" frameborder="0" allowtransparency="true" allow="encrypted-media"></iframe>`;
         }
 
         if (siteSubType.includes('appleMusic')) {
-            const appleMusicId = new URL(savedSite.get('url')).pathname.split("/").filter(Boolean).pop();
-            embedCode = `<iframe allow="autoplay *; encrypted-media *;" frameborder="0" height="450" style="width:100%;max-width:660px;overflow:hidden;background:transparent;" sandbox="allow-forms allow-popups allow-same-origin allow-scripts allow-storage-access-by-user-activation allow-top-navigation-by-user-activation" src="https://embed.music.apple.com/us/album/${appleMusicId}"></iframe>`;
+            const appleMusicId = embedId(new URL(url).pathname.split("/").filter(Boolean).pop());
+            if (appleMusicId) embedCode = `<iframe allow="autoplay *; encrypted-media *;" frameborder="0" height="450" style="width:100%;max-width:660px;overflow:hidden;background:transparent;" sandbox="allow-forms allow-popups allow-same-origin allow-scripts allow-storage-access-by-user-activation allow-top-navigation-by-user-activation" src="https://embed.music.apple.com/us/album/${appleMusicId}"></iframe>`;
         }
 
         if (siteSubType.includes('soundCloud')) {
@@ -548,13 +553,13 @@ async function getEmbedCode(savedSite: Parse.Object): Promise<void> {
         }
 
         if (siteSubType.includes('twitch')) {
-            const twitchId = new URL(savedSite.get('url')).pathname.split("/").filter(Boolean).pop();
-            embedCode = `<iframe src="https://player.twitch.tv/?channel=${twitchId}&parent=www.example.com" frameborder="0" allowfullscreen="true" scrolling="no" height="378" width="620"></iframe>`;
+            const twitchId = embedId(new URL(url).pathname.split("/").filter(Boolean).pop());
+            if (twitchId) embedCode = `<iframe src="https://player.twitch.tv/?channel=${twitchId}&parent=www.example.com" frameborder="0" allowfullscreen="true" scrolling="no" height="378" width="620"></iframe>`;
         }
 
         if (siteSubType.includes('tiktok')) {
-            const tiktokId = new URL(savedSite.get('url')).pathname.split("/").filter(Boolean).pop();
-            embedCode = `<iframe src="https://www.tiktok.com/embed/v2/${tiktokId}?lang=en-US" frameborder="0" allowfullscreen="true" scrolling="no" height="378" width="620"></iframe>`;
+            const tiktokId = embedId(new URL(url).pathname.split("/").filter(Boolean).pop());
+            if (tiktokId) embedCode = `<iframe src="https://www.tiktok.com/embed/v2/${tiktokId}?lang=en-US" frameborder="0" allowfullscreen="true" scrolling="no" height="378" width="620"></iframe>`;
         }
 
         if (embedCode.length == 0) return;

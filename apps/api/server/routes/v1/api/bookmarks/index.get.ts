@@ -29,7 +29,7 @@ export default defineHandler(async (event) => {
   query.notEqualTo('isDeleted', true)
   // Hidden bookmarks stay out of the public API at either level: an API token
   // is a wider audience than the library the user hid them from.
-  query.notContainedIn('hiddenFrom', ['library', 'everywhere'])
+  query.notContainedIn('hiddenFrom', ['library', 'everywhere', 'board'])
   query.descending('createdAt')
   query.limit(pageSize)
   if (before) query.lessThan('createdAt', new Date(String(before)))

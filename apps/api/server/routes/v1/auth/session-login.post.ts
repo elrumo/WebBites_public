@@ -1,6 +1,5 @@
-import { setHeaders } from 'nitro/h3'
 import { cookieSecure } from '../../../utils/cookieSecure'
-import { validateParseToken } from '../../../utils/raycast-auth'
+import { verifySession } from '../../../utils/sessionCache.js'
 import { createApiKey, pruneSessionKeys, SESSION_KEY_TTL_SECONDS } from '../../../utils/api-keys'
 import { defineRouteMeta } from 'nitro'
 import { HTTPError, defineHandler, getHeader, getRequestIP, readBody, setCookie } from 'nitro/h3'
@@ -124,7 +123,6 @@ export default defineHandler(async (event) => {
       console.log(`[AUTH:SESSION-LOGIN:${requestId}] 📝 Request body:`, {
         hasSessionToken: !!sessionToken,
         sessionTokenLength: sessionToken?.length || 0,
-        sessionTokenPrefix: sessionToken?.substring(0, 10) + '...',
         name: name || 'undefined'
       })
     }
@@ -143,20 +141,21 @@ export default defineHandler(async (event) => {
       console.log(`[AUTH:SESSION-LOGIN:${requestId}] 🔍 Validating Parse session token...`)
     }
 
-    // Validate Parse session (temporarily set in header for validateParseToken)
-    setHeaders(event, { 'authorization': `Bearer ${sessionToken}` })
-    const user = await validateParseToken(event)
+    // The session in the body is the one being signed in with. It used to be written into a *response*
+    // header here, which sent it back out and checked the request's own header instead.
+    const user = await verifySession(sessionToken)
+    if (!user) throw new HTTPError({ statusCode: 401, statusMessage: 'Invalid or expired session token' })
 
     if (isDev) {
       console.log(`[AUTH:SESSION-LOGIN:${requestId}] ✅ Parse session validated for user:`, JSON.stringify({
-        userId: user.user.id,
-        username: user.user.username || 'N/A',
-        email: user.user.email || 'N/A'
+        userId: user.id,
+        username: user.get('username') || 'N/A',
+        email: user.get('email') || 'N/A'
       }))
     }
 
     // Generate or reuse API key
-    const keyName = name || 'Web Application'
+    const keyName = (typeof name === 'string' && name.trim().slice(0, 100)) || 'Web Application'
     
     if (isDev) {
       console.log(`[AUTH:SESSION-LOGIN:${requestId}] 🔑 Generating API key with name: "${keyName}"`)
@@ -164,8 +163,8 @@ export default defineHandler(async (event) => {
 
     // Every sign-in minted another key that never expired. Now each one lasts
     // as long as its cookie, and only the newest few are kept.
-    await pruneSessionKeys(user.user.id)
-    const apiKeyData = await createApiKey(user.user.id, keyName, { kind: 'session', ttlSeconds: SESSION_KEY_TTL_SECONDS })
+    await pruneSessionKeys(user.id)
+    const apiKeyData = await createApiKey(user.id, keyName, { kind: 'session', ttlSeconds: SESSION_KEY_TTL_SECONDS })
 
     if (isDev) {
       console.log(`[AUTH:SESSION-LOGIN:${requestId}] ✅ API key generated:`, {
@@ -194,12 +193,12 @@ export default defineHandler(async (event) => {
         maxAge: cookieOptions.maxAge,
         path: cookieOptions.path
       })
-      console.log(`[AUTH:SESSION-LOGIN:${requestId}] 🎉 Login successful for user ${user.user.id}`)
+      console.log(`[AUTH:SESSION-LOGIN:${requestId}] 🎉 Login successful for user ${user.id}`)
     }
 
     return {
       success: true,
-      userId: user.user.id,
+      userId: user.id,
       message: 'Logged in successfully'
     }
 

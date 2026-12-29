@@ -15,6 +15,7 @@
  * shown by the web modal's ProductView.
  */
 import { JSDOM, VirtualConsole } from 'jsdom'
+import { boundMarkup, withoutElements } from './markupScan'
 import { asArray, jsonLdNodes, plain } from './recipeJsonLd'
 
 export interface ProductReview {
@@ -247,8 +248,7 @@ function fromAmazon(html: string, url: string): Product | null {
   // page and most of the parse time (jsdom blocks the event loop), and scripts
   // leak into textContent (`#availability` holds an inline script).
   const footer = html.indexOf('id="navFooter"')
-  const stripped = (footer > 0 ? html.slice(0, footer) + '"></div></body></html>' : html)
-    .replace(/<script\b[\s\S]*?<\/script>|<style\b[\s\S]*?<\/style>|<noscript\b[\s\S]*?<\/noscript>|<!--[\s\S]*?-->/gi, '')
+  const stripped = boundMarkup(withoutElements(footer > 0 ? html.slice(0, footer) + '"></div></body></html>' : html, 'script style noscript'))
   const doc = new JSDOM(stripped, { virtualConsole: new VirtualConsole() }).window.document
 
   const name = text(doc, '#productTitle') || text(doc, '#title')
@@ -392,7 +392,7 @@ export function pageFacts(html: string, url = ''): PageFacts | null {
   if (!html) return null
   try {
     const doc = new JSDOM(
-      html.replace(/<script\b[\s\S]*?<\/script>|<style\b[\s\S]*?<\/style>|<noscript\b[\s\S]*?<\/noscript>|<svg\b[\s\S]*?<\/svg>|<template\b[\s\S]*?<\/template>|<!--[\s\S]*?-->/gi, ''),
+      boundMarkup(withoutElements(html, 'script style noscript svg template')),
       { virtualConsole: new VirtualConsole() },
     ).window.document
     const attr = (selector: string) => [...doc.querySelectorAll(selector)]

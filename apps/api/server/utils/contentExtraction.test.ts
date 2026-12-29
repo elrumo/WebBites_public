@@ -9,7 +9,7 @@
  *   npm run test:contentExtraction
  */
 
-import { extractContent, findAmpUrl, htmlToText, stripJsonBlobs, parseImageMarker, MIN_CONTENT_LENGTH } from './contentExtraction';
+import { extractContent, findAmpUrl, htmlToText, stripJsonBlobs, parseImageMarker, linkTags, pageForScraper, MIN_CONTENT_LENGTH } from './contentExtraction';
 
 let pass = 0, fail = 0;
 const check = (name, cond) => { if (cond) { pass++; } else { fail++; console.log('FAIL:', name); } };
@@ -206,6 +206,52 @@ check('detector: passes empty and null',
 const repaired = extractContent(appShell, 'https://github.com/anvme/bunnycdn-mcp');
 check('detector: a freshly extracted body is not flagged',
   !looksLikeBadExtraction(repaired.text).bad);
+
+// --- What is stored is clean, whichever strategy found it ---
+const hostile = `<html><head><base href="https://evil.example/"></head><body><article><h1>Title</h1>
+<p onclick="x()">${LOREM}</p><p>${LOREM}<a href="javascript:x()">one</a> <a href="/two">two</a></p>
+<img src="/a.png" onerror="x()"><iframe src="https://evil.example/"></iframe>
+<p>${LOREM.repeat(3)}</p></article></body></html>`;
+const cleaned = extractContent(hostile, 'https://example.com/post');
+check('clean: no handlers, scripts or unknown frames', cleaned.html.length > 0 && !/onclick|onerror|javascript:|evil\.example\/"/.test(cleaned.html));
+check('clean: json-ld bodies hold no markup',
+  !extractContent(`<script type="application/ld+json">${JSON.stringify({ articleBody: `${LOREM.repeat(5)}\n<img src=x onerror=x()>` }).replace(/</g, '\\u003c')}</script>`, 'https://example.com/').html.includes('<img'));
+
+// --- Links in the head ---
+check('amp: only web addresses', findAmpUrl('<link rel="amphtml" href="javascript:x()">', 'https://example.com/') === null
+  && findAmpUrl('<link href="/amp?a=1&amp;b=2" rel=amphtml>', 'https://example.com/') === 'https://example.com/amp?a=1&b=2');
+check('links: read outside scripts and comments only',
+  linkTags('<!-- <link rel=a> --><script>"<link rel=b>"</script><LINK REL=c>').map(l => l.get('rel')).join() === 'c');
+
+// --- The page metascraper gets ---
+const ld = (body: string) => `<script type="application/ld+json">${body}</script>`;
+check('scraper: structured data that parses stays, the rest goes',
+  pageForScraper(`<head>${ld('{"a":1}')}${ld('{"a":"b"c"}')}<title>t</title></head>`) === `<head>${ld('{"a":1}')}<title>t</title></head>`);
+check('scraper: a block that never ends goes with what follows', pageForScraper(`<p>a</p><script type="application/ld+json">{"a":1}<p>b`) === '<p>a</p>');
+check('scraper: other scripts are left alone', pageForScraper('<script>{</script>') === '<script>{</script>');
+
+// --- A page can be any shape; reading it must not take the process with it ---
+const many = (unit: string, size = 400_000) => unit.repeat(Math.ceil(size / unit.length));
+for (const [name, html] of Object.entries({
+  'nested blocks': many('<div>'), 'nested items': many('<li><ul>'), 'blocks side by side': many('<div>x</div>'),
+  'pictures side by side': many('<img src="/a.png">'), 'formatting left open': Array.from({ length: 20_000 }, (_, i) => `<p><b a${i}></p>`).join(''),
+  'braces': many('{"a":'), 'image markers': many('[Image: '), 'blank space': `<p>a${many(' ')}b</p>`,
+})) {
+  const started = performance.now();
+  extractContent(html, 'https://example.com/');
+  const took = performance.now() - started;
+  check(`shape: ${name} (${Math.round(took)}ms)`, took < 15_000);
+}
+for (const [name, run] of Object.entries({
+  text: htmlToText, blobs: stripJsonBlobs, links: linkTags, scraper: pageForScraper,
+  marker: (html: string) => parseImageMarker(html),
+})) {
+  for (const unit of ['<', '<script>', '<script type="application/ld+json">', '<!--', '<link ', '{"a":', '[Image: ', ' ', '<p ']) {
+    const started = performance.now();
+    run(many(unit, 1_000_000));
+    check(`one pass: ${name} over a run of "${unit}"`, performance.now() - started < 3_000);
+  }
+}
 
 console.log(`\n${pass} passed, ${fail} failed`);
 if (fail > 0) process.exit(1);

@@ -3,7 +3,6 @@ import { enqueueJob } from './jobs/index'
 import sharp from 'sharp';
 import { getOpenAI, getTextModel } from '#root/server/utils/aiClients';
 import { parseModelJson } from './modelJson.js';
-import https from 'https';
 import { promises as dns } from 'node:dns';
 import { unlink } from 'node:fs/promises';
 import { sendMail } from './mailer';
@@ -21,6 +20,8 @@ import { resolveUserPlan, getResolvedPlan, getBookmarkQuota, isPaidPlan, current
 import { isBillingEnabled } from './billing';
 import { assertPublicUrl, safeFetch, readCappedBody } from './safeUrl';
 import { fetchImageBytes } from './clientMetadata';
+import { stripHtmlForSpeech } from './audio-auth';
+import { withoutElements } from './markupScan';
 import { selfUrl } from './site';
 import { log } from './bookmarkLogger'
 import { HTTPError } from 'nitro/h3'
@@ -278,27 +279,10 @@ export async function getHtmlContent(
     }
 }
 
-export function removeHtmlTags(htmlString, stringLimit = 3000) {
+export function removeHtmlTags(htmlString, stringLimit = 3000): any {
     if(htmlString == undefined || htmlString == null) return '';
 
-    try {
-        // Remove content within <script> and </head> tags
-        let cleanedString = htmlString.replace(/<script[^>]*>([\s\S]*?)<\/script>/gi, '');
-        cleanedString = cleanedString.replace(/<head[^>]*>([\s\S]*?)<\/head>/gi, '');
-        cleanedString = cleanedString.replace(/<style[^>]*>([\s\S]*?)<\/style>/gi, '');
-
-        // Remove all remaining HTML tags
-        cleanedString = cleanedString.replace(/<\/?[^>]+(>|$)/g, '');
-        cleanedString = cleanedString.replace(/\\n/g, '');
-        cleanedString = cleanedString.replace(/\s\s+/g, ' ');
-        cleanedString = cleanedString.replaceAll('&nbsp', '');
-        if(stringLimit != 0) cleanedString = cleanedString.substring(0, stringLimit);
-
-        return cleanedString;
-    } catch (error) {
-        console.error('[removeHtmlTags] Error removing html: ', error);
-        return htmlString
-    }
+    return stripHtmlForSpeech(String(htmlString), stringLimit);
 }
 
 export function cleanHtml(html: string, options?: any) {
@@ -317,14 +301,13 @@ export function cleanHtml(html: string, options?: any) {
 
         // console.log('[cleanHtml] html.length 1: ', html.length);
         
-        html = options.style ? html.replace(/<style[^>]*>([\s\S]*?)<\/style>/gi, '') : html;
-        html = options.link ? html.replace(/<link[^>]*>/gi, '') : html;
-        html = options.script ? html.replace(/<script[^>]*>([\s\S]*?)<\/script>/gi, '') : html;
-        html = options.head ? html.replace(/<head[^>]*>([\s\S]*?)<\/head>/gi, '') : html;
+        // Scripts first: one can have the closing tag of another element in it.
+        html = withoutElements(html, ['style', 'script'].filter((name) => options[name]).join(' '));
+        html = withoutElements(html, ['head', 'noscript'].filter((name) => options[name]).join(' '));
+        html = options.link ? html.replace(/<link[^>]*(?:>|$)/gi, '') : html;
         html = options.class ? html.replace(/class=["'].*?["']/gi, '') : html;
         html = options.style ? html.replace(/style=["'].*?["']/gi, '') : html;
-        html = options.noscript ? html.replace(/<noscript[^>]*>([\s\S]*?)<\/noscript>/gi, '') : html;
-        html = options.meta ? html.replace(/<meta[^>]*>/gi, '') : html;
+        html = options.meta ? html.replace(/<meta[^>]*(?:>|$)/gi, '') : html;
 
         return html
     } catch (error) {
@@ -473,6 +456,7 @@ export async function addToWebsiteUrls(user: Parse.User, urls: string[]): Promis
     const WebsiteUrls = Parse.Object.extend('websiteUrls');
     const row = new WebsiteUrls();
     row.set('urls', unique);
+    row.setACL(new Parse.ACL()); // master key only
     user.set('websiteUrls', row);
     await user.save(null, { useMasterKey: true });
 }
@@ -545,9 +529,6 @@ export async function fetchUrl(url: string, options: any = {}, funcName: string 
     try {
         const data = await $fetch(url, {
             signal: controller.signal,
-            agent: new https.Agent({
-                rejectUnauthorized: false
-            }),
             onRequest({ options }) {
                 // console.log(`[fetchUrl] Making request to ${url}`, {
                 //     method: options.method || 'GET',
@@ -645,9 +626,6 @@ export async function fetchUrlWithProgressiveTimeout(
             
             const response = await safeFetch(url, {
                 signal: controller.signal,
-                agent: new https.Agent({
-                    rejectUnauthorized: false
-                }),
                 ...options
             });
 
@@ -945,6 +923,7 @@ async function getOrCreateUsageStats(user: Parse.User, month: string) {
     stats.set('user', user);
     stats.set('month', month);
     stats.set('bookmarksThisMonth', 0);
+    stats.setACL(new Parse.ACL()); // master key only
     await stats.save(null, { useMasterKey: true });
     return stats as Parse.Object;
 }
@@ -1675,6 +1654,7 @@ export async function saveBookmarkToUser(user: Parse.User, savedSite: Parse.Obje
             } else if (url) {
                 const row = new WebsiteUrls();
                 row.set('urls', [url]);
+                row.setACL(new Parse.ACL()); // master key only
                 user.set('websiteUrls', row);
             }
         } catch (error) {

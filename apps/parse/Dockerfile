@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1.4
 
 # Build: install with the lockfile, compile the cloud code (TypeScript) to dist/.
-FROM oven/bun:1 AS build
+FROM oven/bun:1.4 AS build
 WORKDIR /app
 COPY package.json bun.lock ./
 RUN bun install --frozen-lockfile
@@ -10,7 +10,7 @@ COPY src ./src
 RUN bun run build
 
 # Production dependencies only.
-FROM oven/bun:1 AS deps
+FROM oven/bun:1.4 AS deps
 WORKDIR /app
 COPY package.json bun.lock ./
 RUN bun install --frozen-lockfile --production

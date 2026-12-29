@@ -173,9 +173,9 @@ async function revoke(grant) {
   try {
     await revokeGrant(grant.id)
     confirming.value = ''
-    store.showAlert({ message: t('settings.assistants.disconnected', { name: grant.clientName }), type: 'success' })
+    store.showAlert({ message: t('settings.assistants.disconnected', { name: mdEscape(grant.clientName) }), type: 'success' })
   } catch {
-    store.showAlert({ message: t('settings.assistants.revoke_failed', { name: grant.clientName }), type: 'danger' })
+    store.showAlert({ message: t('settings.assistants.revoke_failed', { name: mdEscape(grant.clientName) }), type: 'danger' })
   }
 }
 

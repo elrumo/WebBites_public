@@ -743,7 +743,10 @@ async function openExisting(e) {
 // ── Live updates ─────────────────────────────────────────────────────────
 async function refresh() {
   try { render(await call('/api/state')); }
-  catch (e) { $('v-loading').innerHTML = `<div class="note bad"><span>${e.message}</span></div>`; }
+  catch (e) {
+    $('v-loading').innerHTML = '<div class="note bad"><span></span></div>';
+    $('v-loading').querySelector('span').textContent = e.message;
+  }
 }
 function listen() {
   const es = new EventSource(`/api/events?t=${encodeURIComponent(token)}`);

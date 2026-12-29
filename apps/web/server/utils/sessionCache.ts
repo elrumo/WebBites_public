@@ -8,7 +8,8 @@ const SESSION_TOKEN_PATTERN = /^r:[A-Za-z0-9]{8,128}$/
 
 // In-memory session cache
 const sessionCache = new Map();
-const CACHE_TTL = 10 * 60 * 1000; // 5 minutes in milliseconds
+// How long a session that was ended elsewhere (another device, a password reset) still works here.
+const CACHE_TTL = 60 * 1000;
 const MAX_CACHE_SIZE = 1000; // Prevent unbounded memory growth
 
 // Manual cleanup function - called when cache operations happen

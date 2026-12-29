@@ -1,8 +1,13 @@
 import Parse from 'parse/node.js';
 import { getHtmlContent, isLocalUrl } from './serverUtils.js';
 import { fetchStoredFile } from './clientMetadata.ts';
+import { readCappedBody } from './safeUrl.ts';
 import { log } from './bookmarkLogger'
-import { createFileName, removeHtmlTags } from './serverUtils'
+import { createFileName } from './serverUtils'
+import { stripHtmlForSpeech } from './audio-auth.ts'
+
+/** As much of a stored page as anything downstream reads. */
+const MAX_HTML_BYTES = 8 * 1024 * 1024;
 
 // HTML Source Manager - Ensures single source of truth for HTML content
 export class HtmlSourceManager {
@@ -87,7 +92,8 @@ export class HtmlSourceManager {
                     { signal: AbortSignal.timeout(30_000) }
                 );
                 if (response.ok) {
-                    const htmlContent = await response.text();
+                    const bytes = await readCappedBody(response, MAX_HTML_BYTES, { truncate: true });
+                    const htmlContent = bytes?.toString('utf8');
                     
                     // Validate content is substantial
                     if (htmlContent && htmlContent.length > 100) {
@@ -276,7 +282,7 @@ export class HtmlSourceManager {
 
         // Remove HTML tags if requested
         if (removeHtml) {
-            processed = removeHtmlTags(processed, maxLength || 6000);
+            processed = stripHtmlForSpeech(processed, maxLength || 6000);
             // console.log('[HtmlSourceManager] processed: ', processed)
         }
 

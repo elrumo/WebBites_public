@@ -376,6 +376,14 @@ export default defineNuxtConfig({
         'referrer-policy': 'no-referrer',
       },
     },
+    // Approving a terminal's or a Kobo's sign-in: one button that hands over a key, so no frames either.
+    '/cli': {
+      headers: {
+        'x-frame-options': 'DENY',
+        'content-security-policy': "frame-ancestors 'none'",
+        'referrer-policy': 'no-referrer',
+      },
+    },
   },
 
   // ─── Build ──────────────────────────────────────────────────────────

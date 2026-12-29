@@ -330,3 +330,10 @@ export async function pruneSessionKeys(userId: string, keep = MAX_SESSION_KEYS):
   for (const k of keys.slice(0, excess)) await revokeHash(userId, k.id)
   return excess
 }
+
+/** Revoke the keys that stand for a sign-in (the website, the command line). A person's own keys stay. */
+export async function revokeSignInKeys(userId: string): Promise<number> {
+  const keys = (await listUserApiKeys(userId)).filter((k) => k.kind === 'session' || k.kind === 'device')
+  for (const { id } of keys) await revokeHash(userId, id)
+  return keys.length
+}

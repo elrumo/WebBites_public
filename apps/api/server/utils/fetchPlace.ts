@@ -1,4 +1,5 @@
 import { JSDOM } from 'jsdom';
+import { boundMarkup } from './markupScan';
 import { safeFetch, readCappedBody } from './safeUrl';
 import { placeProvider, placeFromData, type Place } from './place';
 
@@ -10,7 +11,7 @@ export async function fetchPlace(url: string, request: typeof safeFetch = safeFe
     if (!response.ok) return fallback;
     const body = await readCappedBody(response, 2_000_000, { truncate: true });
     if (!body) return fallback;
-    const dom = new JSDOM(body.toString());
+    const dom = new JSDOM(boundMarkup(body.toString()));
     const document = dom.window.document;
     const meta = (key: string) => document.querySelector(`meta[property="${key}"]`)?.getAttribute('content') || '';
     const canonical = document.querySelector('link[rel="canonical"]')?.getAttribute('href');

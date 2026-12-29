@@ -305,10 +305,10 @@ const onBoardDrop = async (event, item) => {
   // The count goes up at once; the server then says how many were new, and
   // a refusal takes the count back down.
   bump(ids.length)
-  showAlert({ message: ids.length > 1 ? t('boards.added_bookmarks', { count: ids.length, board: item.label }, ids.length) : t('boards.added_to', { board: item.label }) })
+  showAlert({ message: ids.length > 1 ? t('boards.added_bookmarks', { count: ids.length, board: mdEscape(item.label) }, ids.length) : t('boards.added_to', { board: mdEscape(item.label) }) })
   useBoards().addBookmarksToBoard(item.value, ids).then(({ created = ids.length } = {}) => {
     bump(created - ids.length)
-    if (!created) showAlert({ message: t('boards.already_in', { board: item.label }) })
+    if (!created) showAlert({ message: t('boards.already_in', { board: mdEscape(item.label) }) })
   }, (error) => {
     console.error('Error adding bookmark to board:', error)
     bump(-ids.length)

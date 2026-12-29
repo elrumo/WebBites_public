@@ -1,5 +1,7 @@
 import Parse from 'parse/node.js'
 import { extractTextFromImage } from '#root/server/utils/tesseractScheduler.js'
+import { MAX_IMAGE_FETCH_BYTES, fetchStoredFile } from '#root/server/utils/clientMetadata'
+import { readCappedBody } from '#root/server/utils/safeUrl'
 import { log } from '../../../../utils/bookmarkLogger'
 import { HTTPError, defineHandler, readBody } from 'nitro/h3'
 
@@ -51,7 +53,13 @@ export default defineHandler(async (event) => {
       return { success: false, error: 'No image URL found' }
     }
 
-    const imageText = await extractTextFromImage(imageUrl)
+    // OGImage is a column a client can write, so it is fetched as one (see fetchStoredFile).
+    const trusted = [website.get('OGImageFile')?.url?.(), website.get('file')?.url?.()]
+    const response = await fetchStoredFile(imageUrl, trusted, { signal: AbortSignal.timeout(30_000) })
+    const image = response.ok ? await readCappedBody(response, MAX_IMAGE_FETCH_BYTES) : null
+    if (!image) return { success: false, error: 'Could not read the image' }
+
+    const imageText = await extractTextFromImage(image)
 
     if (!imageText || imageText.trim().length === 0) {
       return { success: true, noTextFound: true, message: 'No text found in image' }

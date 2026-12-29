@@ -32,6 +32,7 @@ import { computeBookmarkStats, PERIOD_DAYS, HEATMAP_DAYS, type ActivityInput, ty
 import { statsDigestEmail } from '../../emailTemplates/statsDigestTemplate';
 import { userHasPlanFeature } from './plans';
 import { notifyDigest } from './digestPush';
+import { reserveCap } from './usageCap';
 
 export const DIGEST_SETTINGS_CLASS = 'digestSettings';
 export const DIGESTS_CLASS = 'digests';
@@ -362,7 +363,8 @@ export async function acceptDeviceDigest(userId: string, input: unknown): Promis
   row.set('lastRunAt', new Date());
   await row.save(null, { useMasterKey: true });
   let emailed = false;
-  if (settingsOf(row).delivery.email) {
+  // The text comes from the device, so only so many of these are mailed a day. The digest is kept either way.
+  if (settingsOf(row).delivery.email && (await reserveCap('digestEmail', userId)).ok) {
     emailed = await emailDigest(userId, stored, row.get('feedToken')).catch(() => false);
   }
   return { digestId: stored.id, emailed };

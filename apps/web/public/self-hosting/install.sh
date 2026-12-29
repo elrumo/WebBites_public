@@ -298,6 +298,9 @@ if [ -n "$existing" ]; then
   say ""
   say "Found an existing install in $DIR: .env, your secrets and your data are left alone."
 else
+  # The secrets below must never exist in a world-readable file, not even briefly:
+  # create .env private from the first write, not only once chmod runs at the end.
+  _old_umask=$(umask); umask 077
   cat > "$DIR/.env.tmp" <<EOF
 # Written by install.sh ($MODE). Keep this file private and back it up: upgrading never changes it.
 PUBLIC_URL=$URL
@@ -324,6 +327,7 @@ SCREENSHOT_API_KEY=$(rand_hex 24)
 EOF
   chmod 600 "$DIR/.env.tmp"
   mv "$DIR/.env.tmp" "$DIR/.env"
+  umask "$_old_umask"
   say ""
   say "Wrote $DIR/.env"
 fi

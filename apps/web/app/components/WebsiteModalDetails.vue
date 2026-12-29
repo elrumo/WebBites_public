@@ -61,7 +61,7 @@
                     >
                         <template #trailing>
                             <UButton
-                                :to="webToShow.url"
+                                :to="httpUrl(webToShow.url)"
                                 target="_blank"
                                 color="neutral"
                                 variant="ghost"
@@ -266,10 +266,7 @@
                     />
                 </div>
 
-                <p
-                    class="details-extracted-text"
-                    v-html="webToShow.imageText"
-                />
+                <p class="details-extracted-text whitespace-pre-line">{{ webToShow.imageText }}</p>
             </section>
 
             <hr v-if="keywords && keywords.length > 0" class="details-divider" />

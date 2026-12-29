@@ -4,6 +4,7 @@ const Parse = require('parse/node');
 const { keyForFileName, saltUploadUrl } = require('./fileKeys');
 const settings = require('./settings');
 const { ensureClientClasses } = require('./clientSchema');
+const { applyClassAccess } = require('./classAccess');
 const indexes = require('./indexes');
 
 const BASE_PORT = parseInt(process.env.PORT || '1337', 10);
@@ -170,6 +171,8 @@ async function startServer(port) {
     console.log(`Public Server URL: ${instanceConfig.publicServerURL}`);
     ensureClientClasses(Parse)
       .catch((e) => console.error('Could not prepare the client-writable classes:', e))
+      .then(() => applyClassAccess(Parse))
+      .catch((e) => console.error('[access] class permissions not checked:', e))
       .then(() => settings.markStarted());
     // In the background: a build on a large collection takes a while, and requests are served meanwhile.
     indexes.run(instanceConfig.databaseURI)

@@ -1,3 +1,4 @@
+import { backendBaseUrl } from '../../utils/internalUrls'
 import { invalidateSession } from '../../utils/sessionCache'
 
 export default defineEventHandler(async (event) => {
@@ -10,6 +11,16 @@ export default defineEventHandler(async (event) => {
       invalidateSession(sessionToken)
     }
     
+    // The key made for this browser ends with it: the API retires the one it is handed here.
+    const apiKey = getCookie(event, 'wb_api_key')
+    if (apiKey) {
+      await fetch(`${backendBaseUrl()}v1/auth/logout`, {
+        method: 'POST',
+        headers: { cookie: `wb_api_key=${encodeURIComponent(apiKey)}` },
+        signal: AbortSignal.timeout(3000),
+      }).catch((error) => console.warn('[logout] could not retire the API key:', error?.message))
+    }
+
     // Clear API key cookie
     deleteCookie(event, 'wb_api_key')
     

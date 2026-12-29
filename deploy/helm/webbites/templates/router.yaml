@@ -72,6 +72,13 @@ data:
 
     	# --- object storage -------------------------------------------------------------------
     	handle_path /s3/* {
+    		# Stored files share this origin: markup (html, svg, xml, …) is served sandboxed with no
+    		# origin of its own so a saved page cannot act as the site or Parse; other types (PDF,
+    		# images, audio, video) are left alone so the browser still shows them. Parse does the
+    		# same for the files it serves (apps/parse/src/cloud/fileHeaders.js — keep lists in step).
+    		header X-Content-Type-Options nosniff
+    		@markup path_regexp (?i)\.(html?|xhtml|xht|svgz?|xml|xsl|mhtml?)$
+    		header @markup Content-Security-Policy "sandbox; default-src 'none'; img-src data: https: http:; media-src data: https: http:; font-src data: https: http:; style-src 'unsafe-inline' https: http:"
     		reverse_proxy {{ $rustfs }}:9000
     	}
     {{- end }}

@@ -7,6 +7,7 @@ import { askClaude, mapWithConcurrency } from '#root/server/utils/serverUtils.js
 import { useJev, toBookmark, jevTopicScores } from '#root/server/utils/automations';
 import { bestTopic } from '#root/server/utils/jevTopics';
 import type { BoardSuggestion, SuggestBoardsResponse } from '#root/server/types/board.types';
+import { requireCap } from '#root/server/utils/usageCap';
 import { defineRouteMeta } from 'nitro'
 
 defineRouteMeta({
@@ -38,6 +39,7 @@ export default defineHandler(async (event) => {
   initParseForBoards();
   const auth = await requireAuth(event);
   const body = await readBody(event) || {};
+  await requireCap('smartBoards', auth.userId, 'You have sorted bookmarks into boards a lot today. Try again tomorrow.');
   const { bookmarkIds, suggestNewBoards = false, maxSuggestionsPerBookmark = 3 } = body;
 
   const boards = await getUserBoards(auth.user, 100);

@@ -40,11 +40,17 @@ check('and a name that does not decode', saltUploadUrl('/files/%E0%A4%A.png') ==
 
 // The upload allowlist has to cover the audio the apps and the web recorder store (the server
 // normalises browser recordings to .m4a), or saving audio fails with "File type not allowed".
-const { validateFilename } = require('../src/files');
+const { validateFilename, storedType } = require('../src/files');
 for (const name of ['tone.m4a', 'parseUser=u1_fileName=1_tone.M4A', 'a.aac', 'a.ogg', 'a.opus', 'a.flac', 'a.caf', 'a.mp3'])
   check(`${name} may be uploaded`, validateFilename(name) === null);
 for (const name of ['a.exe', 'a.php', 'noextension'])
   check(`${name} may not`, validateFilename(name) === 'File type not allowed');
+
+// The uploader names the type an object store serves a file as.
+for (const [name, type] of [['a.txt', 'text/html'], ['a.png', 'image/svg+xml; charset=utf-8'], ['a.pdf', 'application/xhtml+xml'], ['a.jpg', 'multipart/related']])
+  check(`${name} sent as ${type} is stored as plain bytes`, storedType(name, type) === 'application/octet-stream');
+for (const [name, type] of [['a.png', 'image/png'], ['a.pdf', 'application/pdf'], ['a.html', 'text/html'], ['a.svg', 'image/svg+xml'], ['a.png', undefined]])
+  check(`${name} sent as ${type} keeps its type`, storedType(name, type) === type);
 
 if (failed) {
   console.log(`\n${failed} failed`);

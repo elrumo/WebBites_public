@@ -1,5 +1,6 @@
 import { HTTPError } from 'nitro/h3'
 import { getRedisClient, ensureRedisConnected } from './redis'
+import { siteUrl } from './site'
 
 /**
  * Pulling a user's bookmarks straight out of the services they already use.
@@ -78,6 +79,12 @@ export function raindropAuthorizeUrl(state: string): string {
     state,
   })
   return `https://raindrop.io/oauth/authorize?${params}`
+}
+
+/** Where the browser goes when the round trip is over. */
+export function raindropReturnUrl(client: string, error?: string): string {
+  const back = client === 'native' ? 'webbites://import/raindrop' : `${siteUrl()}/app?importConnect=raindrop`
+  return error ? `${back}${back.includes('?') ? '&' : '?'}error=${error}` : back
 }
 
 export async function raindropExchangeCode(code: string): Promise<string> {
@@ -163,6 +170,14 @@ export async function rememberOAuthState(state: string, value: { userId: string;
   const redis = getRedisClient()
   await ensureRedisConnected()
   await redis.set(`import_connect_state:${state}`, JSON.stringify(value), { EX: STATE_TTL })
+}
+
+/** Who a state was made for, without using it up. */
+export async function peekOAuthState(state: string): Promise<{ userId: string; client: string } | null> {
+  const redis = getRedisClient()
+  await ensureRedisConnected()
+  const raw = await redis.get(`import_connect_state:${state}`)
+  return raw ? JSON.parse(String(raw)) : null
 }
 
 export async function takeOAuthState(state: string): Promise<{ userId: string; client: string } | null> {

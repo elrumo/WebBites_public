@@ -19,7 +19,7 @@ export default defineHandler(async (event) => {
   query.notEqualTo('isDeleted', true)
   // Same as the list route: a hidden bookmark is not reachable by API token,
   // or fetching one by id would be the way around the list filter.
-  query.notContainedIn('hiddenFrom', ['library', 'everywhere'])
+  query.notContainedIn('hiddenFrom', ['library', 'everywhere', 'board'])
   const row = await query.get(String(getRouterParam(event, 'id')), { useMasterKey: true }).catch(() => null)
   if (!row) throw new HTTPError({ statusCode: 404, statusMessage: 'Bookmark not found' })
   // What the reader shows beside the screenshot: the extracted article, as the

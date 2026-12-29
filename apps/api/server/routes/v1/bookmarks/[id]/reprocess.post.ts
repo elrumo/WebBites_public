@@ -1,3 +1,4 @@
+import { requireCap } from '#root/server/utils/usageCap';
 import { HTTPError, defineHandler, getRouterParam } from 'nitro/h3';
 import Parse from 'parse/node.js';
 import { initParseForBoards, requireAuth } from '#root/server/utils/boardUtils';
@@ -51,6 +52,7 @@ export default defineHandler(async (event) => {
     throw new HTTPError({ statusCode: 415, statusMessage: 'That bookmark is not a web page' });
   }
 
+  await requireCap('reprocess', auth.userId, 'You have reprocessed a lot of bookmarks today. Try again tomorrow.');
   await enqueueEnrichment(website.id as string, { url, userId: auth.user.id as string, reprocess: true });
   return { success: true };
 });

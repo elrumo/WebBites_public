@@ -32,6 +32,10 @@ const MAX_TEXT_PAGES = 40;
 
 /** Cover render scale. 2x of a 612pt page is ~1224px wide — a crisp card. */
 const COVER_SCALE = 2;
+/** Longest side of a cover. A page may declare any size, and the picture is held in memory uncompressed. */
+const COVER_MAX_SIDE = 2_000;
+/** Pixels in one embedded picture, past a full page scanned at 600 dpi. pdf.js leaves out larger ones. */
+const MAX_IMAGE_PIXELS = 50_000_000;
 
 export interface PdfDocumentInfo {
     pageCount: number;
@@ -110,10 +114,9 @@ function tidyText(raw: string): string {
  */
 export async function readPdfDocument(bytes: Buffer | Uint8Array | ArrayBuffer): Promise<PdfDocumentInfo | null> {
     let getDocumentProxy: any;
-    let extractText: any;
     let getMeta: any;
     try {
-        ({ getDocumentProxy, extractText, getMeta } = await import('unpdf'));
+        ({ getDocumentProxy, getMeta } = await import('unpdf'));
     } catch (error: any) {
         console.warn('[pdfDocument] unpdf unavailable:', error?.message);
         return null;
@@ -132,11 +135,17 @@ export async function readPdfDocument(bytes: Buffer | Uint8Array | ArrayBuffer):
     let text = '';
     let truncated = false;
     try {
-        const pagesToRead = Math.min(pageCount || MAX_TEXT_PAGES, MAX_TEXT_PAGES);
-        const extracted = await extractText(pdf, { mergePages: false });
-        const pages: string[] = Array.isArray(extracted?.text) ? extracted.text : [String(extracted?.text ?? '')];
-        truncated = pages.length > pagesToRead;
-        text = tidyText(pages.slice(0, pagesToRead).join('\n\n'));
+        // Page by page rather than unpdf's `extractText`, which reads every page there is.
+        const pages: string[] = [];
+        let length = 0;
+        while (pages.length < Math.min(pageCount, MAX_TEXT_PAGES) && length < 4 * TEXT_LIMIT) {
+            const { items } = await (await pdf.getPage(pages.length + 1)).getTextContent();
+            const page = items.map((item: any) => (item.str ?? '') + (item.hasEOL ? '\n' : '')).join('');
+            pages.push(page);
+            length += page.length;
+        }
+        truncated = pageCount > pages.length;
+        text = tidyText(pages.join('\n\n'));
         if (text.length > TEXT_LIMIT) {
             text = text.slice(0, TEXT_LIMIT);
             truncated = true;
@@ -163,6 +172,7 @@ export async function readPdfDocument(bytes: Buffer | Uint8Array | ArrayBuffer):
     } catch (error: any) {
         console.warn('[pdfDocument] Metadata read failed:', error?.message);
     }
+    await pdf.loadingTask?.destroy().catch(() => {});
 
     return { pageCount, title, author, subject, keywords, text, truncated };
 }
@@ -177,13 +187,23 @@ export async function readPdfDocument(bytes: Buffer | Uint8Array | ArrayBuffer):
  */
 export async function renderPdfCover(bytes: Buffer | Uint8Array | ArrayBuffer, page = 1): Promise<Buffer | null> {
     try {
-        const { renderPageAsImage } = await import('unpdf');
-        const rendered = await renderPageAsImage(toUint8(bytes), page, {
-            canvasImport: () => import('@napi-rs/canvas' as string),
-            scale: COVER_SCALE
+        const { createIsomorphicCanvasFactory, getDocumentProxy, renderPageAsImage } = await import('unpdf');
+        const canvasImport = () => import('@napi-rs/canvas' as string);
+        const pdf = await getDocumentProxy(toUint8(bytes), {
+            CanvasFactory: await createIsomorphicCanvasFactory(canvasImport),
+            maxImageSize: MAX_IMAGE_PIXELS
         });
-        const buffer = Buffer.from(rendered as ArrayBuffer);
-        return buffer.length > 0 ? buffer : null;
+        try {
+            const { width, height } = (await pdf.getPage(page)).getViewport({ scale: 1 });
+            const rendered = await renderPageAsImage(pdf, page, {
+                canvasImport,
+                scale: Math.min(COVER_SCALE, COVER_MAX_SIDE / Math.max(width, height))
+            });
+            const buffer = Buffer.from(rendered as ArrayBuffer);
+            return buffer.length > 0 ? buffer : null;
+        } finally {
+            await pdf.loadingTask.destroy();
+        }
     } catch (error: any) {
         console.warn('[pdfDocument] Cover render unavailable:', error?.message);
         return null;

@@ -49,7 +49,7 @@
             <h2 class="font-serif font-bold text-3xl leading-tight mt-3 text-balance">{{ slide.item.title }}</h2>
             <p v-if="slide.item.blurb" class="text-base leading-relaxed mt-4 opacity-90">{{ slide.item.blurb }}</p>
             <a
-              :href="slide.item.link"
+              :href="httpUrl(slide.item.link)"
               target="_blank"
               rel="noopener noreferrer"
               class="mt-6 self-start inline-flex items-center gap-2 rounded-full bg-white text-neutral-900 px-5 py-2.5 text-sm font-semibold"

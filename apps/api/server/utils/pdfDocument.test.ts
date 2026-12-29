@@ -54,6 +54,25 @@ function buildPdf({ title, author }: { title?: string; author?: string } = {}): 
     return Buffer.concat(chunks);
 }
 
+/** `pages` pages of `size` points, one line on each. No cross-reference table: pdf.js rebuilds it. */
+function plainPdf(pages: number, size: number): Buffer {
+    const ids = Array.from({ length: pages }, (_, i) => 10 + i * 2);
+    return Buffer.from([
+        '%PDF-1.4',
+        '1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj',
+        `2 0 obj << /Type /Pages /Count ${pages} /Kids [${ids.map(id => `${id} 0 R`).join(' ')}] >> endobj`,
+        '3 0 obj << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> endobj',
+        ...ids.flatMap((id, i) => {
+            const content = `BT /F1 12 Tf 20 20 Td (Page ${i + 1}.) Tj ET`;
+            return [
+                `${id} 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 ${size} ${size}] /Contents ${id + 1} 0 R /Resources << /Font << /F1 3 0 R >> >> >> endobj`,
+                `${id + 1} 0 obj << /Length ${content.length} >> stream\n${content}\nendstream endobj`
+            ];
+        }),
+        'trailer << /Root 1 0 R >>'
+    ].join('\n'));
+}
+
 const run = async () => {
     const pdf = buildPdf({ title: 'Q3 Results 2024', author: 'Acme Research' });
 
@@ -87,6 +106,16 @@ const run = async () => {
         cover === null || (Buffer.isBuffer(cover) && cover.length > 0 && cover.subarray(1, 4).toString() === 'PNG'));
     if (cover) console.log(`  note cover rendered, ${cover.length} bytes`);
     else console.log('  note no canvas backend on this platform; cards fall back to a gradient');
+
+    const long = await readPdfDocument(plainPdf(60, 200));
+    check('a long document says how long it is', long?.pageCount === 60);
+    check('and is read up to a page', Boolean(long?.text.includes('Page 40.')) && !long?.text.includes('Page 41.'));
+    check('and says it was cut', long?.truncated === true);
+
+    // Width and height are the first two numbers of a PNG's header chunk.
+    const huge = await renderPdfCover(plainPdf(1, 14_400));
+    check('a cover has a largest size whatever the page says',
+        huge === null || (huge.readUInt32BE(16) <= 2_000 && huge.readUInt32BE(20) <= 2_000 && huge.readUInt32BE(16) > 1_990));
 
     console.log(`\n${pass} passed, ${fail} failed`);
     if (fail > 0) process.exit(1);

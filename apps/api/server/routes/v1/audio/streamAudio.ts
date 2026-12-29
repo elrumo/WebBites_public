@@ -3,13 +3,13 @@ import { Readable } from 'stream'
 import { getOpenAIAudio } from '#root/server/utils/aiClients'
 import LZString from 'lz-string'
 import Parse from 'parse/node.js'
-import { createHmac, timingSafeEqual } from 'crypto'
 import { fetchStoredFile } from '../../../utils/clientMetadata'
 import { sendToQstash, getPartitionedQueue, createFileName } from '../../../utils/serverUtils.js'
 import { getUserWithPlan, getAudioQuota } from '../../../utils/plans'
-import { normaliseVoice, speechInstructions, splitForSpeech, stripHtmlForSpeech, SPEECH_TEXT_LIMIT } from '../../../utils/audio-auth'
+import { normaliseVoice, speechInstructions, speechTextHash, splitForSpeech, stripHtmlForSpeech, verifyAudioToken, SPEECH_QUERY_LIMIT, SPEECH_TEXT_LIMIT } from '../../../utils/audio-auth'
 import { contentLanguageName } from '../../../utils/aiLanguage'
-import { audioTokenSecret } from '#root/server/utils/audio-auth'
+import { readCappedBody } from '../../../utils/safeUrl'
+import { reserveCap } from '../../../utils/usageCap'
 import { defineRouteMeta } from 'nitro'
 
 Parse.initialize(
@@ -86,7 +86,18 @@ class UsageError extends Error {
   }
 }
 
+class RateError extends Error {
+  statusCode: number
+  constructor(message: string) {
+    super(message)
+    this.name = 'RateError'
+    this.statusCode = 429
+  }
+}
+
 export default defineHandler(async (event) => {
+  // Set once a use is on the books, cleared once it bought some audio.
+  let giveBack: (() => void) | null = null
   try {
     const origin = (event.req.headers.get('origin') ?? undefined) || '*'
     setResponseHeaders(event, {
@@ -103,35 +114,28 @@ export default defineHandler(async (event) => {
     }
 
     const query = getQuery(event) as { token?: string; text?: string }
-    let { token, text } = query
+    const { token, text: packedText } = query
 
-    if (!token) throw new ValidationError('No token provided')
-    if (!text) throw new ValidationError('No text provided')
-
-    const [payloadBase64, signature] = token.split('.')
-    if (!payloadBase64 || !signature) throw new TokenError('Invalid token format')
-    
-    const decompressed = LZString.decompressFromEncodedURIComponent(text)
-    if (!decompressed) throw new ValidationError('Failed to decompress text')
-    text = decompressed
-
-    const expectedSignature = createHmac('sha256', audioTokenSecret())
-      .update(payloadBase64)
-      .digest('base64url')
-    const given = Buffer.from(signature)
-    const expected = Buffer.from(expectedSignature)
-    if (given.length !== expected.length || !timingSafeEqual(given, expected)) throw new TokenError('Invalid token signature')
+    if (!token || typeof token !== 'string') throw new ValidationError('No token provided')
+    if (!packedText || typeof packedText !== 'string') throw new ValidationError('No text provided')
+    if (!verifyAudioToken(token)) throw new TokenError('Invalid token signature')
 
     let payload: any
     try {
-      const payloadStr = Buffer.from(payloadBase64, 'base64').toString()
-      payload = JSON.parse(payloadStr)
+      payload = JSON.parse(Buffer.from(token.split('.')[0], 'base64').toString())
     } catch {
       throw new TokenError('Malformed token payload')
     }
 
     const currentTime = Math.floor(Date.now() / 1000)
-    if (payload.exp && payload.exp < currentTime) throw new TokenError('Token has expired')
+    if (!payload.exp || payload.exp < currentTime) throw new TokenError('Token has expired')
+    // Absent only from tokens minted before it existed, which are gone ten minutes after a deploy.
+    if (payload.textHash && payload.textHash !== speechTextHash(packedText)) {
+      throw new TokenError('This token was made for another text')
+    }
+
+    const text = LZString.decompressFromEncodedURIComponent(packedText)?.slice(0, SPEECH_QUERY_LIMIT)
+    if (!text) throw new ValidationError('Failed to decompress text')
 
     // `targetType` is absent from every token minted before the RSS reader
     // existed, and those tokens stay valid for ten minutes after a deploy —
@@ -147,6 +151,9 @@ export default defineHandler(async (event) => {
     if (getAudioQuota(user, plan).exceeded) {
       throw new UsageError('Usage limit reached, please upgrade your plan')
     }
+    if (!(await reserveCap('speechToken', speechTextHash(token))).ok || !(await reserveCap('speech', userId)).ok) {
+      throw new RateError('Too many audio requests. Try again later.')
+    }
 
     // The query text is what the client had on hand, which for a bookmark is a
     // 1000-char preview and for anything is capped by URL length. The row holds
@@ -157,6 +164,9 @@ export default defineHandler(async (event) => {
     })
     const parts = splitForSpeech(article.text || text)
     if (!parts.length) throw new ValidationError('No text provided')
+
+    // Counted before the paid call, so requests sent together do not all pass on the same count.
+    if (await changeUsage(userId, 'add')) giveBack = () => { giveBack = null; void changeUsage(userId, 'subtract') }
 
     const synthesise = (input: string) =>
       openai.audio.speech.create({
@@ -195,32 +205,13 @@ export default defineHandler(async (event) => {
           controller.close()
         } catch (error) {
           console.error('[streamAudio] generation failed mid-article:', (error as any)?.message)
+          giveBack?.()
           controller.error(error)
         }
       },
     })
 
     const bufferChunks: Buffer[] = []
-    let usageRecorded = false
-
-    const recordUsage = () => {
-      if (usageRecorded) return
-      usageRecorded = true
-      Promise.resolve(
-        sendToQstash(
-          {
-            type: 'update-usage',
-            data: {
-              typeOfUsage: 'audiosGenerated',
-              userId: userId,
-              subOrAdd: 'add',
-              number: 1,
-            },
-          },
-          { isBatch: false, queueName: getPartitionedQueue('updateUsage') }
-        )
-      ).catch((error: any) => console.error('[streamAudio] usage update failed:', error?.message))
-    }
 
     // Cache the finished MP3 against whichever row asked for it. RSS items
     // are shared across subscribers, so one generation serves everyone who
@@ -265,7 +256,7 @@ export default defineHandler(async (event) => {
       transform(chunk, controller) {
         if (chunk.length === 0) return
         bufferChunks.push(Buffer.from(chunk))
-        recordUsage()
+        giveBack = null
         controller.enqueue(chunk)
       },
       flush() {
@@ -285,15 +276,33 @@ export default defineHandler(async (event) => {
   } catch (error: any) {
     // Nothing has been sent yet: once the stream is returned, its errors no
     // longer land here.
+    giveBack?.()
     event.res.status = error.statusCode || 500
+    // Only our own refusals are worded for people; a provider's error is for the log.
+    if (!(error.statusCode < 500)) console.error('[streamAudio] failed:', error?.message)
+    const message = error.statusCode < 500 ? error.message : 'Could not generate the audio'
     return {
       success: false,
-      message: error.message,
-      error: error.message,
+      message,
+      error: message,
       errorType: error.name || 'ServerError',
     }
   }
 })
+
+/** Puts a use of the monthly audio allowance on the books, or takes it off again. False when that failed. */
+async function changeUsage(userId: string, subOrAdd: 'add' | 'subtract'): Promise<boolean> {
+  try {
+    await sendToQstash(
+      { type: 'update-usage', data: { typeOfUsage: 'audiosGenerated', userId, subOrAdd, number: 1 } },
+      { isBatch: false, queueName: getPartitionedQueue('updateUsage') }
+    )
+    return true
+  } catch (error: any) {
+    console.error('[streamAudio] usage update failed:', error?.message)
+    return false
+  }
+}
 
 /**
  * The full article text for the row an audio token points at: the extracted
@@ -325,11 +334,11 @@ async function resolveArticleText(target: {
     plain = website.get('siteBody') || ''
     language = website.get('language')
   }
-  const fromHtml = stripHtmlForSpeech(html, 0)
+  const fromHtml = stripHtmlForSpeech(html, SPEECH_TEXT_LIMIT)
   // The file is the canonical extraction; the column is a copy of it and can
   // be older or shorter, so it only wins when the file has nothing to say.
-  const best = fromHtml.length >= 200 ? fromHtml : stripHtmlForSpeech(plain, 0)
-  return { text: best.slice(0, SPEECH_TEXT_LIMIT), language }
+  const best = fromHtml.length >= 200 ? fromHtml : stripHtmlForSpeech(plain, SPEECH_TEXT_LIMIT)
+  return { text: best, language }
 }
 
 /**
@@ -337,10 +346,14 @@ async function resolveArticleText(target: {
  * generated for the row's File column, which fetchStoredFile uses to tell our
  * own storage from a URL a client put in the string column.
  */
+const MAX_ARTICLE_BYTES = 4 * 1024 * 1024
+
 async function fetchText(url?: string | null, parseFileUrl?: string | null): Promise<string> {
   if (!url) return ''
   const response = await fetchStoredFile(url, [parseFileUrl], { signal: AbortSignal.timeout(20_000) })
-  return response.ok ? await response.text() : ''
+  if (!response.ok) return ''
+  const bytes = await readCappedBody(response, MAX_ARTICLE_BYTES, { truncate: true })
+  return bytes ? bytes.toString('utf8') : ''
 }
 
 /**

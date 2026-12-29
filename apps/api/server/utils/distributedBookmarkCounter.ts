@@ -32,6 +32,7 @@ async function getOrCreateUsageStats(user: any, monthStr: string) {
         stats.set('user', user);
         stats.set('month', monthStr);
         stats.set('bookmarksThisMonth', 0);
+        stats.setACL(new Parse.ACL()); // master key only
         await stats.save(null, { useMasterKey: true });
         console.log('[getOrCreateUsageStats] Created new stats:', stats);
         return stats;

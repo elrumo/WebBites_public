@@ -27,6 +27,7 @@ import { notifyBoardAudience } from './boardNotifications';
 import { boardKeepsOutOfEverything, reconcileEverything } from './boardPrivacy';
 import { wishlistItemAdded, wishlistItemsRemoved } from './wishlistTodos';
 import { siteUrl } from '#root/server/utils/site';
+import { safeLink, withSafeLinks } from './safeLink';
 
 const Boards = Parse.Object.extend('boards');
 
@@ -492,16 +493,17 @@ export async function serializeBoardItems(entries: Parse.Object[], viewer: Parse
       addedBy: adderId ? { id: adderId, name: names.get(adderId) ?? 'Someone' } : null,
       website: website ? {
         id: website.id,
-        url: website.get('url'),
+        // Anyone who can add to the board chose these, so only links that are safe to follow go out.
+        url: safeLink(website.get('url')),
         siteTitle: website.get('siteTitle'),
         siteDescription: website.get('siteDescription'),
         OGImage: website.get('OGImageFile')?.url() || website.get('OGImage'),
         type: website.get('type'),
         subType: website.get('subType'),
         tags: website.get('tags'),
-        book: website.get('book') || null,
-        place: website.get('place') || null,
-        productCard: website.get('productCard') || null,
+        book: withSafeLinks(website.get('book')) || null,
+        place: withSafeLinks(website.get('place')) || null,
+        productCard: withSafeLinks(website.get('productCard')) || null,
         // A note's card is its text, drawn as the HTML it is. Only the viewer's own: on a shared
         // board another member's would run in the viewer's page.
         textNote: own ? website.get('textNote') : undefined,
@@ -680,7 +682,14 @@ export async function getBookmarkBoardMemberships(
   query.equalTo('owner', { __type: 'Pointer', className: '_User', objectId: userId });
   query.notEqualTo('isDeleted', true);
   query.include('board');
-  return await query.find({ useMasterKey: true });
+  const [memberships, shared] = await Promise.all([query.find({ useMasterKey: true }), sharedBoardsFor(userId)]);
+  // A bookmark stays on a board its owner was taken off (or that was deleted): the board is no longer theirs to see.
+  const sharedIds = new Set(shared.map(({ board }) => board.id));
+  return memberships.filter((membership) => {
+    const board = membership.get('board');
+    if (!board || board.get('isDeleted')) return false;
+    return board.get('owner')?.id === userId || sharedIds.has(board.id);
+  });
 }
 
 /**
@@ -986,7 +995,16 @@ export function sanitizeBoard(
  */
 export function publicBoard(board: Parse.Object): Omit<BoardResponse, 'shareTitle' | 'shareDescription'> {
   const { shareTitle, shareDescription, ...rest } = sanitizeBoard(board);
-  return { ...rest, name: shareTitle || rest.name, description: shareDescription || rest.description };
+  return {
+    ...rest,
+    name: shareTitle || rest.name,
+    description: shareDescription || rest.description,
+    // How the owner fills and files the board is not part of what they shared.
+    smartRules: null,
+    parentId: null,
+    path: [],
+    sortIndex: 0,
+  };
 }
 
 /**

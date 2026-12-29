@@ -1,15 +1,13 @@
 import { defineHandler, readBody, getRouterParam, HTTPError } from 'nitro/h3';
 import { initParseForBoards, requireAuth, getOwnedBoardOrThrow, getSharingState } from '#root/server/utils/boardUtils';
 import { INVITE_TTL_MS, MAX_MEMBERS_PER_BOARD, parseInvites } from '#root/server/utils/boardAccessRules';
-import { displayName, inviteMember, listMembers, recentInviteEmails } from '#root/server/utils/boardSharing';
+import { displayName, inviteMember, listMembers } from '#root/server/utils/boardSharing';
 import { notifyBoardAudience } from '#root/server/utils/boardNotifications';
 import { sendEmail } from '#root/server/utils/serverUtils.js';
 import { boardInviteEmail } from '#root/emailTemplates/boardInviteTemplate';
 import { siteUrl } from '#root/server/utils/site';
+import { requireCap } from '#root/server/utils/usageCap';
 import { defineRouteMeta } from 'nitro'
-
-/** Invitation emails one person may send in a day: each goes to an address they typed. */
-const MAX_INVITE_EMAILS_PER_DAY = 30;
 
 const websiteUrl = () => siteUrl();
 
@@ -72,9 +70,9 @@ export default defineHandler(async (event) => {
   if (current.length + added > MAX_MEMBERS_PER_BOARD) {
     throw new HTTPError({ statusCode: 400, statusMessage: `A board can be shared with at most ${MAX_MEMBERS_PER_BOARD} people` });
   }
-  if ((await recentInviteEmails(auth.userId)) + invites.length > MAX_INVITE_EMAILS_PER_DAY) {
-    throw new HTTPError({ statusCode: 429, statusMessage: 'You have sent a lot of invitations today. Try again tomorrow.' });
-  }
+  // Counted on its own rather than from the member rows: taking a person off the board again does not
+  // take back the message they were sent.
+  await requireCap('boardInvite', auth.userId, 'You have sent a lot of invitations today. Try again tomorrow.', invites.length);
 
   const inviterName = displayName(auth.user);
   const notEmailed: string[] = [];

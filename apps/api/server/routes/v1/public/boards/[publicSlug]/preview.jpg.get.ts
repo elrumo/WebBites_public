@@ -3,7 +3,7 @@ import { defineRouteMeta } from 'nitro';
 import type Parse from 'parse/node.js';
 import sharp from 'sharp';
 import { initParseForBoards, openSharedBoard, getBoardBookmarkEntries } from '#root/server/utils/boardUtils';
-import { safeFetch } from '#root/server/utils/safeUrl';
+import { readCappedBody, safeFetch } from '#root/server/utils/safeUrl';
 import { PREVIEW, renderBoardPreview, type PreviewPicture } from '#root/server/utils/boardPreview';
 
 defineRouteMeta({
@@ -27,9 +27,9 @@ async function load(url: unknown): Promise<Buffer | null> {
   if (typeof url !== 'string' || !/^https?:\/\//i.test(url)) return null;
   try {
     const response = await safeFetch(url, { signal: AbortSignal.timeout(3000) });
-    if (!response.ok || Number(response.headers.get('content-length') || 0) > MAX_BYTES) return null;
-    const data = Buffer.from(await response.arrayBuffer());
-    if (!data.length || data.length > MAX_BYTES) return null;
+    if (!response.ok) return null;
+    const data = await readCappedBody(response, MAX_BYTES);
+    if (!data?.length) return null;
     // A logo in a format sharp can't read, or an HTML error page: try the next.
     await sharp(data).metadata();
     return data;

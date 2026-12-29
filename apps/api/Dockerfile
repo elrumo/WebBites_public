@@ -1,6 +1,6 @@
-# Use the official Bun image as a parent image (much faster than Node + npm)
-# Use latest stable Bun 1.x to match local development
-FROM oven/bun:1-alpine AS base
+# Use the official Bun image as a parent image (much faster than Node + npm).
+# Pinned to the 1.4 series to match the bun.lock in this repo; bump deliberately.
+FROM oven/bun:1.4-alpine AS base
 
 # Install dependencies
 FROM base AS deps
@@ -10,14 +10,14 @@ WORKDIR /app
 COPY package.json bun.lock* ./
 
 # Install build tools and dependencies without caching
-# Python and build tools needed for native dependencies (re2, sharp, etc.)
+# Python and build tools for native dependencies. sharp needs no step of its own: its prebuilt
+# binaries are ordinary (optional) dependencies.
 RUN apk add --no-cache \
         libc6-compat \
         python3 \
         make \
         g++ && \
-    bun install --frozen-lockfile --ignore-scripts && \
-    cd node_modules/sharp && bun run install
+    bun install --frozen-lockfile --ignore-scripts
 
 # Build the application
 FROM base AS builder
@@ -48,7 +48,7 @@ RUN bun run build
 
 # Setup the runtime environment
 # Use Bun for runtime since Nitro preset is set to 'bun'
-FROM oven/bun:1-alpine AS runner
+FROM oven/bun:1.4-alpine AS runner
 WORKDIR /app
 ENV NODE_ENV=production
 

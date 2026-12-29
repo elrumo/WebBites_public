@@ -3,9 +3,8 @@
  * ship one for search engines, and it is exact where a model would only guess.
  * Pure: HTML in, a normalised `Recipe` (or null) out.
  */
+import { jsonLdBlocks } from './markupScan'
 import { normalizeRecipe, type Recipe } from './recipe'
-
-const SCRIPT = /<script\b[^>]*type\s*=\s*["']?application\/ld\+json["']?[^>]*>([\s\S]*?)<\/script>/gi
 
 const ENTITIES: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' }
 
@@ -104,10 +103,10 @@ function* nodes(value: unknown): Generator<Record<string, unknown>> {
 /** Every node of every JSON-LD block on the page; a block that does not parse is skipped. */
 export function* jsonLdNodes(html: string): Generator<Record<string, unknown>> {
   if (!html || !/ld\+json/i.test(html)) return
-  for (const match of html.matchAll(SCRIPT)) {
+  for (const block of jsonLdBlocks(html)) {
     let json: unknown
     try {
-      json = JSON.parse(match[1].replace(/^\s*<!--|-->\s*$/g, '').replace(/^\s*\/\/<!\[CDATA\[|\/\/\]\]>\s*$/g, '').trim())
+      json = JSON.parse(block.json.replace(/^\s*<!--|-->\s*$/g, '').replace(/^\s*\/\/<!\[CDATA\[|\/\/\]\]>\s*$/g, '').trim())
     } catch { continue }
     yield* nodes(json)
   }

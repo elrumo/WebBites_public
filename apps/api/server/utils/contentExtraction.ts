@@ -12,7 +12,9 @@
 
 import { JSDOM, VirtualConsole } from 'jsdom';
 import { Readability, isProbablyReaderable } from '@mozilla/readability';
-import { decodeHTML } from 'entities';
+import { decodeHTML, decodeHTMLAttribute } from 'entities';
+import { sanitizeArticleHtml } from './articleHtml';
+import { boundMarkup, jsonLdBlocks, walkMarkup } from './markupScan';
 
 const virtualConsole = new VirtualConsole();
 virtualConsole.on('error', () => { });
@@ -67,11 +69,18 @@ export const MIN_CONTENT_LENGTH = 200;
  */
 export const SITE_BODY_TEXT_LIMIT = 16000;
 
-/**
- * A run of embedded JSON/JS that leaked into text. Matches the `{"key":…}` and
- * `{'key':…}` shapes that hydration payloads produce.
- */
-const JSON_BLOB = /\{\s*["'][^"']{1,80}["']\s*:[\s\S]{0,20000}?\}(?=\s|$)/g;
+/** The start of a run of embedded JSON/JS that leaked into text: the `{"key":` of a hydration payload. */
+const JSON_BLOB_START = /\{\s{0,20}["'][^"']{1,80}["']\s{0,20}:/g;
+/** Where one ends: the first brace with a gap after it. */
+const JSON_BLOB_END = /\}(?=\s|$)/g;
+/** Further away than this it is not the end of that run. */
+const JSON_BLOB_LENGTH = 20_000;
+
+const NO_TAGS = new Set<string>();
+const NOT_TEXT = new Set(['head', 'noscript', 'script', 'style', 'svg', 'template']);
+const LINE_ENDS = new Set([
+    'article', 'blockquote', 'br', 'div', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'li', 'p', 'section', 'tr',
+]);
 
 /**
  * Strip HTML tags and the debris that survives tag removal. Unlike a plain
@@ -82,12 +91,10 @@ const JSON_BLOB = /\{\s*["'][^"']{1,80}["']\s*:[\s\S]{0,20000}?\}(?=\s|$)/g;
 export function htmlToText(html: string, limit = 0): string {
     if (!html) return '';
 
-    let text = html
-        .replace(/<(script|style|noscript|template|svg)[^>]*>[\s\S]*?<\/\1>/gi, ' ')
-        .replace(/<head[^>]*>[\s\S]*?<\/head>/gi, ' ')
-        .replace(/<\/(p|div|section|article|li|h[1-6]|blockquote|tr|br)\s*>/gi, '\n')
-        .replace(/<br\s*\/?>/gi, '\n')
-        .replace(/<\/?[^>]+(>|$)/g, ' ');
+    let text = '';
+    walkMarkup(html, NOT_TEXT, (start, end) => { text += html.slice(start, end); }, ({ kind, name }) => {
+        text += LINE_ENDS.has(name) && (kind === 'close' || name === 'br') ? '\n' : ' ';
+    });
 
     text = decodeEntities(text);
     text = stripJsonBlobs(text);
@@ -104,7 +111,27 @@ export function htmlToText(html: string, limit = 0): string {
 /** Removes hydration payloads that leaked into extracted text. */
 export function stripJsonBlobs(text: string): string {
     if (!text || text.indexOf('{') === -1) return text;
-    return text.replace(JSON_BLOB, ' ').replace(/\s{2,}/g, ' ');
+
+    let kept = '';
+    let at = 0;
+    /** The next possible end. It only ever moves forward, so the text is gone through once. */
+    let end = -1;
+    JSON_BLOB_START.lastIndex = 0;
+    for (let start; (start = JSON_BLOB_START.exec(text));) {
+        if (end < JSON_BLOB_START.lastIndex) {
+            JSON_BLOB_END.lastIndex = JSON_BLOB_START.lastIndex;
+            const found = JSON_BLOB_END.exec(text);
+            if (!found) break;
+            end = found.index;
+        }
+        if (end - JSON_BLOB_START.lastIndex > JSON_BLOB_LENGTH) {
+            JSON_BLOB_START.lastIndex = start.index + 1;
+            continue;
+        }
+        kept += `${text.slice(at, start.index)} `;
+        at = JSON_BLOB_START.lastIndex = end + 1;
+    }
+    return (kept + text.slice(at)).replace(/\s{2,}/g, ' ');
 }
 
 /**
@@ -116,14 +143,86 @@ function decodeEntities(text: string): string {
     return decodeHTML(text).replace(/\u00a0/g, ' ');
 }
 
+/**
+ * Reads the text of many elements that can be inside each other, where the innermost text is read again
+ * for each of them. Once that adds up to more than any page needs, the rest read as empty.
+ */
+function textReader(): (element: any) => string {
+    let left = 20_000_000;
+    const until = Date.now() + 2_000;
+    return (element) => {
+        if (left <= 0 || Date.now() > until) return '';
+        const text = element.textContent || '';
+        left -= text.length;
+        return text;
+    };
+}
+
+/**
+ * The page as metascraper gets it: bounded for the parser it uses, and without `ld+json` blocks that do not
+ * parse, which make it give up on the whole page.
+ */
+export function pageForScraper(html: string): string {
+    const page = boundMarkup(html, MAX_EXTRACT_HTML_CHARS);
+    const kept: string[] = [];
+    let from = 0;
+    for (const { start, end, json, closed } of jsonLdBlocks(page)) {
+        try {
+            JSON.parse(json);
+            if (closed) continue;
+        } catch { /* dropped below */ }
+        kept.push(page.slice(from, start));
+        from = end;
+    }
+    kept.push(page.slice(from));
+    return kept.join('');
+}
+
+/** Longer than Readability needs for a very long article (a 2 MB Wikipedia page takes about four seconds). */
+const READABILITY_MS = 8_000;
+
+/**
+ * Makes Readability give up when it takes too long, which the caller handles like a page it cannot read.
+ * What it costs depends on the shape of a page more than on its size. Every loop in it goes through one of
+ * its own methods.
+ */
+function withDeadline(reader: any): Readability {
+    const until = Date.now() + READABILITY_MS;
+    const check = () => { if (Date.now() > until) throw new Error('Readability took too long'); };
+    reader.log = check;
+    for (const name of Object.getOwnPropertyNames(Readability.prototype)) {
+        const method = reader[name];
+        if (!name.startsWith('_') || typeof method !== 'function') continue;
+        reader[name] = function (...args: any[]) {
+            check();
+            return method.apply(this, args);
+        };
+    }
+    return reader;
+}
+
+/** Seven thousand elements side by side in one parent. The next largest thing seen on a real page is a tenth of that. */
+const MAX_BREADTH = 50_000_000;
+
+/**
+ * Whether the page has more elements side by side than Readability can move around in reasonable time.
+ * The fallbacks only read them.
+ */
+function isTooWide(document: any): boolean {
+    // Counted from below: asking a parent for its children makes jsdom keep that list up to date from then on.
+    const children = new Map<any, number>();
+    for (const { parentNode } of document.querySelectorAll('*')) children.set(parentNode, (children.get(parentNode) || 0) + 1);
+    let breadth = 0;
+    for (const count of children.values()) breadth += count ** 2;
+    return breadth > MAX_BREADTH;
+}
+
 /** Deletes every element matching `selectors` from a document/element. */
 function removeAll(root: any, selectors: string[]) {
-    for (const selector of selectors) {
-        try {
-            root.querySelectorAll(selector).forEach((el: any) => el.remove());
-        } catch {
-            // An unsupported selector must not abort the whole strip.
-        }
+    try {
+        root.querySelectorAll(selectors.join(', ')).forEach((el: any) => el.remove());
+    } catch {
+        // Not worth losing the page over.
     }
 }
 
@@ -135,12 +234,13 @@ function removeAll(root: any, selectors: string[]) {
 function simplifyToHtml(root: any, document: any): string {
     const parts: string[] = [];
     const seen = new Set<string>();
+    const textOf = textReader();
 
     root.querySelectorAll(BLOCK_SELECTORS).forEach((el: any) => {
         // Skip a block nested in another block we already emitted.
-        if (el.closest('li') && el.tagName.toLowerCase() !== 'li') return;
+        if (el.tagName.toLowerCase() !== 'li' && el.closest('li')) return;
 
-        const text = (el.textContent || '').replace(/\s+/g, ' ').trim();
+        const text = textOf(el).replace(/\s+/g, ' ').trim();
         if (!text || text.length < 2) return;
 
         const key = `${el.tagName}:${text}`;
@@ -169,7 +269,7 @@ function simplifyToHtml(root: any, document: any): string {
         if (!src || src.startsWith('data:')) return;
         try {
             const absolute = new (document.defaultView.URL)(src, document.baseURI).href;
-            if (seen.has(absolute)) return;
+            if (seen.has(absolute) || !/^https?:/.test(absolute)) return;
             seen.add(absolute);
             parts.push(`<img src="${escapeHtml(absolute)}" />`);
         } catch {
@@ -181,10 +281,13 @@ function simplifyToHtml(root: any, document: any): string {
 }
 
 /** `[Image: optional caption https://…]` — a whole line, as JSON-LD bodies write it. */
-const IMAGE_MARKER = /^\[Image:\s*(.*?)\s*(https?:\/\/[^\s\]]+)\s*\]$/i;
+const IMAGE_MARKER = /^\[Image: ?(.*?) ?(https?:\/\/[^\s\]]+) ?\]$/i;
+/** Longer than any caption with its address. */
+const IMAGE_MARKER_LENGTH = 3_000;
 
 export function parseImageMarker(line: string): { caption: string; url: string } | null {
-    const match = line.trim().match(IMAGE_MARKER);
+    if (line.length > IMAGE_MARKER_LENGTH) return null;
+    const match = line.replace(/\s+/g, ' ').trim().match(IMAGE_MARKER);
     if (!match) return null;
     try {
         return { caption: match[1].trim(), url: new URL(match[2]).href };
@@ -213,6 +316,7 @@ function escapeHtml(text: string): string {
  */
 function dedupeContent(root: any, document: any) {
     const seen = new Set<string>();
+    const textOf = textReader();
 
     root.querySelectorAll(`${BLOCK_SELECTORS}, img[src]`).forEach((el: any) => {
         const tag = el.tagName.toLowerCase();
@@ -227,7 +331,7 @@ function dedupeContent(root: any, document: any) {
                 return;
             }
         } else {
-            const text = (el.textContent || '').replace(/\s+/g, ' ').trim();
+            const text = textOf(el).replace(/\s+/g, ' ').trim();
             if (!text) return;
             key = `${tag}:${text}`;
         }
@@ -259,7 +363,7 @@ function findJsonLdArticle(document: any): { body: string; title: string | null;
                     : author?.name || null;
                 return { body: node.articleBody, title: node.headline || node.name || null, byline: byline || null };
             }
-            stack.push(...Object.values(node));
+            for (const value of Object.values(node)) stack.push(value);
         }
     }
     return null;
@@ -267,16 +371,28 @@ function findJsonLdArticle(document: any): { body: string; title: string | null;
 
 /** Resolves the page's `<link rel="amphtml">`, if any. AMP pages are static and rarely walled. */
 export function findAmpUrl(html: string, baseUrl: string): string | null {
-    const tag = html?.match(/<link\b[^>]*\brel=["']amphtml["'][^>]*>/i)?.[0];
-    const href = tag?.match(/\bhref=["']([^"']+)["']/i)?.[1];
+    const href = linkTags(html).find((link) => link.get('rel')?.toLowerCase() === 'amphtml')?.get('href');
     if (!href) return null;
-    try { return new URL(href, baseUrl).href; } catch { return null; }
+    try {
+        const url = new URL(decodeHTMLAttribute(href), baseUrl);
+        return /^https?:$/.test(url.protocol) ? url.href : null;
+    } catch {
+        return null;
+    }
+}
+
+/** The attributes, as written, of every `<link>` in a page's markup. */
+export function linkTags(html: string | null | undefined): Map<string, string>[] {
+    const found: Map<string, string>[] = [];
+    if (html) walkMarkup(html, NO_TAGS, () => { }, (tag) => { if (tag.name === 'link' && tag.kind === 'open') found.push(tag.attributes); });
+    return found;
 }
 
 /** Picks the densest plausible content container, falling back to `<body>`. */
 function pickMainElement(document: any) {
     let best: any = null;
     let bestLength = 0;
+    const textOf = textReader();
 
     for (const selector of MAIN_SELECTORS) {
         let candidates: any[] = [];
@@ -286,7 +402,7 @@ function pickMainElement(document: any) {
             continue;
         }
         for (const candidate of candidates) {
-            const length = (candidate.textContent || '').trim().length;
+            const length = textOf(candidate).trim().length;
             if (length > bestLength) {
                 best = candidate;
                 bestLength = length;
@@ -337,9 +453,9 @@ export function extractContent(html: string, url: string): ExtractedContent {
     if (!html) return empty;
 
     // jsdom on a multi-megabyte page blocks this process (every request on the
-    // replica) for seconds, and its memory grows with the input. Article text
-    // is in the first few megabytes of any real page.
-    if (html.length > MAX_EXTRACT_HTML_CHARS) html = html.slice(0, MAX_EXTRACT_HTML_CHARS);
+    // replica) for seconds, and its memory grows with the input and with how
+    // deeply it nests. Article text is in the first few megabytes of any real page.
+    html = boundMarkup(html, MAX_EXTRACT_HTML_CHARS);
 
     let dom: JSDOM;
     try {
@@ -404,24 +520,25 @@ export function extractContent(html: string, url: string): ExtractedContent {
     //    news articles and rejects perfectly readable docs, READMEs and
     //    documentation pages that users bookmark constantly.
     try {
+        if (isTooWide(document)) throw new Error('too many elements side by side');
         const clone = document.cloneNode(true) as any;
         removeAll(clone, NON_CONTENT_TAGS);
 
-        const article = new Readability(clone, {
+        const article = withDeadline(new Readability(clone, {
             charThreshold: 20,
             classesToPreserve: [],
             debug: false
-        }).parse();
+        })).parse();
 
         if (article?.content) {
             const container = document.createElement('div');
             container.innerHTML = article.content;
             dedupeContent(container, document);
-            const dedupedContent = container.innerHTML;
+            const cleanHtml = sanitizeArticleHtml(container.innerHTML, { base: document.baseURI, inputLimit: MAX_EXTRACT_HTML_CHARS });
 
-            const text = htmlToText(dedupedContent);
+            const text = htmlToText(cleanHtml);
             const candidate: ExtractedContent = {
-                html: sanitizeArticleHtml(dedupedContent),
+                html: cleanHtml,
                 text,
                 title: article.title || null,
                 byline: article.byline || null,
@@ -493,14 +610,6 @@ export function extractContent(html: string, url: string): ExtractedContent {
     } finally {
         try { dom.window.close(); } catch { /* already gone */ }
     }
-}
-
-/** Drops inline styles and any script/style that survived Readability. */
-export function sanitizeArticleHtml(html: string): string {
-    return html
-        .replace(/<(script|style|noscript|template)[^>]*>[\s\S]*?<\/\1>/gi, '')
-        .replace(/\s*style="[^"]*"/gi, '')
-        .replace(/\s*on[a-z]+="[^"]*"/gi, '');
 }
 
 /**

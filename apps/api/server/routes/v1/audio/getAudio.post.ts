@@ -373,8 +373,9 @@ export default defineHandler(async (event) => {
     // stream URL from `undefined`, and the native app reported an opaque
     // decoding error instead of the actual reason (or the upgrade prompt).
     const statusCode = error?.statusCode || 500
-    const message = error?.message || 'Unknown error occurred'
-    if (statusCode >= 500) console.error('[getAudio] failed:', message)
+    if (statusCode >= 500) console.error('[getAudio] failed:', error?.message)
+    // Only what was worded for people goes out; anything else is for the log.
+    const message = (error?.statusCode && error?.message) || 'Could not prepare the audio'
     setResponseStatus(event, statusCode)
     return {
       success: false,

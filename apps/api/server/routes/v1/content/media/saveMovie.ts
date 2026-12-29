@@ -83,6 +83,10 @@ export default defineHandler(async (event) => {
 
         if (!body.userId) throw new HTTPError({ statusCode: 400, statusMessage: 'No user ID provided' });
         if (!body.mediaBookmark) throw new HTTPError({ statusCode: 400, statusMessage: 'No media bookmark provided' });
+        // It becomes part of the request to the catalogue, so it has to be the number it is there.
+        const mediaId = Number(body.mediaBookmark.id);
+        if (!Number.isSafeInteger(mediaId) || mediaId <= 0) throw new HTTPError({ statusCode: 400, statusMessage: 'Invalid media ID' });
+        body.mediaBookmark.id = mediaId;
 
         const movieService = new SaveMovie();
         const result = await movieService.saveMovieAsBookmark(
@@ -101,7 +105,8 @@ export default defineHandler(async (event) => {
         }
 
         return result;
-    } catch (error) {
+    } catch (error: any) {
+        if ((error?.statusCode ?? error?.status) === 400) throw error;
         console.error('[saveMovie] Error saving movie bookmark:', error);
         throw new HTTPError({ statusCode: 500, statusMessage: 'Error saving movie bookmark' });
     }

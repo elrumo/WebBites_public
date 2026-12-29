@@ -5,12 +5,14 @@
 //   POST /render      { url, blockAds? }                                          -> { html, finalUrl }
 //   GET  /health
 //
-// Both POSTs need the X-API-Key header. Only public http(s) addresses are loaded (see netguard.js).
+// Both POSTs need the X-API-Key header. Only public http(s) addresses are loaded: netguard.js decides
+// which those are, guardProxy.js is the only way the browser can open a connection.
 
 const http = require('node:http');
 const crypto = require('node:crypto');
 const { chromium } = require('playwright');
 const { checkUrl } = require('./netguard');
+const { startGuardProxy } = require('./guardProxy');
 
 const env = process.env;
 const PORT = Number(env.PORT || 3000);
@@ -43,12 +45,24 @@ function release() {
 }
 
 // ---- browser -------------------------------------------------------------------------------
+let proxyPromise = null;
+function getProxy() {
+  proxyPromise ||= startGuardProxy({ allowPrivate: ALLOW_PRIVATE }).catch((e) => { proxyPromise = null; throw e; });
+  return proxyPromise;
+}
+
 let browserPromise = null;
 function getBrowser() {
   if (!browserPromise) {
-    browserPromise = chromium.launch({
-      args: ['--no-sandbox', '--disable-dev-shm-usage', '--disable-gpu', '--mute-audio'],
-    }).then((b) => {
+    browserPromise = getProxy().then((proxy) => chromium.launch({
+      // "<-loopback>": by default Chromium goes around its proxy for localhost and link-local addresses.
+      proxy: { server: `http://127.0.0.1:${proxy.port}`, bypass: '<-loopback>' },
+      args: [
+        '--no-sandbox', '--disable-dev-shm-usage', '--disable-gpu', '--mute-audio',
+        // WebRTC would otherwise send UDP on its own, past the proxy.
+        '--force-webrtc-ip-handling-policy=disable_non_proxied_udp',
+      ],
+    })).then((b) => {
       b.on('disconnected', () => { browserPromise = null; });
       return b;
     }).catch((e) => { browserPromise = null; throw e; });
@@ -84,7 +98,8 @@ async function withPage(url, { blockAds, viewport, scale }, fn) {
     acceptDownloads: false,
   });
   try {
-    // Every request the page makes, redirects and sub-resources included.
+    // Ads, and an early no for addresses we refuse. Redirects and WebSockets do not come through
+    // here: the proxy the browser is started with is what they cannot get around.
     await context.route('**/*', async (route) => {
       const reqUrl = route.request().url();
       if (blockAds) {
@@ -109,6 +124,9 @@ async function withPage(url, { blockAds, viewport, scale }, fn) {
     // Give client-side rendering a moment, but never wait for a chatty page to go fully idle.
     await page.waitForLoadState('load', { timeout: 8000 }).catch(() => {});
     await page.waitForLoadState('networkidle', { timeout: 4000 }).catch(() => {});
+    // A page that led to an address we refuse is an error, not a picture of an empty page.
+    const end = await checkUrl(page.url(), { allowPrivate: ALLOW_PRIVATE });
+    if ('error' in end) throw Object.assign(new Error(end.error), { status: 422 });
     if (blockAds) await page.addStyleTag({ content: HIDE_CSS }).catch(() => {});
     return await fn(page);
   } finally {

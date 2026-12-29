@@ -29,10 +29,6 @@ export const UNLOCK_TTL_MS = 30 * 60 * 1000;
 export const MIN_BOARD_PASSWORD = 4;
 export const MAX_BOARD_PASSWORD = 128;
 
-/** Wrong guesses allowed per person and board inside the window. */
-export const MAX_FAILED_ATTEMPTS = 5;
-export const ATTEMPT_WINDOW_MS = 5 * 60 * 1000;
-
 export const isLockType = (value: unknown): value is LockType =>
     value === 'password' || value === 'biometric';
 
@@ -97,43 +93,14 @@ export function verifyUnlockToken(
     secret: string, token: unknown, userId: string, boardId: string, version: number, now = Date.now(),
 ): boolean {
     if (typeof token !== 'string') return false;
+    // Several, with commas between them: deleting a folder takes the one of every locked board in it.
+    if (token.includes(',')) return token.split(',', 100).some((one) => verifyUnlockToken(secret, one.trim(), userId, boardId, version, now));
     const dot = token.indexOf('.');
     const expires = Number(token.slice(0, dot));
     if (dot < 1 || !Number.isFinite(expires) || expires < now) return false;
     const given = Buffer.from(token.slice(dot + 1));
     const wanted = Buffer.from(sign(secret, userId, boardId, version, expires));
     return given.length === wanted.length && timingSafeEqual(given, wanted);
-}
-
-/**
- * Failed unlock attempts per key, remembered in this process.
- * ponytail: per process, so several API instances each allow their own five
- * guesses; a shared store (Redis) if the API is scaled out and this matters.
- */
-export class AttemptLimiter {
-    private failures = new Map<string, number[]>();
-
-    constructor(private max = MAX_FAILED_ATTEMPTS, private windowMs = ATTEMPT_WINDOW_MS) {}
-
-    private recent(key: string, now: number): number[] {
-        const kept = (this.failures.get(key) ?? []).filter((at) => now - at < this.windowMs);
-        if (kept.length) this.failures.set(key, kept);
-        else this.failures.delete(key);
-        return kept;
-    }
-
-    /** Whether one more guess may be tried. */
-    allowed(key: string, now = Date.now()): boolean {
-        return this.recent(key, now).length < this.max;
-    }
-
-    fail(key: string, now = Date.now()): void {
-        this.failures.set(key, [...this.recent(key, now), now]);
-    }
-
-    clear(key: string): void {
-        this.failures.delete(key);
-    }
 }
 
 /**

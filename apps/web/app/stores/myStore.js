@@ -5,12 +5,13 @@ const { log } = useDevLog()
 import { bookmarkUrlVariants } from '~/utils/bookmarkUrl'
 import { vaporize } from '~/utils/vaporize'
 import { expandImageMarkers } from '~/utils/imageMarkers'
+import { articleHtml } from '~/utils/safeHtml'
+import { mdEscape, renderMarkdown } from '~/utils/markdown'
 import { applyMove } from '~/utils/boardTree'
 import { referencesInHtml, referencesInText, tagsAfterEdit } from '~/utils/noteReferences'
 import { tagFilter } from '~/utils/tagFilter'
 import isEqual from 'lodash/isEqual.js'
 
-import { micromark } from 'micromark'
 import {
   feedbackStatusOptions,
   feedbackTypeOptions,
@@ -83,10 +84,7 @@ const BookmarksToImport = Parse.Object.extend('bookmarksToImport');
 let boardUnlockResolver = null
 
 /** The API's answer for a password board asked for without a valid unlock token. */
-const isBoardLockedError = (error) =>
-  (error?.statusCode || error?.status) === 423 || error?.data?.data?.errorCode === 'BOARD_LOCKED'
-
-const mdEscape = (text) => String(text ?? '').replace(/[\\`*_{}[\]()<>#+!|~-]/g, '\\$&')
+const isBoardLockedError = (error) => (error?.statusCode || error?.status) === 423
 
 // Notification polling lives outside the state: a timer is not something to serialise.
 let notificationsTimer = null
@@ -1418,6 +1416,11 @@ export const useStore = defineStore('websitesStore', {
       return unlock && unlock.expiresAt > Date.now() ? unlock.token : null
     },
 
+    /** Every password board's token that still lasts: deleting a folder takes those of the boards in it. */
+    heldUnlockTokens() {
+      return Object.keys(this.boardUnlocks).map(id => this.boardUnlockToken(id)).filter(Boolean).join(',') || null
+    },
+
     isBoardUnlocked(board) {
       if (!board?.lockType) return true
       const unlock = this.boardUnlocks[board.id]
@@ -1588,10 +1591,10 @@ export const useStore = defineStore('websitesStore', {
       }
     },
 
-    async deleteBoardAction(board) {
+    async deleteBoardAction(board, { alreadyConfirmed = false } = {}) {
       const folder = board.kind === 'folder'
       const t = useNuxtApp().$i18n.t
-      const confirmed = await this.confirmAlert({
+      const confirmed = alreadyConfirmed || await this.confirmAlert({
         message: t('alerts.core_store.board_delete_title', { name: mdEscape(board.name) }),
         description: folder
           ? t('alerts.core_store.folder_delete_description')
@@ -1603,13 +1606,22 @@ export const useStore = defineStore('websitesStore', {
         type: 'danger'
       })
       if (!confirmed) return false
+      // Deleting a password board takes its password, the way reading it does.
+      if (board.lockType === 'password' && !await this.ensureBoardUnlocked(board)) return false
       try {
         const { deleteBoard } = useBoards()
-        await deleteBoard(board.id)
+        await deleteBoard(board.id, this.heldUnlockTokens())
         this.forgetBoard(board.id)
         this.showAlert({ message: folder ? useNuxtApp().$i18n.t('alerts.core_store.folder_deleted') : useNuxtApp().$i18n.t('alerts.core_store.board_deleted') })
         return true
       } catch (error) {
+        // Locked elsewhere, lapsed meanwhile, or a locked board inside this folder: the server says
+        // which one. Ask for its password, then go on.
+        if (isBoardLockedError(error)) {
+          const locked = { ...(error.data?.data?.data?.board ?? board), lockType: 'password' }
+          this.relockBoard(locked.id)
+          return await this.ensureBoardUnlocked(locked) && this.deleteBoardAction(board, { alreadyConfirmed: true })
+        }
         console.error('Error deleting board:', error)
         this.showAlert({ message: folder ? useNuxtApp().$i18n.t('alerts.core_store.folder_delete_error') : useNuxtApp().$i18n.t('alerts.core_store.board_delete_error'), type: 'danger' })
         return false
@@ -3247,10 +3259,10 @@ export const useStore = defineStore('websitesStore', {
         const { created } = await useBoards().addBookmarksToBoard(board.id, ids);
         const inSidebar = this.boards.find(b => b.id === board.id);
         if (inSidebar && created) inSidebar.bookmarkCount = (inSidebar.bookmarkCount ?? 0) + created;
-        this.showAlert({ message: t('bookmarks.compose.saved_to_board', { board: board.name }) });
+        this.showAlert({ message: t('bookmarks.compose.saved_to_board', { board: mdEscape(board.name) }) });
       } catch (error) {
         console.error('[store] filing into a board failed: ', error);
-        this.showAlert({ message: t('bookmarks.compose.board_failed', { board: board.name }), type: 'danger' });
+        this.showAlert({ message: t('bookmarks.compose.board_failed', { board: mdEscape(board.name) }), type: 'danger' });
       }
     },
 
@@ -4677,15 +4689,7 @@ export const useStore = defineStore('websitesStore', {
     },
 
     markedText(text) {
-      try {
-        const html = micromark(text)
-        const updated = html
-            .replace(/(<a\b[^>]*?\btarget\s*=\s*)(?:'[^']*'|"[^"]*"|[^\s>]+)/gi, '$1"_blank"')
-              .replace(/<a\b(?![^>]*\btarget=)/gi, '<a target="_blank"');
-        return updated
-      } catch (error) {
-          return error
-      }
+      return renderMarkdown(text)
     },
 
    isValidUrl(url){
@@ -4803,10 +4807,12 @@ export const useStore = defineStore('websitesStore', {
                 cleanHtml = cleanHtml.replace(/\{\s*["'][^"']{1,80}["']\s*:[\s\S]{0,20000}?\}(?=\s|<|$)/g, ' ')
             }
 
-            return expandImageMarkers(cleanHtml)
+            // Last, and nothing after it: the steps above only tidy the text,
+            // this is what makes a page written by someone else safe to show.
+            return articleHtml(expandImageMarkers(cleanHtml))
         } catch (error) {
             log("error cleaning html: ", error);
-            return html
+            return articleHtml(html)
         }
     },
 

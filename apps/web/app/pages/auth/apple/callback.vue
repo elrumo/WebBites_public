@@ -12,19 +12,19 @@ import Parse from 'parse'
 import { useStore } from '~/stores/myStore'
 
 const { t } = useI18n()
-const route = useRoute()
 const router = useRouter()
 const store = useStore()
 
 onMounted(async () => {
   try {
-    // Get the form POST data from the route query
-    // Note: Nuxt will parse the POST body and make it available in route.query
-    const { code, id_token, state, user } = route.query
+    // What Apple posted, as server/routes/auth/apple/callback.post.ts passed it on
+    const { code, id_token, state, user } = Object.fromEntries(new URLSearchParams(location.hash.slice(1)))
+    // Credentials do not stay in the address bar and the history.
+    history.replaceState(history.state, '', location.pathname)
 
     // Verify state for CSRF protection
     const savedState = sessionStorage.getItem('apple_auth_state')
-    if (state !== savedState) {
+    if (!state || state !== savedState) {
       throw new Error(t('shell.apple_callback.invalid_state'))
     }
 
@@ -78,12 +78,8 @@ onMounted(async () => {
       throw new Error(errorMessage)
     }
 
-    console.log('Apple authentication successful:', authResponse)
-
     // Use the session token to establish the Parse session client-side
     const parseUser = await Parse.User.become(authResponse.sessionToken)
-
-    console.log('Parse user session established:', parseUser)
 
     // Track the event
     try {

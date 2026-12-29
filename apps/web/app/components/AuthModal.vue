@@ -262,7 +262,6 @@ const isSignUp = ref(false);
 const isLogin = ref(false);
 const isWaitlist = ref(false);
 
-const waitListUser = ref({});
 const loading = ref(false);
 const currentUser = ref(null);
 const loginError = ref('');
@@ -383,35 +382,6 @@ const resetPassword = () => {
         type: 'error'
       });
     });
-};
-
-const isAlreadyOnWailist = async () => {
-  try {
-    const requestBody = {
-      email: email.value,
-      name: userName.value,
-      funcName: 'isEmailOnWaitlist'
-    };
-
-    let waitlistEntry = await $fetch('/api/authFlow', { method: 'POST', body: requestBody });
-
-    waitlistEntry = waitlistEntry.waitlistEntries;
-    const canCreateAccount = waitlistEntry.canCreateAccount;
-
-    waitListUser.value = waitlistEntry[0];
-
-    return {
-      isOnList: waitlistEntry.length > 0,
-      waitlistEntry,
-      canCreateAccount
-    };
-  } catch (error) {
-    console.error('Error calling isEmailOnWaitlist: ', error);
-    return {
-      isOnList: false,
-      waitlistEntry: []
-    };
-  }
 };
 
 const addToParseWaitlist = async () => {
@@ -648,12 +618,6 @@ watch(alert, (val) => {
       alert.value.type = 'success';
       alert.value.show = false;
     }, 8000);
-  }
-}, { deep: true });
-
-watch(waitListUser, (val) => {
-  if (val != undefined && Object.keys(val).length > 0) {
-    userName.value = val.name;
   }
 }, { deep: true });
 

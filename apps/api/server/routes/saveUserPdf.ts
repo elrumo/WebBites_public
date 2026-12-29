@@ -45,6 +45,7 @@ import {
 } from '#root/server/utils/pdfUrl';
 import { readPdfDocument, renderPdfCover, pdfDescription } from '#root/server/utils/pdfDocument';
 import { resolveActingUserId } from '#root/server/utils/requireUser';
+import { safeLink } from '#root/server/utils/safeLink';
 import { defineRouteMeta } from 'nitro'
 
 Parse.initialize(process.env.VITE_PARSE_ID, process.env.VITE_PARSE_JS_KEY, process.env.VITE_PARSE_MASTER_KEY);
@@ -314,7 +315,7 @@ export default defineHandler(async (event) => {
                 storedUrl = pdfFile.url() || '';
             } catch (error: any) {
                 console.error('[saveUserPdf] Could not store the PDF:', error);
-                return { error: 'Failed to save the PDF', details: error.message, status: 500 };
+                return { error: 'Failed to save the PDF', status: 500 };
             }
             if (!storedUrl) return { error: 'Failed to save the PDF', status: 500 };
         }
@@ -361,7 +362,7 @@ export default defineHandler(async (event) => {
             // The URL is what the user would click to get back to the original.
             // For a saved link that is the link — not our copy of the file — so
             // a re-save of the same URL still de-duplicates against it.
-            const bookmarkUrl = body.url || sourceUrl || storedUrl;
+            const bookmarkUrl = safeLink(body.url) || sourceUrl || storedUrl;
             website.set('url', bookmarkUrl);
             try {
                 website.set('baseUrl', new URL(bookmarkUrl).origin);
@@ -397,7 +398,7 @@ export default defineHandler(async (event) => {
             await website.save(null, { useMasterKey: true });
         } catch (error: any) {
             console.error('[saveUserPdf] Could not save the bookmark:', error);
-            return { error: 'Failed to save bookmark', details: error.message, status: 500 };
+            return { error: 'Failed to save bookmark', status: 500 };
         }
 
         if (coverBuffer) {
@@ -443,6 +444,6 @@ export default defineHandler(async (event) => {
         };
     } catch (error: any) {
         console.error('[saveUserPdf] Unexpected error:', error);
-        return { error: 'Internal server error', details: error.message, status: 500 };
+        return { error: 'Internal server error', status: 500 };
     }
 });

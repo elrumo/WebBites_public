@@ -18,7 +18,7 @@ const expect = (path: string, want: string) => {
 for (const p of [
     '/v1/content/categoriseSite', '/v1/content/saveBookmark', '/v1/content/images/getOcr',
     '/v1/content/media/saveMovie', '/v1/content/checkForAdultContent',
-    '/v1/triggers/websites/afterSave', '/v1/triggers/users/beforeDelete',
+    '/v1/triggers/websites/afterSave', '/v1/triggers/users/beforeDelete', '/v1/triggers/users/passwordChanged',
     '/v1/sync/getUserCounts', '/v1/import/importBookmarks', '/v1/import/removeFromQueue', '/v1/import/cancelImport',
     '/v1/dev/plans/reconcile', '/v1/search/dev/migrateToMeilisearch', '/v1/example',
     // job queue: only the web app and Parse cloud code (with the internal key) may enqueue

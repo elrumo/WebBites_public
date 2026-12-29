@@ -1,3 +1,5 @@
+import { requireCap } from '#root/server/utils/usageCap';
+import { requireUserId } from '#root/server/utils/requireUser';
 import { bookTarget, applyBook } from '../../../utils/book';
 import { fetchBook, bookFromHtml } from '../../../utils/fetchBook';
 import { placeProvider, applyPlace } from '../../../utils/place';
@@ -158,6 +160,9 @@ export default defineHandler(async (event) => {
     if (body.savedSiteId && !validateInternalApiKey(event)) {
         throw new HTTPError({ statusCode: 403, statusMessage: 'savedSiteId requires the internal API key' });
     }
+    if (!validateInternalApiKey(event)) {
+        await requireCap('pageContent', await requireUserId(event), 'You have opened a lot of pages today. Try again tomorrow.');
+    }
 
     try {
 
@@ -185,7 +190,7 @@ export default defineHandler(async (event) => {
 
     } catch (error) {
         console.error('[getPageContent] Error:', error);
-        return { error: 'Failed to process page content', details: error.message };
+        return { error: 'Failed to process page content' };
     }
 });
 

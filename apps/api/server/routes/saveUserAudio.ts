@@ -326,7 +326,7 @@ export default defineHandler(async (event) => {
                 storedUrl = audioFile.url() || '';
             } catch (error: any) {
                 console.error('[saveUserAudio] Could not store the audio:', error);
-                return { error: 'Failed to save the audio', details: error.message, status: 500 };
+                return { error: 'Failed to save the audio', status: 500 };
             }
             if (!storedUrl) return { error: 'Failed to save the audio', status: 500 };
         }
@@ -385,7 +385,7 @@ export default defineHandler(async (event) => {
             await website.save(null, { useMasterKey: true });
         } catch (error: any) {
             console.error('[saveUserAudio] Could not save the bookmark:', error);
-            return { error: 'Failed to save bookmark', details: error.message, status: 500 };
+            return { error: 'Failed to save bookmark', status: 500 };
         }
 
         try {
@@ -422,6 +422,6 @@ export default defineHandler(async (event) => {
         };
     } catch (error: any) {
         console.error('[saveUserAudio] Unexpected error:', error);
-        return { error: 'Internal server error', details: error.message, status: 500 };
+        return { error: 'Internal server error', status: 500 };
     }
 });

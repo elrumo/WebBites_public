@@ -6,7 +6,9 @@
  * app and the API both check it that way). On a self-hosted install nobody has set that
  * by hand, so the first account created claims it:
  *
- *   - INITIAL_ADMIN_EMAIL set: only a user signing up with that address becomes admin.
+ *   - INITIAL_ADMIN_EMAIL set: only a user signing up with that email address becomes admin, and
+ *     only while nobody is. A username that looks like the address does not count. The value `none`
+ *     means sign-ups never make an administrator.
  *   - otherwise: the very first user to sign up does, provided no account existed before it
  *     (so a database that already has users never hands the role to its next sign-up).
  *
@@ -67,13 +69,22 @@ async function makeAdmin(user) {
   console.log(`[instance] ${user.get('email') || user.id} is now the administrator`);
 }
 
+/** Whether somebody administers this installation already. */
+async function hasAdmin() {
+  const roles = new Parse.Query(Parse.Role).equalTo('name', ADMIN_ROLE);
+  const query = new Parse.Query(Parse.User).matchesQuery('role', roles);
+  return Boolean(await query.first({ useMasterKey: true }));
+}
+
 /** Called from the User afterSave hook (userFuncs.js) for every newly created account. */
 async function assignAdminToNewUser(user) {
   try {
     const wanted = (process.env.INITIAL_ADMIN_EMAIL || '').trim().toLowerCase();
     if (wanted) {
-      const email = String(user.get('email') || user.get('username') || '').toLowerCase();
-      if (email === wanted) await makeAdmin(user);
+      const email = String(user.get('email') || '').trim().toLowerCase();
+      if (wanted === 'none' || email !== wanted) return;
+      if (await hasAdmin()) return;
+      await makeAdmin(user);
       return;
     }
     // Only the first account of a fresh install. A database that already has users (an install
@@ -86,4 +97,4 @@ async function assignAdminToNewUser(user) {
   }
 }
 
-module.exports = { ADMIN_ROLE, CLAIM_ROLE, ensureAdminRole, claimOwnership, hasEarlierUser, makeAdmin, assignAdminToNewUser };
+module.exports = { ADMIN_ROLE, CLAIM_ROLE, ensureAdminRole, claimOwnership, hasEarlierUser, hasAdmin, makeAdmin, assignAdminToNewUser };

@@ -18,6 +18,7 @@
  * from one enriched inline.
  */
 
+import { requireCap } from '#root/server/utils/usageCap';
 import { defineHandler, readBody, HTTPError } from 'nitro/h3';
 import Parse from 'parse/node.js';
 import { requireUserId } from '#root/server/utils/requireUser';
@@ -108,6 +109,8 @@ export default defineHandler(async (event) => {
   if (!enrichment && !pageHtml) {
     throw new HTTPError({ statusCode: 422, statusMessage: 'deviceEnrichment was empty or malformed' });
   }
+
+  if (reprocess) await requireCap('reprocess', userId, 'You have reprocessed a lot of bookmarks today. Try again tomorrow.');
 
   try {
     const query = new Parse.Query(Websites);

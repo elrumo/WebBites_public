@@ -15,7 +15,7 @@
             <div class="article-header">
                 <div v-if="getWebsiteName" class="w-full h-fit flex justify-center pt-4 md:pt-8 pb-4">
                 <a
-                    :href="webToShow.url"
+                    :href="httpUrl(webToShow.url)"
                     target="_blank"
                     class="site-publisher-favicon w-fit"
                 >
@@ -60,11 +60,7 @@
                 </small>
               </div>
 
-              <p
-                v-if="webToShow.siteDescription"
-                class="mb-4"
-                v-html="webToShow.siteDescription">
-              </p>
+              <p v-if="webToShow.siteDescription" class="mb-4">{{ webToShow.siteDescription }}</p>
             </div>
 
             <div>
@@ -90,7 +86,7 @@
                   v-if="webToShow.embedCode && !isTweet && showVideos"
                   id="noEmbedCode"
                   class="youtube-embed"
-                  v-html="cleanHtml(webToShow.embedCode)"
+                  v-html="embedHtml"
                 />
 
                 <!-- Listen to audio button -->
@@ -133,7 +129,7 @@
                       !isTweet &&
                       (
                         webToShow.siteBody != undefined &&
-                        cleanHtml(webToShow.siteBody).length > 700
+                        bodyHtml.length > 700
                       )
                     "
                     :class="{
@@ -221,17 +217,16 @@
                     'reader--serif': readerOptions.isSerif,
                     'hide-images': isAnArticle ? !readerOptions.showImages : false
                 }"
-                v-html="isAnArticle ? processTextWithTimestamps(cleanHtml(webToShow.siteBody)) : cleanHtml(webToShow.siteHtml)"
+                v-html="isAnArticle ? processTextWithTimestamps(bodyHtml) : pageHtml"
               />
 
-              <div v-if="isTweet" class="tweet-reader" v-html="getTweet()"></div>
-              <!-- {{getTweet()}} -->
+              <div v-if="isTweet" class="tweet-reader" v-html="tweet"></div>
 
             </div>
         </div>
 
         <!-- PDF Viewer -->
-        <PdfViewer v-if="isPdf" :pdfUrl="webToShow.url"/>
+        <PdfViewer v-if="isPdf && httpUrl(webToShow.url)" :pdfUrl="httpUrl(webToShow.url)"/>
 
           <!-- Show as movie, movie view -->
         <WebsiteModalMediaView
@@ -352,29 +347,15 @@ const getSiteTitle = computed(() => {
     return webToShow.value.siteTitle
 })
 
-const getTweet = (bodyOnly = false) => {
-    try {
-        let tweet = webToShow.value.noEmbedCode;
-        console.log('tweet: ', tweet)
+// Computed, so the page is cleaned once and not again each time the player's clock moves.
+const embedHtml = computed(() => cleanHtml(webToShow.value.embedCode))
+const bodyHtml = computed(() => cleanHtml(webToShow.value.siteBody))
+const pageHtml = computed(() => cleanHtml(webToShow.value.siteHtml))
+const tweet = computed(() => tweetHtml(webToShow.value.noEmbedCode))
 
-        if (bodyOnly) {
-            // Create a temporary div to parse HTML
-            const div = document.createElement('div');
-            div.innerHTML = tweet;
-            // Find and return only tweet content text
-            const tweetContent = div.querySelector('.tweet-content');
-            return tweetContent ? tweetContent.textContent : '';
-        }
-
-        // Clean up tweet HTML if not bodyOnly
-        tweet = tweet.replace(/<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>/gi, '');
-        tweet = tweet.replace(/T\d+:\d+:\d+\.\d+Z"/g, '"');
-        tweet = tweet.replace('twitter-tweet', 'tweet');
-        return tweet;
-    } catch (error) {
-        return '';
-    }
-};
+/** The post's own words, for reading aloud. A parsed document is inert, unlike `innerHTML` on an element. */
+const tweetText = () =>
+    new DOMParser().parseFromString(tweet.value, 'text/html').querySelector('.tweet-content')?.textContent ?? ''
 
 
 // Error bodies reach us in three shapes: the backend's
@@ -417,7 +398,7 @@ async function listenToArticle() {
     let textToRead = removeHtml(webToShow.value.siteBody);
     
 
-    if(isTweet.value) textToRead = getTweet(true);
+    if(isTweet.value) textToRead = tweetText();
     const requestPayload = {
       text: textToRead,
       url: webToShow.value.url,

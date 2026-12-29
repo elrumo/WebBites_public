@@ -110,7 +110,7 @@ const recipe = computed(() => recipeOf(webToShow.value))
 const units = computed(() => ({ h: t('recipe.unit_hour'), m: t('recipe.unit_minute') }))
 
 const hero = computed(() => recipe.value?.image || webToShow.value?.OGImage || '')
-const openUrl = computed(() => recipe.value?.sourceUrl || (/^https?:\/\//i.test(webToShow.value?.url || '') ? webToShow.value.url : ''))
+const openUrl = computed(() => httpUrl(recipe.value?.sourceUrl) || httpUrl(webToShow.value?.url) || '')
 const byline = computed(() => [recipe.value?.author && t('recipe.by', { author: recipe.value.author }), recipe.value?.cuisine].filter(Boolean).join(' · '))
 
 const facts = computed(() => {

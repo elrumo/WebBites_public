@@ -11,6 +11,7 @@ import { request } from 'https';
 import * as Minio from 'minio';
 import { HTTPError } from 'nitro/h3';
 import { assertPublicHttpsUrl } from './automationRules';
+import { assertPublicUrl } from './safeUrl';
 import type { BackupDestination } from './backupFormat';
 
 /** The grant is gone or the keys are wrong: retrying will not help, the user has to act. */
@@ -120,6 +121,10 @@ async function s3Upload(secret: S3Secret, name: string, filePath: string, size: 
 
 /** Proves the keys can write before they are saved. Leaves a small marker file behind. */
 export async function testS3Destination(secret: S3Secret): Promise<void> {
+  // The name was checked when it was read (normalizeS3Secret); this is where it points.
+  if ('error' in (await assertPublicUrl(secret.endpoint))) {
+    throw new HTTPError({ statusCode: 400, statusMessage: 'The endpoint must be a public https:// URL' });
+  }
   const marker = 'WebBites backups are written to this location.\n';
   try {
     await s3Client(secret).putObject(secret.bucket, `${secret.prefix || ''}webbites-connection-test.txt`, marker, Buffer.byteLength(marker), { 'Content-Type': 'text/plain' });

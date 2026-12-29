@@ -15,6 +15,8 @@ Both POST endpoints need the `X-API-Key` header (`SCREENSHOT_API_KEY`).
 
 Every request the browser makes (the page, redirects, images, scripts) is checked against private,
 loopback, link-local and metadata ranges, and `*.local` / `*.internal` / dot-less names are refused.
+All of the browser's connections go through a small proxy inside the service, which connects only to the
+addresses that were checked. An `HTTP_PROXY` set on the container is not used by the browser.
 Run it on its own Docker network that has only the API on it (the compose file does).
 
 ## Settings

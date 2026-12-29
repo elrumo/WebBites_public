@@ -62,7 +62,7 @@ Things the services need before the page can load, or that must not be editable 
 | `PUBLIC_URL`, `SITE_ADDRESS`, `HTTP_PORT`, `HTTPS_PORT` | compose, Caddy | The address people use |
 | `WEBBITES_VERSION` | compose | Which image tag runs |
 | `COMPOSE_PROFILES` | compose | `screenshots`, `rustfs` |
-| `INITIAL_ADMIN_EMAIL` | parse | Only this address may claim the administrator account |
+| `INITIAL_ADMIN_EMAIL` | parse | Only an account with this address may claim the administrator role; `none` lets nobody claim it |
 | `MONGO_PASSWORD` | mongo, parse | |
 | `PARSE_APP_ID`, `PARSE_JS_KEY`, `PARSE_MASTER_KEY` | web, api, parse | Parse's keys. The master key is full access: keep it private |
 | `CUSTOM_API_KEY` | web, api, parse | Shared secret for calls between the services |
@@ -96,6 +96,9 @@ backup connectors), `WELCOME_BOOKMARKS=false` (no sample bookmark for new accoun
 | `MAX_UPLOAD_MB` | 500 | Parse upload limit |
 | `PARSE_MASTER_KEY_IPS` | private ranges and CGNAT | Where the master key may be used from |
 | `ACCOUNT_LOCKOUT_THRESHOLD`, `ACCOUNT_LOCKOUT_MINUTES` | 10, 5 | Wrong passwords before an account is locked, and for how long |
+| `PASSWORD_RESET_HOURS` | 24 | How long the link in a password-reset email works |
+| `BOARD_INVITES_PER_DAY`, `DIGEST_EMAILS_PER_DAY`, `SMART_BOARD_RUNS_PER_DAY`, `PAGE_SUMMARIES_PER_DAY`, `PAGE_READS_PER_DAY`, `REPROCESSED_BOOKMARKS_PER_DAY` | 30, 10, 60, 200, 500, 200 | How much each person may do in a day of what costs the server an email, an AI call or a page load. Saving is not counted here |
+| `AUDIO_STREAMS_PER_HOUR` | 60 | Articles each person can have read aloud in an hour, on top of the monthly allowance of their plan |
 | `PARSE_BIND_HOST` | every interface | The address Parse listens on (set it when Parse runs with `network_mode: host`) |
 | `PARSE_CLIENT_ADD_FIELD` | on | `false`: leave `addField` shut on the client-written classes that already exist (Parse shuts it at every start); only for a database that has all its columns |
 | `INTERNAL_API_URL` | `http://127.0.0.1:$PORT` | The API's address for calls to itself |

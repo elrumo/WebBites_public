@@ -2,10 +2,10 @@ import { defineHandler, readBody, getRouterParam, getHeader, HTTPError } from 'n
 import { initParseForBoards, requireAuth, getOwnedBoardOrThrow, sanitizeBoard } from '#root/server/utils/boardUtils';
 import { boardsWithMembers } from '#root/server/utils/boardSharing';
 import {
-  UNLOCK_HEADER, hashBoardPassword, parseBoardPassword, parseLockType, verifyBoardPassword, verifyUnlockToken,
+  UNLOCK_HEADER, hashBoardPassword, parseBoardPassword, parseLockType, verifyUnlockToken,
 } from '#root/server/utils/boardLock';
 import {
-  boardLockType, boardLockVersion, deleteLockHash, getLockHash, passwordAttempts, reconcileBoard, saveLockHash, unlockSecret,
+  boardLockType, boardLockVersion, deleteLockHash, reconcileBoard, requireBoardPassword, saveLockHash, unlockSecret,
 } from '#root/server/utils/boardPrivacy';
 import { defineRouteMeta } from 'nitro'
 
@@ -61,20 +61,8 @@ export default defineHandler(async (event) => {
   // Changing or taking off a password is for someone who knows it, not just
   // someone holding a signed-in device.
   if (boardLockType(board) === 'password') {
-    const key = `${auth.userId}:${board.id}`;
     const unlocked = verifyUnlockToken(unlockSecret(), getHeader(event, UNLOCK_HEADER), auth.userId, board.id, boardLockVersion(board));
-    if (!unlocked) {
-      if (!passwordAttempts.allowed(key)) {
-        throw new HTTPError({ statusCode: 429, statusMessage: 'Too many wrong passwords. Try again in a few minutes.' });
-      }
-      const known = typeof body.currentPassword === 'string'
-        && await verifyBoardPassword(body.currentPassword, await getLockHash(board.id));
-      if (!known) {
-        passwordAttempts.fail(key);
-        throw new HTTPError({ statusCode: 400, statusMessage: 'That is not the board\'s password', data: { errorCode: 'WRONG_PASSWORD' } });
-      }
-      passwordAttempts.clear(key);
-    }
+    if (!unlocked) await requireBoardPassword(board, auth.userId, body.currentPassword);
   }
 
   if (type) {

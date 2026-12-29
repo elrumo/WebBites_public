@@ -312,6 +312,9 @@ async function answer(approve) {
 // Signed into the wrong account: sign out here, without leaving the page, and
 // ask again. The request is still parked under its id.
 async function switchAccount() {
+  // The next account on this device must not find this one's library kept here.
+  await useOffline().stop({ forget: true });
+  clearViewCache();
   try {
     await $fetch('/api/auth/logout', { method: 'POST' });
   } catch {

@@ -1,40 +1,32 @@
-import { defineHandler, getQuery, getRouterParam, sendRedirect, HTTPError } from 'nitro/h3';
-import { initParseForBoards } from '#root/server/utils/boardUtils';
-import { saveBackupDestination } from '#root/server/utils/backups';
-import { takeOAuthState } from '#root/server/utils/importConnectors';
-import { exchangeOAuthCode, isOAuthProvider, oauthProviderName } from '#root/server/utils/backupDestinations';
-import { siteUrl } from '#root/server/utils/site';
 import { defineRouteMeta } from 'nitro'
+import { defineHandler, getQuery, getRouterParam, sendRedirect, HTTPError } from 'nitro/h3';
+import { connectAnswer, connectPage } from '#root/server/utils/connectConfirm';
+import { peekOAuthState, takeOAuthState } from '#root/server/utils/importConnectors';
+import { isOAuthProvider, oauthProviderName } from '#root/server/utils/backupDestinations';
+import { siteUrl } from '#root/server/utils/site';
 
 defineRouteMeta({
   openAPI: {
     tags: ['Backups'],
     summary: 'Google Drive / Dropbox OAuth callback',
-    description: 'The provider redirects here. The refresh token is stored encrypted and the browser goes back to `/app?backupConnect={provider}`.',
-    responses: { 302: { description: 'Back to the web app' } },
+    description: 'The provider redirects here. Shows which account is being connected, with a button that POSTs to the same path; a GET alone connects nothing.',
+    responses: { 200: { description: 'HTML' }, 302: { description: 'Declined: back to the web app' } },
   },
 });
-
-const WEBSITE = () => siteUrl();
 
 export default defineHandler(async (event) => {
   const provider = String(getRouterParam(event, 'provider'));
   if (!isOAuthProvider(provider)) throw new HTTPError({ statusCode: 404, statusMessage: `Unknown provider "${provider}"` });
 
-  const { code, state, error } = getQuery(event);
-  const pending = state ? await takeOAuthState(String(state)) : null;
+  const { code, state } = connectAnswer(getQuery(event));
+  const pending = await peekOAuthState(state);
   if (!pending) throw new HTTPError({ statusCode: 400, statusMessage: 'That sign-in link has expired — start again from Settings › Backups.' });
 
-  const back = `${WEBSITE()}/app?backupConnect=${provider}`;
-  if (error || !code) return sendRedirect(event, `${back}&error=denied`);
-
-  try {
-    initParseForBoards();
-    const { secret, folderId } = await exchangeOAuthCode(provider, String(code));
-    await saveBackupDestination(pending.userId, provider, secret, oauthProviderName(provider), folderId);
-  } catch (err: any) {
-    console.error(`[backups] ${provider} connect failed for ${pending.userId}:`, err?.message || err);
-    return sendRedirect(event, `${back}&error=failed`);
+  const cancel = `${siteUrl()}/app?backupConnect=${provider}&error=denied`;
+  if (!code) {
+    await takeOAuthState(state);
+    return sendRedirect(event, cancel);
   }
-  return sendRedirect(event, back);
+  const service = oauthProviderName(provider);
+  return connectPage(event, { service, gives: `keep its backups in your ${service}`, userId: pending.userId, code, state, cancel });
 });

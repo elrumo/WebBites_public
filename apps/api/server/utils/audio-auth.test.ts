@@ -18,7 +18,7 @@ process.env.VITE_AUDIO_TOKEN_SECRET = process.env.VITE_AUDIO_TOKEN_SECRET || 'te
 process.env.VITE_BACKEND_URL = process.env.VITE_BACKEND_URL || 'https://api.example.test/';
 
 import LZString from 'lz-string';
-import { buildAudioStreamEndpoint, verifyAudioToken, stripHtmlForSpeech, normaliseVoice, splitForSpeech, estimateSpeechTokens, normaliseAccent, speechInstructions } from './audio-auth';
+import { buildAudioStreamEndpoint, speechTextHash, verifyAudioToken, stripHtmlForSpeech, normaliseVoice, splitForSpeech, estimateSpeechTokens, normaliseAccent, speechInstructions } from './audio-auth';
 
 let pass = 0, fail = 0;
 const check = (name: string, cond: boolean) => {
@@ -93,6 +93,13 @@ check('tamper: a truncated token fails', !verifyAudioToken(article.token.split('
 check('tamper: an empty token fails', !verifyAudioToken(''));
 check('tamper: undefined fails', !verifyAudioToken(undefined));
 
+// The token names the text it was made for, as the text stands in the URL.
+const packed = bookmark.url.searchParams.get('text') || '';
+check('text: the token fits the text it came with', bookmark.payload.textHash === speechTextHash(packed));
+check('text: and no other', bookmark.payload.textHash !== speechTextHash(LZString.compressToEncodedURIComponent('Another text.')));
+check('text: a plus read as a space is the same text', speechTextHash('a+b') === speechTextHash('a b'));
+check('text: capped before it is packed', decode(buildAudioStreamEndpoint({ text: 'word '.repeat(50_000), userId: 'u', websiteId: 'w' })).text?.length === 8_000);
+
 // ─── Voice ───────────────────────────────────────────────────────────────────
 
 const voiced = decode(buildAudioStreamEndpoint({ text: 'x', userId: 'u', websiteId: 'w', voice: 'onyx' }));
@@ -118,6 +125,15 @@ check(
 check('speech: limit respected', stripHtmlForSpeech('x'.repeat(500), 100).length === 100);
 check('speech: null is empty', stripHtmlForSpeech(null) === '');
 check('speech: undefined is empty', stripHtmlForSpeech(undefined) === '');
+check('speech: styles and the head are not read', stripHtmlForSpeech('<head><title>T</title></head><style>p{}</style><p>Body.</p>', 0) === 'Body.');
+check('speech: a sign is not a tag', stripHtmlForSpeech('3 < 4 and 5 > 2', 0) === '3 < 4 and 5 > 2');
+check('speech: an unfinished tag is not read', stripHtmlForSpeech('Text<a href="x', 0) === 'Text');
+check('speech: the limit counts words, not the space around them', stripHtmlForSpeech('<p>' + ' '.repeat(3_000) + 'word</p>', 1_000) === 'word');
+for (const unit of ['<script>', '<head>', '<p ', '<', ' ']) {
+    const started = performance.now();
+    stripHtmlForSpeech(unit.repeat(1_000_000 / unit.length), 0);
+    check(`speech: a long run of "${unit}" is read in one pass`, performance.now() - started < 1_500);
+}
 
 // ─── Accent ──────────────────────────────────────────────────────────────────
 
