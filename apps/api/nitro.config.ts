@@ -51,9 +51,9 @@ export default defineConfig({
     '0 4 * * *': ['rss:maintenance'],
     // Queue every user backup that is due (and resume stalled ones)
     '20 * * * *': ['backups:dispatch'],
-    // Custom digests (see docs/digest-feature-architecture.md). Scheduled, but
-    // each task is a no-op (one log line) unless DIGEST_SCHEDULER=on /
-    // DIGEST_STATS_SCHEDULER=on. Read the enable checklist before flipping them.
+    // Custom digests (see docs/digest-feature-architecture.md). `digest:dispatch`
+    // runs unless DIGEST_SCHEDULER=off. `digest:statsDispatch` is a no-op (one log
+    // line) unless DIGEST_STATS_SCHEDULER=on: read the enable checklist first.
     // `boards:wishlistTodos` marks gifted wishlist items done once their reveal date has passed.
     '*/15 * * * *': ['digest:dispatch', 'boards:wishlistTodos'],
     // Bookmark reminders that are due

@@ -61,14 +61,15 @@ summaries (`hasPlanFeature(plan, 'aiSummaries')`, via `userHasPlanFeature` in `p
     `DELETE /v1/digest/push-token` `{ token }` removes. Both user-authenticated like every `/v1/digest` route.
 - The Swift apps also keep a local notification at the user's time and fetch the digest in a BGAppRefreshTask.
 
-## Scheduler (scheduled, but inert by default)
+## Scheduler
 
 `nitro.config.ts` runs `digest:dispatch` (every 15 min, claims due rows then generates, 4 at a time, Redis lock)
-and `digest:statsDispatch` (hourly). Each is a no-op that logs one line unless its flag is set:
+and `digest:statsDispatch` (hourly). A digest is only due for a user who turned it on, so the first runs by default; the
+stats email is on for every user, so the second is a no-op that logs one line until its flag is set:
 
 | Env | Task |
 | --- | --- |
-| `DIGEST_SCHEDULER=on` | `digest:dispatch` writes due digests (and pushes/emails them) |
+| `DIGEST_SCHEDULER=off` | stops `digest:dispatch`, which writes due digests (and pushes/emails them). Every enabled user's `nextRunAt` then stays in the past, and each gets one late digest when it starts again |
 | `DIGEST_STATS_SCHEDULER=on` | `digest:statsDispatch` sends the weekly/monthly stats email |
 
 `digest:seedStats` is manual and a DRY RUN by default (counts users and existing settings rows, writes nothing).
@@ -76,7 +77,7 @@ Run it for real with `--payload '{"dryRun":false}'`, repeatedly until `done: tru
 
 ### Enable checklist
 
-1. Deploy with both flags unset (nothing runs). Confirm `[digest:dispatch] off` in the logs.
+1. Deploy with `DIGEST_SCHEDULER=off` and the stats flag unset (nothing runs). Confirm `[digest:dispatch] off` in the logs.
 2. Confirm Mailgun (`MAILGUN_*`) and the LiteLLM env the digest model uses; try `POST /v1/digest/generate` on your own
    account and `POST /v1/digest/email {kind:"stats"}`.
 3. Optional push: set `APNS_KEY_P8` (PEM text or file path), `APNS_KEY_ID`, `APNS_TEAM_ID`, `APNS_BUNDLE_ID`
@@ -84,7 +85,7 @@ Run it for real with `--payload '{"dryRun":false}'`, repeatedly until `done: tru
    and generate a digest.
 4. `nitro task run digest:seedStats` (dry run) and read the counts. Then `--payload '{"dryRun":false}'` until `done`,
    so the on-by-default stats email reaches users who never opened settings.
-5. Set `DIGEST_SCHEDULER=on` first. Watch `[digest:dispatch] due=... generated=... failed=...`.
+5. Remove `DIGEST_SCHEDULER=off` first. Watch `[digest:dispatch] due=... generated=... failed=...`.
 6. Set `DIGEST_STATS_SCHEDULER=on` last: the first Monday after, every seeded user gets the stats email.
 
 ## Stats

@@ -1,6 +1,6 @@
 /**
  * Scheduled task: send the bookmark reminders that are due (utils/reminders.ts). Nothing goes out unless
- * someone set a reminder, so unlike the digests it needs no switch.
+ * someone set a reminder, so unlike the stats email it needs no switch.
  */
 
 import { initParseForBoards } from '#root/server/utils/boardUtils';

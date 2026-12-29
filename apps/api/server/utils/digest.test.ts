@@ -21,6 +21,7 @@ import Parse from 'parse/node.js';
 import { loadApnsConfig, apnsJwt, resetApnsTokenCache, sendApnsAlert, buildApnsPayload, isDeadToken, type ApnsConfig } from './apns';
 import { parsePushTokenBody, pushDigestToDevices, digestAlert } from './digestPush';
 import { userHasPlanFeature, clearUserFeatureMemo } from './plans';
+import dispatchTask from '../tasks/digest/dispatch';
 
 // ── Schedule ─────────────────────────────────────────────────────────────────
 // 07:30 in Madrid in January is 06:30 UTC; in July (CEST) it is 05:30 UTC.
@@ -350,8 +351,50 @@ async function planGatingTests() {
   await assert.rejects(userHasPlanFeature('ghost', 'aiSummaries'), (e: any) => (e.status ?? e.statusCode) === 400, 'an unknown user is a 400, not a pass');
 }
 
+// ── Dispatch: a digest someone turned on is written without any server flag ──
+// The real task against a stubbed Parse and Redis. It used to need
+// DIGEST_SCHEDULER=on, so a server without it kept a `nextRunAt` in the past.
+async function dispatchTests() {
+  process.env.VITE_PARSE_ID = 'test-app-id';
+  process.env.VITE_PARSE_JS_KEY = 'test-js-key';
+  process.env.VITE_PARSE_MASTER_KEY = 'test-master-key';
+  process.env.VITE_PARSE_URL = 'https://parse.invalid/parse';
+  (globalThis as any).redisClient = { isReady: true, set: async () => 'OK', del: async () => 1 };
+
+  const missed = '2026-12-12T06:30:00.000Z'; // 07:30 in Madrid, long gone
+  const date = (iso: string) => ({ __type: 'Date', iso });
+  const settings: any = {
+    objectId: 'settings1', user: { __type: 'Pointer', className: '_User', objectId: 'reader' }, enabled: true, aiSource: 'server',
+    frequency: 'morning', time: '07:30', weekday: 1, timezone: 'Europe/Madrid', nextRunAt: date(missed),
+  };
+  Parse.CoreManager.setRESTController({
+    ajax: async () => { throw new Error('no network in tests'); },
+    request: async (method: string, path: string, data: any) => {
+      if (method === 'PUT' && path === 'classes/digestSettings/settings1') {
+        Object.assign(settings, data);
+        return { updatedAt: new Date().toISOString() };
+      }
+      if (method === 'POST') return { objectId: 'execution1', createdAt: new Date().toISOString() };
+      if (path !== 'classes/digestSettings') return { results: [] }; // no feeds, so nothing to write about
+      const due = data?.where?.nextRunAt?.$lte;
+      return { results: due && settings.nextRunAt.iso > due.iso ? [] : [{ ...settings, className: 'digestSettings' }] };
+    },
+  } as any);
+  const run = () => (dispatchTask as any).run({}) as Promise<{ result: any }>;
+
+  process.env.DIGEST_SCHEDULER = 'off';
+  assert.deepEqual((await run()).result, { skipped: 'disabled' }, 'off is still off');
+  assert.equal(settings.nextRunAt.iso, missed);
+
+  delete process.env.DIGEST_SCHEDULER;
+  assert.deepEqual((await run()).result, { due: 1, generated: 0, empty: 1, failed: 0 }, 'runs with no flag set');
+  assert.ok(Date.parse(settings.nextRunAt.iso) > Date.now(), 'the next run is in the future again');
+  assert.equal((await run()).result.due, 0, 'and it is not due twice');
+}
+
 (async () => {
   await apnsTests();
   await planGatingTests();
+  await dispatchTests();
   console.log('digest tests passed');
 })().catch((error) => { console.error(error); process.exit(1); });

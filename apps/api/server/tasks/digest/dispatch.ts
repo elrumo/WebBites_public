@@ -7,7 +7,7 @@
  * twice. Users on device AI write their own digest and upload it.
  *
  * The Redis lock is not optional: every Nitro instance fires this cron.
- * Scheduled in nitro.config.ts but inert unless env DIGEST_SCHEDULER=on.
+ * On by default: a row is only due when its user turned the digest on. DIGEST_SCHEDULER=off stops it.
  */
 
 import { withRedisLock, saveRssTaskExecution } from '#root/server/utils/rssUtils';
@@ -22,8 +22,8 @@ const CONCURRENCY = 4;
 export default defineTask({
   meta: { name: 'digest:dispatch', description: 'Write every custom digest whose time has come' },
   async run() {
-    if (process.env.DIGEST_SCHEDULER !== 'on') {
-      console.log('[digest:dispatch] off: set DIGEST_SCHEDULER=on to write due digests');
+    if (process.env.DIGEST_SCHEDULER === 'off') {
+      console.log('[digest:dispatch] off: DIGEST_SCHEDULER=off');
       return { result: { skipped: 'disabled' } };
     }
     const startedAt = Date.now();
