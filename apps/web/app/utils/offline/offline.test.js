@@ -241,6 +241,13 @@ describe('copying the library', () => {
     await pull(library, server.deps)
     expect(library.membersOf('board00001')).toEqual([])
     expect(v1('GET', 'boards/board00001')).rejects.toThrow()
+    // Deleting it takes the password as well, so that waits for the server, and so does the folder it is in
+    await expect(v1('DELETE', 'boards/board00001')).rejects.toThrow()
+    server.boards.set('folder0001', { id: 'folder0001', name: 'F', kind: 'folder', path: [], updatedAt: '3' })
+    Object.assign(server.boards.get('board00001'), { parentId: 'folder0001', path: ['folder0001'], updatedAt: '3' })
+    await pull(library, server.deps)
+    await expect(v1('DELETE', 'boards/folder0001')).rejects.toThrow()
+    expect(library.ops).toEqual([])
   })
 
   test('a live update keeps the columns it does not carry, and drops the ones it no longer has', async () => {

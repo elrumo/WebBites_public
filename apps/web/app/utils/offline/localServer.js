@@ -304,7 +304,10 @@ export function createLocalServer({ library, userId, getUser = () => null, keepF
   }
 
   async function deleteBoard(id) {
-    const gone = [id, ...descendantsOf(id).map((board) => board.id)]
+    const inside = descendantsOf(id)
+    // Takes the password of every locked board that goes, which only the server can check.
+    if ([library.boards.get(id), ...inside].some((board) => board?.lockType === 'password')) throw new OfflineError(text('needs_connection'))
+    const gone = [id, ...inside.map((board) => board.id)]
     const name = boardName(id)
     const temporary = isTemporaryId(id) && !wasSent(library, id)
     await library.commit(together(

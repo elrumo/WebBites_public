@@ -46,7 +46,8 @@ export function assertBoardReadable(event: any, board: Parse.Object, userId: str
     throw new HTTPError({
         statusCode: 423,
         statusMessage: 'This board is locked',
-        data: { errorCode: 'BOARD_LOCKED', lockType: 'password' },
+        // Which one: deleting a folder can meet a locked board further down.
+        data: { errorCode: 'BOARD_LOCKED', lockType: 'password', board: { id: board.id, name: board.get('name') } },
     });
 }
 

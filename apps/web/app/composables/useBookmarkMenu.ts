@@ -129,9 +129,7 @@ export const useBookmarkMenu = (
     label: t('common.open'),
     icon: 'i-tabler-external-link',
     onSelect: () => {
-      const url = website.value?.url || ''
-      if (!/^https?:\/\//i.test(url)) return
-      window.open(url, '_blank', 'noopener')
+      if (!openExternal(website.value?.url)) return
       if (!store.isForeignBoardItem(website.value)) store.markOpened(website.value)
     }
   })

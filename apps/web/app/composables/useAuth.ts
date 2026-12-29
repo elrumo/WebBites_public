@@ -102,6 +102,7 @@ export const useAuth = () => {
    */
   const logout = async () => {
     // First, so a failure further down cannot leave a copy behind.
+    await useOffline().stop({ forget: true })
     clearViewCache()
     try {
       const apiUrl = getApiUrl('/api/auth/logout')

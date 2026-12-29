@@ -346,7 +346,7 @@
 
                     <div v-if="!isMusic && !isTweet && type != 'textNote'"></div>
 
-                    <div v-else-if="isTweet" class="tweet-card" v-html="getTweet()"></div>
+                    <div v-else-if="isTweet" class="tweet-card" v-html="tweet"></div>
 
                     <div v-else-if="type == 'textNote'" class="h-full">
                         <div class="card-text-note">
@@ -480,7 +480,7 @@
                             />
                             <IconBrew v-else icon="link" class="bookmark-favicon"/>
 
-                            <a class="card-link" target="_blank" :href="website.url">
+                            <a class="card-link" target="_blank" :href="httpUrl(website.url)">
                                 {{ getUrl(website.url) }}
                             </a>
                         </div>
@@ -760,7 +760,7 @@ const dragEnd = () => {
 };
 
 const goTo = (url) => {
-    window.open(url, '_blank');
+    openExternal(url);
 };
 
 const setMousePosition = () => {
@@ -823,21 +823,11 @@ const onImageError = () => {
     if (srcIndex.value < imageSources.value.length) srcIndex.value++;
 };
 
-const getTweet = () => {
-    try {
-        let tweet = props.website.noEmbedCode;
-        tweet = tweet.replace(/<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>/gi, '');
-        tweet = tweet.replace(/T\d+:\d+:\d+\.\d+Z"/g, '"');
-        tweet = tweet.replace('twitter-tweet', 'tweet');
-        return tweet;
-    } catch (error) {
-        return '';
-    }
-};
-
+const tweet = computed(() => tweetHtml(props.website.noEmbedCode));
 
 const copyToClipboard = async (text) => {
     try {
+        if (!text) throw new Error('This bookmark has no address');
         await navigator.clipboard.writeText(text);
         showAlert({message: t('bookmarks.url_copied'), type: 'info'});
     } catch (error) {
@@ -869,7 +859,7 @@ const handleCardClick = async (event) => {
         let url = props.website.url;
 
         if (props.readonly) {
-            if (event.target.tagName != 'A' && /^https?:\/\//i.test(url || '')) window.open(url, '_blank', 'noopener');
+            if (event.target.tagName != 'A') openExternal(url);
             return;
         }
 
@@ -886,14 +876,14 @@ const handleCardClick = async (event) => {
         if (event.altKey) {
             copyToClipboard(url);
         } else if(event.metaKey || event.ctrlKey) {
-            window.open(url, '_blank');
+            openExternal(url);
             if (!store.isForeignBoardItem(props.website)) store.markOpened(props.website);
         } else if (event.shiftKey) {
             checked.value = !checked.value;
         } else if (store.isForeignBoardItem(props.website)) {
             // Someone else's bookmark on a shared board: its row is theirs and
             // the modal would load it by id, so go to the page itself.
-            if (/^https?:\/\//i.test(url || '')) window.open(url, '_blank', 'noopener');
+            openExternal(url);
         } else {
             showWebsiteModal.value = true;
             let selectedCard = document.getElementById('bookmarkCard-' + props.website.objectId);
@@ -1109,11 +1099,8 @@ const getGameDeveloper = computed(() => {
     }
 });
 
-// Runs during SSR too, so no DOM: strip hrefs with a regex instead of a temp element.
-// ponytail: an <a> that already carries class= ends up with two class attrs; the browser keeps ours (first).
-const sanitizedTextNote = computed(() =>
-    (props.website.textNote || '').replace(/<a\b[^>]*>/gi, tag =>
-        tag.replace(/\shref\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, '').replace(/^<a\b/i, '<a class="disabled-link"')));
+// Runs during SSR too: `notePreviewHtml` has a way of doing it without a DOM.
+const sanitizedTextNote = computed(() => notePreviewHtml(props.website.textNote));
 
 // cachedPageImage resolves to a blob: URL once the image has been loaded and
 // converted, falling back to the original URL on first render.

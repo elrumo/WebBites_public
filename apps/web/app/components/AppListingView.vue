@@ -13,7 +13,7 @@
         <p v-if="app.subtitle" class="line-clamp-2 text-sm text-neutral-500 dark:text-neutral-400">{{ app.subtitle }}</p>
         <a
           v-if="app.developerUrl && app.developer"
-          :href="app.developerUrl"
+          :href="httpUrl(app.developerUrl)"
           target="_blank"
           rel="noopener noreferrer"
           class="app-accent text-sm hover:underline"
@@ -22,7 +22,7 @@
 
         <div v-if="installUrl" class="mt-auto flex items-center gap-3 pt-3">
           <a
-            :href="installUrl"
+            :href="httpUrl(installUrl)"
             target="_blank"
             rel="noopener noreferrer"
             class="app-install inline-flex min-h-9 items-center rounded-full px-6 text-sm font-bold text-white"
@@ -92,10 +92,10 @@
         </div>
       </dl>
       <div class="mt-2 flex gap-6 text-sm">
-        <a v-if="app.developerUrl" :href="app.developerUrl" target="_blank" rel="noopener noreferrer" class="app-accent inline-flex items-center gap-1 hover:underline">
+        <a v-if="app.developerUrl" :href="httpUrl(app.developerUrl)" target="_blank" rel="noopener noreferrer" class="app-accent inline-flex items-center gap-1 hover:underline">
           {{ $t('website_modal.app.developer_website') }}<UIcon name="i-heroicons-arrow-up-right" class="size-3.5" />
         </a>
-        <a v-if="app.privacyUrl" :href="app.privacyUrl" target="_blank" rel="noopener noreferrer" class="app-accent inline-flex items-center gap-1 hover:underline">
+        <a v-if="app.privacyUrl" :href="httpUrl(app.privacyUrl)" target="_blank" rel="noopener noreferrer" class="app-accent inline-flex items-center gap-1 hover:underline">
           {{ $t('website_modal.app.privacy_policy') }}<UIcon name="i-heroicons-arrow-up-right" class="size-3.5" />
         </a>
       </div>

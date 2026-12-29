@@ -213,9 +213,12 @@ export function useOffline() {
       registerWorker()
       return connection.start(userId)
     },
-    /** `forget`: signing out for good. Without it a session that merely ended loses nothing. */
+    /**
+     * `forget`: signing out for good. Without it a session that merely ended loses nothing.
+     * Call it before Parse signs out: a page that never started the copy has to ask whose it is.
+     */
     async stop({ forget = false } = {}) {
-      const { userId } = connection
+      const userId = connection.userId || Parse.User.current()?.id
       connection.stop()
       channel?.close()
       channel = null

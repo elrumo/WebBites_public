@@ -31,7 +31,7 @@
       <a
         v-for="(entry, n) in flat"
         :key="entry.item.id"
-        :href="entry.item.link"
+        :href="httpUrl(entry.item.link)"
         target="_blank"
         rel="noopener noreferrer"
         :data-story-id="entry.item.id"

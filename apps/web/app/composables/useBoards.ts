@@ -121,8 +121,12 @@ export const useBoards = () => {
     })
   }
 
-  const deleteBoard = async (boardId: string) => {
-    return await backendFetch(`boards/${boardId}`, { method: 'DELETE' })
+  /** A board locked with a password is deleted only with its token; a folder takes one for each in it, with commas between. */
+  const deleteBoard = async (boardId: string, unlockToken?: string | null) => {
+    return await backendFetch(`boards/${boardId}`, {
+      method: 'DELETE',
+      headers: unlockToken ? { 'x-board-unlock': unlockToken } : undefined
+    })
   }
 
   const addBookmarksToBoard = async (

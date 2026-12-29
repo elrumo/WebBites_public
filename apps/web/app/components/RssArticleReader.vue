@@ -46,11 +46,11 @@
             <span>·</span><span>{{ publishedLabel }}</span>
           </template>
           <UButton
-            v-if="activeRssItem.link"
+            v-if="articleUrl"
             size="xs"
             variant="ghost"
             icon="i-tabler-external-link"
-            :to="activeRssItem.link"
+            :to="articleUrl"
             target="_blank"
             :label="$t('rss.reader.original')"
           />
@@ -116,10 +116,10 @@
         <p class="font-medium m-0">{{ $t('rss.reader.nothing_to_read') }}</p>
         <p class="text-sm opacity-60 m-0">{{ emptyBodyExplanation }}</p>
         <UButton
-          v-if="activeRssItem.link"
+          v-if="articleUrl"
           size="sm"
           variant="soft"
-          :to="activeRssItem.link"
+          :to="articleUrl"
           target="_blank"
           :label="$t('rss.reader.open_original')"
         />
@@ -213,10 +213,12 @@ const displayedHtml = computed(() => {
   if (!item) return ''
   if (source.value === 'fullText') {
     // The file has not arrived yet — the feed's own body beats a blank pane.
-    return expandImageMarkers(fullTextHtml.value || item.rssContentHtml || '')
+    return articleHtml(expandImageMarkers(fullTextHtml.value || item.rssContentHtml || ''))
   }
-  return expandImageMarkers(item.rssContentHtml || '')
+  return articleHtml(expandImageMarkers(item.rssContentHtml || ''))
 })
+
+const articleUrl = computed(() => httpUrl(activeRssItem.value?.link))
 
 /** The two "empty" cases read very differently to a user; say which it is. */
 const emptyBodyExplanation = computed(() => {

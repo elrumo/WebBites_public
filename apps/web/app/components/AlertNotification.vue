@@ -23,7 +23,7 @@
                     <div
                         v-if="alert.description"
                         class="alert-card__description"
-                        v-html="alert.description"
+                        v-html="safeHtml(alert.description)"
                     />
 
                     <!-- A confirm alert blocks whoever is awaiting `confirmAlert`,

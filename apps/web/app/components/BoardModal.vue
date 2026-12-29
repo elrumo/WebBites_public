@@ -690,7 +690,7 @@ const save = async () => {
           await addBookmarksToBoard(response.board.id, websiteIds)
           const created = boards.value.find(b => b.id === response.board.id)
           if (created) created.bookmarkCount = (created.bookmarkCount || 0) + websiteIds.length
-          store.showAlert({ message: t('boards.added_bookmarks', { count: websiteIds.length, board: response.board.name }, websiteIds.length) })
+          store.showAlert({ message: t('boards.added_bookmarks', { count: websiteIds.length, board: mdEscape(response.board.name) }, websiteIds.length) })
         } catch (error) {
           console.error('Error adding bookmarks to the new board:', error)
           store.showAlert({ message: t('bookmark_options.add_error'), type: 'danger' })

@@ -57,7 +57,7 @@
         <a
           v-for="(item, ii) in section.items"
           :key="item.id"
-          :href="item.link"
+          :href="httpUrl(item.link)"
           target="_blank"
           rel="noopener noreferrer"
           :data-story-id="item.id"

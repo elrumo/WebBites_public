@@ -118,7 +118,7 @@
             <template v-for="(run, i) in runs" :key="i">
               <a
                 v-if="run.url"
-                :href="run.url"
+                :href="httpUrl(run.url)"
                 target="_blank"
                 rel="noopener noreferrer"
                 class="social-accent hover:underline"
@@ -204,7 +204,7 @@ const dateLabel = computed(() => {
   const date = post.value.publishedAt ? new Date(post.value.publishedAt) : null
   return date && !isNaN(date) ? date.toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }) : null
 })
-const openUrl = computed(() => post.value.canonicalUrl || webToShow.value.url)
+const openUrl = computed(() => httpUrl(post.value.canonicalUrl) || httpUrl(webToShow.value.url))
 
 // ---- Media carousel -------------------------------------------------------
 const lightboxOpen = ref(false)
@@ -226,7 +226,7 @@ onBeforeUnmount(() => emblaApi.value?.destroy())
 
 const enlarge = (index) => {
   const item = post.value.media[index]
-  if (item.kind === 'video') return window.open(openUrl.value, '_blank', 'noopener')
+  if (item.kind === 'video') return openExternal(openUrl.value)
   lightboxIndex.value = index
   lightboxOpen.value = true
 }

@@ -48,7 +48,7 @@
 
                             <UButton
                                 variant="solid"
-                                :to="webToShow.url"
+                                :to="httpUrl(webToShow.url)"
                                 target="_blank"
                                 color="neutral"
                                 icon=""
@@ -75,7 +75,7 @@
 
                         <div v-if="type == 'game' && getPlatforms" class="platforms-list">
                             <div v-for="platform in getPlatforms" color="whui" class="platform-tag">
-                                <a :href="platform.url.replace('https:', '')" target="_blank">
+                                <a :href="httpUrl(platform.url)" target="_blank">
                                     {{ platform.name }}
                                 </a>
                             </div>
@@ -110,7 +110,7 @@
                             </h6>
                             <div class="movie-genres">
                                 <div class="platform-tag" v-for="genre in genres">
-                                    <a :href="genre.url" target="_blank">
+                                    <a :href="httpUrl(genre.url)" target="_blank">
                                         {{ genre.name }}
                                     </a>
                                 </div>
@@ -124,7 +124,7 @@
                             </h6>
                             <div class="movie-genres">
                                 <img v-if="getDeveloper.logo" class="game-company-logo" :src="getDeveloper.logo.url" alt="">
-                                <a :href="getDeveloper.url" target="_blank">
+                                <a :href="httpUrl(getDeveloper.url)" target="_blank">
                                     {{ getDeveloper.name }}
                                 </a>
                             </div>
@@ -136,7 +136,7 @@
                             </h6>
                             <div class="movie-genres">
                                 <img v-if="getPublisher.logo" class="game-company-logo" :src="getPublisher.logo.url" alt="">
-                                <a :href="getPublisher.url" target="_blank">
+                                <a :href="httpUrl(getPublisher.url)" target="_blank">
                                     {{ getPublisher.name }}
                                 </a>
                             </div>
@@ -220,7 +220,7 @@
                                         v-for="game in collection.games"
                                         class="game-collection-card"
                                     >
-                                        <a :href="game.url ? game.url : ''" target="_blank">
+                                        <a :href="httpUrl(game.url)" target="_blank">
                                             <div class="game-collection-card-image">
                                                 <small v-if="game.first_release_date">
                                                     {{ getDate(game.first_release_date, { isUnixTime: true}) }}

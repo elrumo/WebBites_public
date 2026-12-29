@@ -26,7 +26,7 @@
           <span class="break-all">{{ feedToEdit.feed?.feedUrl }}</span>
           <a
             v-if="feedToEdit.feed?.siteUrl"
-            :href="feedToEdit.feed.siteUrl"
+            :href="httpUrl(feedToEdit.feed.siteUrl)"
             target="_blank"
             rel="noopener"
             class="underline w-fit"

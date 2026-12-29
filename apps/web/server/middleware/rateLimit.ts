@@ -22,7 +22,7 @@ const STRICT_AUTH_PATHS = new Set(['/api/auth/login', '/api/auth/signup', '/api/
 // any 401), verifyEmailChange, clearApiKey.
 const otherAuth = createRateLimiter('auth', 120)
 
-// findEmail / isEmailOnWaitlist / saveToWaitlist / signup. One sign-in or
+// findEmail / saveToWaitlist / signup. One sign-in or
 // waitlist flow is three or four calls.
 const authFlow = createRateLimiter('authFlow', 30)
 

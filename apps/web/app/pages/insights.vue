@@ -126,7 +126,7 @@
           <h2 class="text-sm font-semibold uppercase tracking-wider text-neutral-500 mb-4">{{ $t('insights.highlights') }}</h2>
           <ul class="grid gap-4 md:grid-cols-3">
             <li v-for="h in stats.highlights" :key="h.title">
-              <a :href="h.url || undefined" target="_blank" rel="noopener noreferrer" class="font-serif font-bold leading-snug hover:underline underline-offset-4">{{ h.title }}</a>
+              <a :href="httpUrl(h.url)" target="_blank" rel="noopener noreferrer" class="font-serif font-bold leading-snug hover:underline underline-offset-4">{{ h.title }}</a>
               <p v-if="h.summary" class="mt-1 text-sm text-neutral-600 dark:text-neutral-400 line-clamp-3">{{ h.summary }}</p>
             </li>
           </ul>

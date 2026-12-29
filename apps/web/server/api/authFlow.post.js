@@ -73,21 +73,6 @@ export default defineEventHandler(async (event) => {
 
       const Waitlist = Parse.Object.extend('waitlist');
 
-      if (funcName == 'isEmailOnWaitlist'){
-          const waitlistQuery = new Parse.Query(Waitlist);
-          waitlistQuery.equalTo("email", email);
-          const rows = await waitlistQuery.find({ useMasterKey: true });
-          // Only what the sign-up form needs: this route is anonymous, and the rows
-          // also hold the person's questionnaire answers.
-          const waitlistEntries = rows.map((row) => ({
-              objectId: row.id,
-              email: row.get('email'),
-              name: row.get('name'),
-              canCreateAccount: row.get('canCreateAccount') === true,
-          }));
-          return { waitlistEntries, canCreateAccount: waitlistEntries[0]?.canCreateAccount ?? false };
-      }
-
       if (funcName == 'saveToWaitlist'){
           // An anonymous master-key write, so it takes only what the waitlist form sends
           // (AuthModal.vue: email, name, three questionnaire answers), at sizes a person
@@ -157,7 +142,6 @@ export default defineEventHandler(async (event) => {
       }
 
       if (funcName == 'findEmail'){
-        console.log('email: ', email)
         const users = await query.equalTo("email", email).find({ useMasterKey: true });
         isNewUser = users.length == 0;
 
