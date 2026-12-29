@@ -35,6 +35,12 @@ const run = promisify(execFile);
  */
 export const MAX_AUDIO_BYTES = 100 * 1024 * 1024;
 
+/** ffmpeg stops writing a little past `bytes`: a small file can hold days of silence. */
+const stopAfter = (bytes: number) => ['-fs', String(bytes + 1024 * 1024)];
+
+/** Seconds a waveform is drawn from. The rest of a longer recording is not in it. */
+const PEAKS_SECONDS = 4 * 60 * 60;
+
 /** Content types a client sends for audio. The bytes decide, but these gate. */
 export const AUDIO_UPLOAD_TYPES = new Set([
     'audio/mpeg', 'audio/mp3', 'audio/mp4', 'audio/m4a', 'audio/x-m4a', 'audio/aac',
@@ -215,8 +221,11 @@ export async function normalizeAudio(buffer: Buffer, fileName: string): Promise<
                 '-c:a', 'aac', '-b:a', '96k',
                 // Lets a player start before the whole file has arrived.
                 '-movflags', '+faststart',
+                ...stopAfter(MAX_AUDIO_BYTES),
                 output
             ], { timeout: 10 * 60 * 1000 });
+            // Half a recording is worse than one some players cannot open.
+            if ((await fs.stat(output)).size > MAX_AUDIO_BYTES) throw new Error('too long to re-encode');
             return await fs.readFile(output);
         });
 
@@ -272,11 +281,12 @@ export async function transcriptionCopy(
                 '-i', file,
                 '-vn', '-ac', '1', '-ar', '16000',
                 '-c:a', 'aac', '-b:a', '32k',
+                ...stopAfter(OPENAI_UPLOAD_LIMIT),
                 output
             ], { timeout: 10 * 60 * 1000 });
-            return await fs.readFile(output);
+            return (await fs.stat(output)).size > OPENAI_UPLOAD_LIMIT ? null : await fs.readFile(output);
         });
-        return small.length <= OPENAI_UPLOAD_LIMIT ? { buffer: small, fileName: 'speech.m4a' } : null;
+        return small && { buffer: small, fileName: 'speech.m4a' };
     } catch (error: any) {
         console.warn('[audioFile] Could not downmix for transcription:', error?.message);
         return buffer.length <= OPENAI_UPLOAD_LIMIT ? { buffer, fileName } : null;
@@ -296,30 +306,40 @@ export async function audioPeaks(buffer: Buffer, fileName: string, bars = 64): P
     const extension = (fileName.match(AUDIO_EXTENSION)?.[1] || 'm4a').toLowerCase();
 
     try {
-        const pcm = await withTempFile(buffer, extension, async (file, dir) => {
+        const peaks = await withTempFile(buffer, extension, async (file, dir) => {
             const output = path.join(dir, 'peaks.raw');
             await run('ffmpeg', [
                 '-v', 'error', '-y',
                 '-i', file,
+                '-t', String(PEAKS_SECONDS),
                 '-vn', '-ac', '1', '-ar', '8000',
                 '-f', 's16le', output
             ], { timeout: 5 * 60 * 1000 });
-            return await fs.readFile(output);
-        });
 
-        const samples = Math.floor(pcm.length / 2);
-        if (samples < bars) return null;
+            const samples = Math.floor((await fs.stat(output)).size / 2);
+            if (samples < bars) return null;
 
-        const perBar = Math.floor(samples / bars);
-        const peaks: number[] = [];
-        for (let bar = 0; bar < bars; bar++) {
-            let sum = 0;
-            for (let i = 0; i < perBar; i++) {
-                const value = pcm.readInt16LE((bar * perBar + i) * 2) / 32768;
-                sum += value * value;
+            // A bar at a time: the samples of a long recording are hundreds of megabytes.
+            const perBar = Math.floor(samples / bars);
+            const pcm = Buffer.alloc(perBar * 2);
+            const heights: number[] = [];
+            const raw = await fs.open(output);
+            try {
+                for (let bar = 0; bar < bars; bar++) {
+                    await raw.read(pcm, 0, pcm.length, bar * pcm.length);
+                    let sum = 0;
+                    for (let i = 0; i < perBar; i++) {
+                        const value = pcm.readInt16LE(i * 2) / 32768;
+                        sum += value * value;
+                    }
+                    heights.push(Math.round(Math.sqrt(sum / perBar) * 1000) / 1000);
+                }
+            } finally {
+                await raw.close();
             }
-            peaks.push(Math.round(Math.sqrt(sum / perBar) * 1000) / 1000);
-        }
+            return heights;
+        });
+        if (!peaks) return null;
 
         // Scaled to the loudest bar: a quiet recording should still draw a
         // waveform rather than a flat line.

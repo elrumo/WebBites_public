@@ -22,7 +22,9 @@
 
 import { XMLParser } from 'fast-xml-parser';
 import { decodeHTMLAttribute, decodeHTMLStrict } from 'entities';
-import { htmlToText, sanitizeArticleHtml } from './contentExtraction';
+import { sanitizeArticleHtml } from './articleHtml';
+import { htmlToText, linkTags } from './contentExtraction';
+import { webLink } from './safeLink';
 
 // ─── Shapes ──────────────────────────────────────────────────────────────────
 
@@ -69,6 +71,10 @@ export interface DiscoveredFeedLink {
 export const RSS_CONTENT_HTML_LIMIT = 64_000;
 /** Mirrors the `websites.siteBody` cap so summaries and TTS behave identically. */
 export const RSS_CONTENT_TEXT_LIMIT = 8_000;
+/** Items read from one feed, in the order it lists them. Each becomes a row the first time it is seen. */
+export const RSS_ITEMS_LIMIT = 1_000;
+/** Feeds one page may advertise. Subscribing tries them one after the other. */
+const DISCOVERED_FEEDS_LIMIT = 30;
 
 // ─── XML plumbing ────────────────────────────────────────────────────────────
 
@@ -103,6 +109,8 @@ function many(value: any): any[] {
     if (value === undefined || value === null) return [];
     return Array.isArray(value) ? value.filter((v) => v !== null && v !== undefined) : [value];
 }
+
+const itemsOf = (value: any): any[] => many(value).slice(0, RSS_ITEMS_LIMIT);
 
 /**
  * Reads the text of a node that may be a bare string, a `{'#text': …}` object
@@ -182,13 +190,13 @@ function clampDate(date: Date): Date | null {
 
 // ─── URLs ────────────────────────────────────────────────────────────────────
 
-/** Resolves a possibly-relative feed URL against its base, or null. */
+/** Resolves a possibly-relative feed URL against its base. Null unless the result is a web address: clients open it. */
 export function resolveUrl(href: string | null | undefined, base: string | null | undefined): string | null {
     if (!href) return null;
     const value = String(href).trim();
     if (!value) return null;
     try {
-        return base ? new URL(value, base).toString() : new URL(value).toString();
+        return webLink(base ? new URL(value, base).toString() : new URL(value).toString());
     } catch {
         return null;
     }
@@ -231,38 +239,34 @@ export function looksLikeFeedXml(body: string | null | undefined): boolean {
 
 /**
  * Pulls `<link rel="alternate" type="application/rss+xml">` candidates out of a
- * page. Regex rather than jsdom on purpose: this runs on arbitrary pages during
- * subscribe, where the cost of standing up a DOM for four attributes is not
- * worth paying, and malformed head markup breaks parsers more often than it
+ * page. A tag scan rather than jsdom on purpose: this runs on arbitrary pages
+ * during subscribe, where the cost of standing up a DOM for four attributes is
+ * not worth paying, and malformed head markup breaks parsers more often than it
  * breaks a tag scan.
  */
 export function discoverFeedLinksInHtml(html: string, baseUrl: string): DiscoveredFeedLink[] {
-    if (!html) return [];
-
     const found: DiscoveredFeedLink[] = [];
     const seen = new Set<string>();
 
-    const linkTags = html.match(/<link\b[^>]*>/gi) || [];
-    for (const tag of linkTags) {
-        const rel = (tag.match(/\brel\s*=\s*["']?([^"'>\s]+)/i) || [])[1];
-        if (!rel || !/alternate/i.test(rel)) continue;
+    for (const link of linkTags(html)) {
+        if (found.length >= DISCOVERED_FEEDS_LIMIT) break;
+        if (!/alternate/i.test(link.get('rel') || '')) continue;
 
-        const type = (tag.match(/\btype\s*=\s*["']?([^"'>\s]+)/i) || [])[1] || '';
-        const href = (tag.match(/\bhref\s*=\s*["']([^"']+)["']/i) || tag.match(/\bhref\s*=\s*([^\s>]+)/i) || [])[1];
+        const type = (link.get('type') || '').trim();
+        const href = decodeHTMLAttribute(link.get('href') || '');
         // An untyped alternate whose address plainly *is* a feed still counts:
         // plenty of sites (macosicons.com's changelog, for one) omit `type`.
         // `hreflang` alternates are page translations and never match this.
-        const looksLikeFeedHref = !!href && /(\.(rss|atom|xml)|\/(feed|rss|atom))(\?|#|\/?$)/i.test(href);
+        const looksLikeFeedHref = /(\.(rss|atom|xml)|\/(feed|rss|atom))(\?|#|\/?$)/i.test(href);
         if (!/(rss|atom|rdf)\+?xml/i.test(type) && !looksLikeFeedHref) continue;
 
         const resolved = resolveUrl(href, baseUrl);
         if (!resolved || seen.has(resolved)) continue;
 
         seen.add(resolved);
-        const titleMatch = tag.match(/\btitle\s*=\s*["']([^"']*)["']/i);
         found.push({
             url: resolved,
-            title: titleMatch ? decodeHTMLAttribute(titleMatch[1]).trim() || null : null,
+            title: decodeHTMLAttribute(link.get('title') || '').trim() || null,
             mimeType: type || null,
         });
     }
@@ -390,7 +394,7 @@ function parseRss2(rss: any, feedUrl: string): ParsedFeed {
         description: plain(text(channel.description) || text(channel.subtitle)) || null,
         iconUrl: rssChannelIcon(channel, siteUrl || feedUrl),
         language: text(channel.language) || null,
-        items: many(channel.item).map((item) => parseRssItem(item, siteUrl || feedUrl)).filter(isUsableItem),
+        items: itemsOf(channel.item).map((item) => parseRssItem(item, siteUrl || feedUrl)).filter(isUsableItem),
     };
 }
 
@@ -408,7 +412,7 @@ function parseRdf(rdf: any, feedUrl: string): ParsedFeed {
         description: plain(text(channel.description)) || null,
         iconUrl: rssChannelIcon(channel, siteUrl || feedUrl),
         language: text(channel.language) || null,
-        items: many(rdf?.item).map((item) => parseRssItem(item, siteUrl || feedUrl)).filter(isUsableItem),
+        items: itemsOf(rdf?.item).map((item) => parseRssItem(item, siteUrl || feedUrl)).filter(isUsableItem),
     };
 }
 
@@ -421,6 +425,7 @@ function parseRssItem(item: any, baseUrl: string): ParsedFeedItem {
         resolveUrl(guidAsLink(item), baseUrl);
 
     const guid = text(item.guid) || link || text(item.title);
+    const body = bodyOf(rawHtml, link || baseUrl);
 
     return {
         guid,
@@ -428,8 +433,8 @@ function parseRssItem(item: any, baseUrl: string): ParsedFeedItem {
         title: plain(text(item.title)) || 'Untitled',
         author: plain(text(item.creator) || text(item.author) || authorName(item.author) || '') || null,
         publishedAt: parseFeedDate(text(item.pubDate) || text(item.date) || text(item.published) || text(item.updated)),
-        ...bodyOf(rawHtml),
-        imageUrl: itemImage(item, rawHtml, baseUrl),
+        ...body,
+        imageUrl: itemImage(item, body.contentHtml, baseUrl),
     };
 }
 
@@ -444,7 +449,7 @@ function parseAtom(feed: any, feedUrl: string): ParsedFeed {
             resolveUrl(text(feed?.icon) || text(feed?.logo), siteUrl || feedUrl) ||
             faviconFor(siteUrl || feedUrl),
         language: attr(feed, 'lang') || text(feed?.language) || null,
-        items: many(feed?.entry).map((entry) => parseAtomEntry(entry, siteUrl || feedUrl)).filter(isUsableItem),
+        items: itemsOf(feed?.entry).map((entry) => parseAtomEntry(entry, siteUrl || feedUrl)).filter(isUsableItem),
     };
 }
 
@@ -459,6 +464,7 @@ function parseAtomEntry(entry: any, baseUrl: string): ParsedFeedItem {
     const rawHtml = contentText || text(entry.summary) || '';
     const link = atomLink(entry.link, baseUrl, ['alternate', null]) || resolveUrl(text(entry.id), baseUrl);
     const guid = text(entry.id) || link || text(entry.title);
+    const body = bodyOf(rawHtml, link || baseUrl);
 
     return {
         guid,
@@ -466,8 +472,8 @@ function parseAtomEntry(entry: any, baseUrl: string): ParsedFeedItem {
         title: plain(text(entry.title)) || 'Untitled',
         author: plain(text(first(entry.author)?.name) || text(entry.author) || text(entry.creator)) || null,
         publishedAt: parseFeedDate(text(entry.published) || text(entry.updated) || text(entry.issued)),
-        ...bodyOf(rawHtml),
-        imageUrl: itemImage(entry, rawHtml, baseUrl),
+        ...body,
+        imageUrl: itemImage(entry, body.contentHtml, baseUrl),
     };
 }
 
@@ -481,9 +487,9 @@ function isUsableItem(item: ParsedFeedItem): boolean {
  * the same sanitiser the bookmark reader uses, so an item body can never carry
  * a script or an inline handler into either client.
  */
-function bodyOf(rawHtml: string): { contentHtml: string; contentText: string } {
+function bodyOf(rawHtml: string, base: string): { contentHtml: string; contentText: string } {
     if (!rawHtml) return { contentHtml: '', contentText: '' };
-    const contentHtml = sanitizeArticleHtml(rawHtml).slice(0, RSS_CONTENT_HTML_LIMIT);
+    const contentHtml = sanitizeArticleHtml(rawHtml, { base, limit: RSS_CONTENT_HTML_LIMIT });
     return { contentHtml, contentText: htmlToText(contentHtml, RSS_CONTENT_TEXT_LIMIT) };
 }
 
@@ -573,7 +579,7 @@ function faviconFor(url: string | null): string | null {
  * the first image inside the body. The body scan matters — the majority of
  * WordPress feeds ship no media element at all but open the post with a photo.
  */
-function itemImage(item: any, rawHtml: string, baseUrl: string): string | null {
+function itemImage(item: any, contentHtml: string, baseUrl: string): string | null {
     for (const node of many(item.enclosure)) {
         const type = attr(node, 'type') || '';
         const url = attr(node, 'url');
@@ -597,8 +603,9 @@ function itemImage(item: any, rawHtml: string, baseUrl: string): string | null {
         }
     }
 
-    const inBody = rawHtml.match(/<img\b[^>]*\bsrc\s*=\s*["']([^"']+)["']/i);
-    return inBody ? resolveUrl(inBody[1], baseUrl) : null;
+    // Clean markup: the address is absolute and always the first attribute.
+    const inBody = contentHtml.match(/<img src="(http[^"]+)"/);
+    return inBody ? resolveUrl(decodeHTMLAttribute(inBody[1]), baseUrl) : null;
 }
 
 function hostnameOf(url: string): string {

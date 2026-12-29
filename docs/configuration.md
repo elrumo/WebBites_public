@@ -98,6 +98,7 @@ backup connectors), `WELCOME_BOOKMARKS=false` (no sample bookmark for new accoun
 | `ACCOUNT_LOCKOUT_THRESHOLD`, `ACCOUNT_LOCKOUT_MINUTES` | 10, 5 | Wrong passwords before an account is locked, and for how long |
 | `PASSWORD_RESET_HOURS` | 24 | How long the link in a password-reset email works |
 | `BOARD_INVITES_PER_DAY`, `DIGEST_EMAILS_PER_DAY`, `SMART_BOARD_RUNS_PER_DAY`, `PAGE_SUMMARIES_PER_DAY`, `PAGE_READS_PER_DAY`, `REPROCESSED_BOOKMARKS_PER_DAY` | 30, 10, 60, 200, 500, 200 | How much each person may do in a day of what costs the server an email, an AI call or a page load. Saving is not counted here |
+| `AUDIO_STREAMS_PER_HOUR` | 60 | Articles each person can have read aloud in an hour, on top of the monthly allowance of their plan |
 | `PARSE_BIND_HOST` | every interface | The address Parse listens on (set it when Parse runs with `network_mode: host`) |
 | `PARSE_CLIENT_ADD_FIELD` | on | `false`: leave `addField` shut on the client-written classes that already exist (Parse shuts it at every start); only for a database that has all its columns |
 | `INTERNAL_API_URL` | `http://127.0.0.1:$PORT` | The API's address for calls to itself |

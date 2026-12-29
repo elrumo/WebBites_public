@@ -131,6 +131,14 @@ async function ffmpegTests() {
     check('peaks are 0..1', (peaks || []).every(p => p >= 0 && p <= 1));
     check('peaks are scaled to the loudest bar', Math.max(...(peaks || [0])) === 1);
 
+    // Loud first half, quiet second half: the bars have to come from the right places.
+    const halves = path.join(dir, 'halves.wav');
+    await run('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi',
+        '-i', "aevalsrc='if(lt(t,4),0.8,0.2)*sin(2*PI*440*t)':d=8", halves]);
+    const shape = await audioPeaks(await fs.readFile(halves), 'halves.wav', 8);
+    check('peaks follow the recording', shape?.length === 8
+        && shape.slice(0, 4).every(p => p > 0.95) && shape.slice(4).every(p => p > 0.2 && p < 0.3));
+
     // Garbage that claims to be audio: ffmpeg refuses it, and the caller gets
     // its bytes back rather than an exception.
     const junk = await normalizeAudio(Buffer.from('not audio at all'), 'lies.webm');

@@ -2,6 +2,7 @@ import { captureException } from '#root/server/utils/sentry.js';
 import { defineHandler, readBody, HTTPError } from 'nitro/h3';
 import Parse from 'parse/node.js';
 import { fetchUrl, saveBookmarkToUser } from '#root/server/utils/serverUtils.js';
+import { webLink } from '#root/server/utils/safeLink';
 import { defineRouteMeta } from 'nitro'
 
 const Websites = Parse.Object.extend("websites");
@@ -76,6 +77,10 @@ export default defineHandler(async (event) => {
 
         if (!body.userId) throw new HTTPError({ statusCode: 400, statusMessage: 'No user ID provided' });
         if (!body.mediaBookmark) throw new HTTPError({ statusCode: 400, statusMessage: 'No media bookmark provided' });
+        // It becomes part of the request to the catalogue, so it has to be the number it is there.
+        const mediaId = Number(body.mediaBookmark.id);
+        if (!Number.isSafeInteger(mediaId) || mediaId <= 0) throw new HTTPError({ statusCode: 400, statusMessage: 'Invalid media ID' });
+        body.mediaBookmark.id = mediaId;
 
         const gameService = new SaveGame();
         const result = await gameService.saveGameAsBookmark(
@@ -87,7 +92,8 @@ export default defineHandler(async (event) => {
         );
 
         return result;
-    } catch (error) {
+    } catch (error: any) {
+        if ((error?.statusCode ?? error?.status) === 400) throw error;
         console.error('[saveGame] Error saving game bookmark:', error);
         throw new HTTPError({ statusCode: 500, statusMessage: 'Error saving game bookmark' });
     }
@@ -106,7 +112,7 @@ class SaveGame {
             const user = await new Parse.Query(Parse.User).get(userId, { useMasterKey: true });
             const bookmark = new Websites();
 
-            bookmark.set("OGImage", mediaBookmark.cover.url.replaceAll('t_thumb', 't_1080p').replaceAll('//', 'https://'));
+            bookmark.set("OGImage", webLink(String(mediaBookmark.cover.url).replaceAll('t_thumb', 't_1080p').replace(/^(https?:)?\/\//, 'https://')));
 
             let gameDetails = await this.fetchGameDetails(mediaBookmark.id);
 
@@ -128,7 +134,7 @@ class SaveGame {
             let tags = gameDetails.keywords ? gameDetails.keywords.map(keyword => keyword.name) : [];
             if (gameDetails.message) return { status: 'error', error: gameDetails };
 
-            bookmark.set("url", mediaBookmark.url ? mediaBookmark.url : 'https://www.igdb.com/games/' + gameDetails.slug);
+            bookmark.set("url", webLink(mediaBookmark.url) || 'https://www.igdb.com/games/' + gameDetails.slug);
             bookmark.set("mediaTypeObject", gameDetails);
             bookmark.set("siteTitle", gameDetails.name);
             bookmark.set("tags", tags);

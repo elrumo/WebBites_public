@@ -38,6 +38,10 @@ export const CAPS = {
   pageSummary: { max: number('PAGE_SUMMARIES_PER_DAY', 200), windowSeconds: DAY },
   /** Pages a person has us fetch and read for them outside of saving; a hard one is opened in a browser. */
   pageContent: { max: number('PAGE_READS_PER_DAY', 500), windowSeconds: DAY },
+  /** Articles read aloud, on top of the plan's monthly allowance, which is counted a moment later. */
+  speech: { max: number('AUDIO_STREAMS_PER_HOUR', 60), windowSeconds: HOUR },
+  /** Times one audio address can be opened: players ask again to replay, and some ask twice to start. */
+  speechToken: { max: 6, windowSeconds: 15 * 60 },
   /** Bookmarks run through the whole pipeline again. */
   reprocess: { max: number('REPROCESSED_BOOKMARKS_PER_DAY', 200), windowSeconds: DAY },
 } satisfies Record<string, Cap>

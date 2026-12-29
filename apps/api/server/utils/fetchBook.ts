@@ -1,10 +1,11 @@
 import { aniList, aniListBook, MANGA_FIELDS } from './anilist';
 import { JSDOM } from 'jsdom';
+import { boundMarkup } from './markupScan';
 import { safeFetch, readCappedBody } from './safeUrl';
 import { bookTarget, normalizeBook, openLibraryBook, type Book } from './book';
 
 export function bookFromHtml(html: string, url: string): Book | null {
-  const dom = new JSDOM(html);
+  const dom = new JSDOM(boundMarkup(html));
   let result: Book | null = null;
   const walk = (n: any): void => {
     if (!n || typeof n !== 'object' || result) return;

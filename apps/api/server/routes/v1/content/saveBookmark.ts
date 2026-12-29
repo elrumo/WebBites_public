@@ -30,14 +30,15 @@ import { batchFindCachedWebsites } from '#root/server/utils/cacheHydration';
 import { getUserWithPlan, getBookmarkQuota } from '#root/server/utils/plans';
 import { sanitizeMetadata, shouldQueueImageProcessing, getBase64SizeKB } from '#root/server/utils/metadataUtils';
 import { sanitizeClientMetadata, mergeClientMetadata, isLoginWalledHost, ownStorageURL, sanitizePageHtml, type ClientMetadata } from '#root/server/utils/clientMetadata';
-import { safeFetch } from '#root/server/utils/safeUrl';
+import { readCappedBody, safeFetch } from '#root/server/utils/safeUrl';
+import { boundMarkup } from '#root/server/utils/markupScan';
 import { carouselImages, applyRehosted } from '#root/server/utils/socialImages';
 import type { BookmarkImage } from '#root/server/utils/bookmarkImages';
 import { resolveSocialUrl, hasSocialResolver } from '#root/server/utils/socialResolvers';
 import { applyAppListing } from '#root/server/utils/appListing';
 import { productCardOf, productFromHtml } from '#root/server/utils/productPage';
 import { log, errorLog } from '#root/server/utils/bookmarkLogger';
-import { BROWSER_HEADERS } from '#root/server/utils/contentExtraction';
+import { BROWSER_HEADERS, pageForScraper } from '#root/server/utils/contentExtraction';
 import { enrichmentContext, immediateMessages } from '#root/server/utils/enrichmentMessages';
 import { detectPdfUrl, looksLikePdfUrl, pdfTargetUrl } from '#root/server/utils/pdfUrl';
 import { resolveMediaBookmark, resolveMediaBookmarks, pool } from '#root/server/utils/mediaUrl';
@@ -477,10 +478,10 @@ export async function rehostCarousel(websiteId: string, images: BookmarkImage[])
             // user also chose. Each redirect hop is checked as well.
             const response = await withTimeout(safeFetch(image.url, { signal: AbortSignal.timeout(20_000) }), 20_000, 'carousel image fetch');
             if (!response.ok) return null;
-            const buffer = Buffer.from(await response.arrayBuffer());
             // A picture this large is a decompression bomb or a mistake, not a
             // carousel slide, and it would blow the Parse file limit anyway.
-            if (buffer.length > 15 * 1024 * 1024) return null;
+            const buffer = await readCappedBody(response, 15 * 1024 * 1024);
+            if (!buffer) return null;
 
             const extension = guessImageExtension(image.url);
             const fileName = createFileName(
@@ -1708,11 +1709,15 @@ class SaveBookmark {
                 }
 
                 // Add web scraping for HTML metadata with progressive timeout
-                const readHtml = async (html: string) => ({
-                    type: 'html',
-                    data: subType.includes('spotify') ? null : await this.setMetaData(website, url, html),
-                    html
-                });
+                const readHtml = async (page: string) => {
+                    // Everything below that parses the page gets it bounded.
+                    const html = boundMarkup(page);
+                    return {
+                        type: 'html',
+                        data: subType.includes('spotify') ? null : await this.setMetaData(website, url, html),
+                        html
+                    };
+                };
                 log(`[getWebsiteDescription] ${pageHtml ? 'Reading the client page' : 'Fetching HTML'} for URL: ${url}`);
                 metadataPromises.push(
                     withTimeout(
@@ -2018,36 +2023,7 @@ class SaveBookmark {
                     }
                 })();
 
-                // Sanitize HTML to fix malformed JSON-LD before scraping
-                // Some websites have unescaped quotes in JSON-LD that break parsing
-                let sanitizedHtml = html;
-                try {
-                    // Add timeout protection for HTML sanitization
-                    sanitizedHtml = await withTimeout(
-                        (async () => {
-                            // Find and fix malformed JSON-LD script tags
-                            const jsonLdRegex = /<script type="application\/ld\+json">([\s\S]*?)<\/script>/gi;
-                            return html.replace(jsonLdRegex, (match, jsonContent) => {
-                                try {
-                                    // Try to parse the JSON - if it fails, return the original script tag removed
-                                    JSON.parse(jsonContent);
-                                    return match; // Valid JSON, keep as-is
-                                } catch {
-                                    // Invalid JSON-LD, remove it to prevent metascraper from failing
-                                    console.log('[saveBookmark] Removing malformed JSON-LD from HTML');
-                                    return '';
-                                }
-                            });
-                        })(),
-                        5000,
-                        'HTML sanitization'
-                    );
-                } catch (sanitizeError) {
-                    // If sanitization fails or times out, use original HTML
-                    errorLog(`[saveBookmark] Error in HTML sanitization: ${sanitizeError}`);
-                    sanitizedHtml = html;
-                }
-
+                const sanitizedHtml = pageForScraper(typeof html === 'string' ? html : '');
 
                 // console.log('metadata 0: ', metadata)
                 // Add timeout protection for metascraper (10 seconds)

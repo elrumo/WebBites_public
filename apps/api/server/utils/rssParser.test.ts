@@ -22,6 +22,8 @@ import {
     discoverSiteFeedUrls,
     resolveUrl,
     feedUrlGuesses,
+    RSS_CONTENT_HTML_LIMIT,
+    RSS_ITEMS_LIMIT,
 } from './rssParser';
 
 let pass = 0, fail = 0;
@@ -299,6 +301,32 @@ check('opml: round trip preserves urls', roundTripped.every((e, i) => e.xmlUrl =
 let threwOnBadOpml = false;
 try { parseOpml('<opml version="2.0"><head/></opml>'); } catch { threwOnBadOpml = true; }
 check('opml: missing body throws', threwOnBadOpml);
+
+// ─── What a feed may put in front of a reader ────────────────────────────────
+
+const feedOf = (items: string, link = 'https://example.com/') =>
+    parseFeed(`<rss version="2.0"><channel><title>T</title><link>${link}</link>${items}</channel></rss>`, 'https://example.com/feed.xml');
+const withBody = (body: string) => feedOf(`<item><title>a</title><link>https://example.com/post/</link><description><![CDATA[${body}]]></description></item>`).items[0];
+
+check('links: only web addresses', resolveUrl('javascript:x()', 'https://example.com/') === null
+    && resolveUrl('data:text/html,x', 'https://example.com/') === null && resolveUrl('file:///x', '') === null
+    && resolveUrl('/a', 'https://example.com/b') === 'https://example.com/a');
+check('links: an item keeps no other kind', !feedOf('<item><title>a</title><link>javascript:x()</link><guid>1</guid></item>').items[0]?.link);
+const dirty = withBody('<p onclick="x()">Hi</p><script>x()</script><iframe src="https://evil.example/"></iframe><a href="javascript:x()">a</a><img src="pic.png?a=1&amp;b=2" onerror="x()">');
+check('body: clean', dirty.contentHtml === '<p>Hi</p><a>a</a><img src="https://example.com/post/pic.png?a=1&amp;b=2">');
+check('body: its first picture stands in for a missing one', dirty.imageUrl === 'https://example.com/post/pic.png?a=1&b=2');
+check('body: a player stays', withBody('<iframe src="//www.youtube.com/embed/a"></iframe>').contentHtml.includes('https://www.youtube.com/embed/a'));
+const long = withBody('<div><p>words</p>'.repeat(60_000));
+check('body: within its limit and still whole', long.contentHtml.length <= RSS_CONTENT_HTML_LIMIT
+    && long.contentHtml.split('<p>').length === long.contentHtml.split('</p>').length);
+check('items: a feed is read up to a limit', feedOf(Array.from({ length: RSS_ITEMS_LIMIT + 50 }, (_, i) => `<item><title>${i}</title><guid>${i}</guid></item>`).join('')).items.length === RSS_ITEMS_LIMIT);
+check('discovery: a page advertises only so many feeds',
+    discoverFeedLinksInHtml(Array.from({ length: 200 }, (_, i) => `<link rel="alternate" type="application/rss+xml" href="/${i}.xml">`).join(''), 'https://example.com/').length === 30);
+for (const unit of ['<link ', '<link rel="alternate" ', '<', '<!--', '<a href="']) {
+    const started = performance.now();
+    discoverFeedLinksInHtml(unit.repeat(1_000_000 / unit.length), 'https://example.com/');
+    check(`discovery: a run of "${unit}" is read in one pass`, performance.now() - started < 2_000);
+}
 
 console.log(`\nrssParser: ${pass} passed, ${fail} failed`);
 if (fail > 0) process.exit(1);

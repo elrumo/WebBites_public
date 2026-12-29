@@ -366,17 +366,14 @@ const PDF_REQUEST_HEADERS = {
 };
 
 async function requestWithTimeout(url: string, init: RequestInit, timeoutMs: number): Promise<Response | null> {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), timeoutMs);
     try {
         // safeFetch re-checks each redirect hop; `redirect: 'follow'` here used
         // to let a public URL bounce the request to an internal host.
         const { safeFetch } = await import('./safeUrl');
-        return await safeFetch(url, { ...init, signal: controller.signal });
+        // The signal stays on while the body is read: a server can answer at once and then send nothing.
+        return await safeFetch(url, { ...init, signal: AbortSignal.timeout(timeoutMs) });
     } catch {
         return null;
-    } finally {
-        clearTimeout(timer);
     }
 }
 
@@ -427,7 +424,10 @@ export async function probePdfUrl(url: string, options: ProbeOptions = {}): Prom
 
     let magic = false;
     try {
-        magic = isPdfBytes(Buffer.from(await ranged.arrayBuffer()));
+        // Servers may ignore the range and send the whole file.
+        const { readCappedBody } = await import('./safeUrl');
+        const start = await readCappedBody(ranged, MAGIC_SEARCH_WINDOW + 64, { truncate: true });
+        magic = Boolean(start && isPdfBytes(start));
     } catch {
         magic = false;
     }

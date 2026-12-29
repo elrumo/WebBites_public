@@ -19,7 +19,7 @@ import { pollFeed, extractItemContent, subscribeToUrl } from '../rssService.ts';
 import { initParseForRss } from '../rssUtils.ts';
 import { enrichmentContext, immediateMessages, aiMessages, automationMessage, queueBase, isEnrichmentContext } from '../enrichmentMessages.ts';
 import { runAutomations } from '../automations.ts';
-import { safeFetch } from '../safeUrl.ts';
+import { readCappedBody, safeFetch } from '../safeUrl.ts';
 import { trackBackground } from '../inflight.ts';
 
 Parse.initialize(process.env.VITE_PARSE_ID, process.env.VITE_PARSE_JS_KEY, process.env.VITE_PARSE_MASTER_KEY)
@@ -695,11 +695,9 @@ export const processLargeImageFile = async ({ websiteId, imageData, url, fileExt
       // stored as this bookmark's image for the user to download.
       const response = await safeFetch(String(url), { signal: AbortSignal.timeout(30_000) });
       if (!response.ok) throw new Error(`Failed to download image: ${response.statusText}`);
-      const declared = Number(response.headers.get('content-length') || 0);
-      if (declared > MAX_JOB_IMAGE_BYTES) throw new Error('Image too large');
-      const buffer = await response.arrayBuffer();
-      if (buffer.byteLength > MAX_JOB_IMAGE_BYTES) throw new Error('Image too large');
-      imageData = Buffer.from(buffer).toString('base64');
+      const buffer = await readCappedBody(response, MAX_JOB_IMAGE_BYTES);
+      if (!buffer) throw new Error('Image too large');
+      imageData = buffer.toString('base64');
     }
 
     // Get the website object

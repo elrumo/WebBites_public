@@ -12,7 +12,9 @@
  * summary for readers that show a list).
  */
 
+import { sanitizeArticleHtml } from './articleHtml';
 import { isWellFormedFeedToken } from './digestCore';
+import { webLink } from './safeLink';
 
 export { isWellFormedFeedToken };
 
@@ -72,21 +74,26 @@ export function textToHtml(text: string): string {
         .join('\n');
 }
 
-const MARKER = /\[Image:\s*([^\]]*?)\s*(https?:\/\/[^\s\]<>"']+)\s*\]/gi;
-
-const figure = (caption: string, url: string) =>
-    `<figure><img src="${url}" alt="${caption.replace(/"/g, '&quot;')}" />${caption ? `<figcaption>${caption}</figcaption>` : ''}</figure>`;
+// Bounded: a caption and its address are never longer than this, and the search for the closing bracket
+// stops at the next marker, so a text full of unfinished ones is still read once.
+const MARKER = /(<p>\s{0,20})?\[Image:((?:(?!\[Image:)[^\]]){0,3000})\](\s{0,20}<\/p>)?/gi;
 
 /** Same expansion the web reader does for older extractions (`imageMarkers.js`). */
 export function expandImageMarkers(html: string): string {
     if (!html || !html.includes('[Image:')) return html;
-    return html
-        .replace(/<p>\s*\[Image:\s*([^\]]*?)\s*(https?:\/\/[^\s\]<>"']+)\s*\]\s*<\/p>/gi, (_m, caption, url) => figure(caption, url))
-        .replace(MARKER, (_m, caption, url) => figure(caption, url));
+    return html.replace(MARKER, (whole, before = '', inside: string, after = '') => {
+        const words = inside.trim().split(/\s+/);
+        const url = words.pop() || '';
+        if (!/^https?:\/\/[^\s<>"']+$/i.test(url)) return whole;
+        const caption = words.join(' ');
+        const figure = `<figure><img src="${url}" alt="${caption.replace(/"/g, '&quot;')}" />${caption ? `<figcaption>${caption}</figcaption>` : ''}</figure>`;
+        // The paragraph goes when the marker is all there is in it.
+        return before && after ? figure : `${before}${figure}${after}`;
+    });
 }
 
 const stripTags = (html: string) =>
-    html.replace(/<[^>]*>/g, ' ').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim();
+    html.replace(/<[^>]*(?:>|$)/g, ' ').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim();
 
 // ─── Item body ───────────────────────────────────────────────────────────────
 
@@ -115,15 +122,23 @@ export function summaryHtml(summary: PublicFeedItem['aiSummary']): string {
     ].filter(Boolean).join('\n');
 }
 
+/** One article in the feed. A hundred of these make one document. */
+const BODY_LIMIT = 400_000;
+
 /**
  * The article itself, best source first: the extracted full-text file, its flat
  * text, the body the feed shipped, and that body's flat text. An item whose
  * extraction has not run (or failed) still reads as the publisher intended.
+ *
+ * Cleaned here as well as when it was stored: rows and files from before the
+ * sanitiser are still around, and this goes out to other people's readers.
  */
 export function bodyHtml(item: PublicFeedItem): string {
-    if (item.extractedHtml?.trim()) return expandImageMarkers(item.extractedHtml);
-    if (item.extractedText?.trim()) return expandImageMarkers(textToHtml(item.extractedText));
-    if (item.rssContentHtml?.trim()) return expandImageMarkers(item.rssContentHtml);
+    const clean = (html: string) =>
+        sanitizeArticleHtml(expandImageMarkers(html.slice(0, BODY_LIMIT)), { base: webLink(item.link), inputLimit: 2 * BODY_LIMIT });
+    if (item.extractedHtml?.trim()) return clean(item.extractedHtml);
+    if (item.extractedText?.trim()) return clean(textToHtml(item.extractedText));
+    if (item.rssContentHtml?.trim()) return clean(item.rssContentHtml);
     if (item.rssContentText?.trim()) return textToHtml(item.rssContentText);
     return '';
 }
@@ -131,8 +146,10 @@ export function bodyHtml(item: PublicFeedItem): string {
 /** Everything that goes in `content:encoded`. */
 export function itemContentHtml(item: PublicFeedItem): string {
     const body = bodyHtml(item);
-    const lead = item.imageUrl && !body.includes('<img') ? `<p><img src="${escapeXml(item.imageUrl)}" alt="" /></p>` : '';
-    const original = item.link ? `<p><a href="${escapeXml(item.link)}">Read the original</a></p>` : '';
+    const imageUrl = webLink(item.imageUrl);
+    const link = webLink(item.link);
+    const lead = imageUrl && !body.includes('<img') ? `<p><img src="${escapeXml(imageUrl)}" alt="" /></p>` : '';
+    const original = link ? `<p><a href="${escapeXml(link)}">Read the original</a></p>` : '';
     return [summaryHtml(item.aiSummary), lead, body, original].filter(Boolean).join('\n');
 }
 
@@ -159,12 +176,12 @@ export function renderRssFeed(options: {
         const lines = [
             '    <item>',
             `      <title>${escapeXml(item.title || 'Untitled')}</title>`,
-            item.link ? `      <link>${escapeXml(item.link)}</link>` : '',
+            webLink(item.link) ? `      <link>${escapeXml(item.link!)}</link>` : '',
             `      <guid isPermaLink="false">urn:webbites:rss:${escapeXml(item.id)}</guid>`,
             item.publishedAt ? `      <pubDate>${item.publishedAt.toUTCString()}</pubDate>` : '',
             `      <dc:creator>${escapeXml(item.author || item.sourceTitle)}</dc:creator>`,
             item.sourceTitle
-                ? `      <source url="${escapeXml(item.sourceUrl || options.siteUrl)}">${escapeXml(item.sourceTitle)}</source>`
+                ? `      <source url="${escapeXml(webLink(item.sourceUrl) || options.siteUrl)}">${escapeXml(item.sourceTitle)}</source>`
                 : '',
             `      <description>${escapeXml(itemDescription(item))}</description>`,
             `      <content:encoded>${cdata(itemContentHtml(item))}</content:encoded>`,

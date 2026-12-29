@@ -43,7 +43,7 @@ import {
     MAX_EXTRACTIONS_PER_POLL,
 } from './rssUtils';
 import type { RssDiscoveryCandidate } from '../types/rss.types';
-import { safeFetch } from './safeUrl';
+import { readCappedBody, safeFetch } from './safeUrl';
 
 const Feeds = Parse.Object.extend(RSS_FEEDS);
 const Items = Parse.Object.extend(RSS_ITEMS);
@@ -97,19 +97,13 @@ export async function fetchFeedDocument(
         if (response.status === 304) return { status: 'not-modified' };
         if (!response.ok) return { status: 'error', message: `HTTP ${response.status}` };
 
-        const length = Number(response.headers.get('content-length') || 0);
-        if (length > MAX_FEED_BODY_BYTES) {
-            return { status: 'error', message: `Feed body too large (${length} bytes)` };
-        }
-
-        const body = await response.text();
-        if (body.length > MAX_FEED_BODY_BYTES) {
-            return { status: 'error', message: 'Feed body too large' };
-        }
+        // Counted while it is read: the header can be missing or wrong, and says nothing about a compressed body.
+        const bytes = await readCappedBody(response, MAX_FEED_BODY_BYTES);
+        if (!bytes) return { status: 'error', message: 'Feed body too large' };
 
         return {
             status: 'ok',
-            body,
+            body: new TextDecoder().decode(bytes),
             etag: response.headers.get('etag'),
             lastModified: response.headers.get('last-modified'),
             finalUrl: response.url || feedUrl,

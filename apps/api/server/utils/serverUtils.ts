@@ -20,6 +20,8 @@ import { resolveUserPlan, getResolvedPlan, getBookmarkQuota, isPaidPlan, current
 import { isBillingEnabled } from './billing';
 import { assertPublicUrl, safeFetch, readCappedBody } from './safeUrl';
 import { fetchImageBytes } from './clientMetadata';
+import { stripHtmlForSpeech } from './audio-auth';
+import { withoutElements } from './markupScan';
 import { selfUrl } from './site';
 import { log } from './bookmarkLogger'
 import { HTTPError } from 'nitro/h3'
@@ -277,27 +279,10 @@ export async function getHtmlContent(
     }
 }
 
-export function removeHtmlTags(htmlString, stringLimit = 3000) {
+export function removeHtmlTags(htmlString, stringLimit = 3000): any {
     if(htmlString == undefined || htmlString == null) return '';
 
-    try {
-        // Remove content within <script> and </head> tags
-        let cleanedString = htmlString.replace(/<script[^>]*>([\s\S]*?)<\/script>/gi, '');
-        cleanedString = cleanedString.replace(/<head[^>]*>([\s\S]*?)<\/head>/gi, '');
-        cleanedString = cleanedString.replace(/<style[^>]*>([\s\S]*?)<\/style>/gi, '');
-
-        // Remove all remaining HTML tags
-        cleanedString = cleanedString.replace(/<\/?[^>]+(>|$)/g, '');
-        cleanedString = cleanedString.replace(/\\n/g, '');
-        cleanedString = cleanedString.replace(/\s\s+/g, ' ');
-        cleanedString = cleanedString.replaceAll('&nbsp', '');
-        if(stringLimit != 0) cleanedString = cleanedString.substring(0, stringLimit);
-
-        return cleanedString;
-    } catch (error) {
-        console.error('[removeHtmlTags] Error removing html: ', error);
-        return htmlString
-    }
+    return stripHtmlForSpeech(String(htmlString), stringLimit);
 }
 
 export function cleanHtml(html: string, options?: any) {
@@ -316,14 +301,13 @@ export function cleanHtml(html: string, options?: any) {
 
         // console.log('[cleanHtml] html.length 1: ', html.length);
         
-        html = options.style ? html.replace(/<style[^>]*>([\s\S]*?)<\/style>/gi, '') : html;
-        html = options.link ? html.replace(/<link[^>]*>/gi, '') : html;
-        html = options.script ? html.replace(/<script[^>]*>([\s\S]*?)<\/script>/gi, '') : html;
-        html = options.head ? html.replace(/<head[^>]*>([\s\S]*?)<\/head>/gi, '') : html;
+        // Scripts first: one can have the closing tag of another element in it.
+        html = withoutElements(html, ['style', 'script'].filter((name) => options[name]).join(' '));
+        html = withoutElements(html, ['head', 'noscript'].filter((name) => options[name]).join(' '));
+        html = options.link ? html.replace(/<link[^>]*(?:>|$)/gi, '') : html;
         html = options.class ? html.replace(/class=["'].*?["']/gi, '') : html;
         html = options.style ? html.replace(/style=["'].*?["']/gi, '') : html;
-        html = options.noscript ? html.replace(/<noscript[^>]*>([\s\S]*?)<\/noscript>/gi, '') : html;
-        html = options.meta ? html.replace(/<meta[^>]*>/gi, '') : html;
+        html = options.meta ? html.replace(/<meta[^>]*(?:>|$)/gi, '') : html;
 
         return html
     } catch (error) {

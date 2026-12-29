@@ -94,4 +94,20 @@ assert.equal(tokenFromParam(token.toUpperCase()), token);
 assert.ok(isWellFormedFeedToken(token));
 assert.ok(!isWellFormedFeedToken('../etc'));
 
+// What was stored before it was cleaned on the way in is cleaned on the way out.
+assert.equal(bodyHtml({ ...base, extractedHtml: '<p onclick="x()">Full.</p><script>x()</script><img src="a.png" onerror="x()">' }),
+    `<p>Full.</p><img src="${new URL('a.png', base.link!).href.replace(/&/g, '&amp;')}">`);
+const unsafe = renderRssFeed({ selfUrl: 's', siteUrl: 'https://site.example', now: new Date(0),
+    items: [{ ...base, link: 'javascript:x()', imageUrl: 'javascript:x()', sourceUrl: 'javascript:x()' }] });
+assert.ok(!unsafe.includes('javascript:'));
+assert.ok(unsafe.includes('<source url="https://site.example">'));
+assert.equal(expandImageMarkers('<p>[Image: A "b" https://e.com/a.png]</p>'), '<figure><img src="https://e.com/a.png" alt="A &quot;b&quot;" /><figcaption>A "b"</figcaption></figure>');
+assert.equal(expandImageMarkers('<p>See [Image: https://e.com/a.png] here</p>'), '<p>See <figure><img src="https://e.com/a.png" alt="" /></figure> here</p>');
+assert.equal(expandImageMarkers('[Image: no address]'), '[Image: no address]');
+for (const unit of ['[Image: ', '<p> [Image:', '[Image:' + ' '.repeat(1_000), '[Image: a b ']) {
+    const started = performance.now();
+    expandImageMarkers(unit.repeat(Math.ceil(400_000 / unit.length)));
+    assert.ok(performance.now() - started < 2_000, unit);
+}
+
 console.log('rssPublicFeed: ok');

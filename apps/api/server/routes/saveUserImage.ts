@@ -4,7 +4,9 @@ import { compressBase64Image, createFileName, extractColorsFromImgBuffer, saveSi
 import { MAX_IMAGES, unionTags, type BookmarkImage } from '#root/server/utils/bookmarkImages';
 import { ownStorageURL } from '#root/server/utils/clientMetadata';
 import { contentTypeFor, toWebSafeImage, unsupportedFormatMessage } from '#root/server/utils/imageFormat';
+import { getUserWithPlan, getBookmarkQuota } from '#root/server/utils/plans';
 import { resolveActingUserId } from '#root/server/utils/requireUser';
+import { safeLink } from '#root/server/utils/safeLink';
 import { safeFetch } from '#root/server/utils/safeUrl';
 import { fetchImageBytes } from '../utils/clientMetadata';
 
@@ -201,23 +203,28 @@ export default defineHandler(async (event) => {
         }
 
         pageTitle = pageTitle || '';
-        url = url || imageUrl || '';
+        url = safeLink(url) || safeLink(imageUrl) || '';
         tags = tags || [];
 
         let user: Parse.User;
+        let plan: Parse.Object | null;
         let fallbackUrlOnly = false;
 
         try {
-            if (userId) {
-                let userQuery = new Parse.Query(Parse.User);
-                user = await userQuery.get(userId, { useMasterKey: true });
-                if (!user) {
-                    return { error: 'User not found', status: 404 };
-                }
+            ({ user, plan } = await getUserWithPlan(userId) as { user: Parse.User; plan: Parse.Object | null });
+            if (!user) {
+                return { error: 'User not found', status: 404 };
             }
         } catch (error: any) {
             console.error("Error fetching user:", error);
-            return { error: 'Failed to fetch user', details: error.message, status: 500 };
+            return { error: 'Failed to fetch user', status: 500 };
+        }
+
+        if (getBookmarkQuota(user, plan).exceeded) {
+            return {
+                error: 'You have reached your website limit. Upgrade your account to save more bookmarks.',
+                status: 402
+            };
         }
 
         // Nothing uploaded: fetch the remote image ourselves, as before.
@@ -298,7 +305,7 @@ export default defineHandler(async (event) => {
                 console.error('[saveUserImage] Error saving file:', error);
                 // One bad picture out of several should not lose the others.
                 if (pending.length === 1) {
-                    return { error: 'Failed to save file', details: error.message, status: 500 };
+                    return { error: 'Failed to save file', status: 500 };
                 }
             }
         }
@@ -394,7 +401,6 @@ export default defineHandler(async (event) => {
             console.error("Error saving website data:", error);
             return {
                 error: 'Failed to save website data',
-                details: error.message,
                 status: 500
             };
         }
@@ -428,7 +434,6 @@ export default defineHandler(async (event) => {
         console.error("Unexpected error:", error);
         return {
             error: 'Internal server error',
-            details: error.message,
             status: 500
         };
     }

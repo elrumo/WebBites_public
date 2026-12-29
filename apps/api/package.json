@@ -34,6 +34,8 @@
     "test:clientMetadata": "tsx server/utils/clientMetadata.test.ts",
     "test:contentExtraction": "tsx server/utils/contentExtraction.test.ts",
     "test:rssParser": "tsx server/utils/rssParser.test.ts",
+    "test:articleHtml": "tsx server/utils/articleHtml.test.ts",
+    "test:markupScan": "tsx server/utils/markupScan.test.ts",
     "test:rssUtils": "tsx server/utils/rssUtils.test.ts",
     "test:audioFile": "tsx server/utils/audioFile.test.ts",
     "test:audioAuth": "tsx server/utils/audio-auth.test.ts",
