@@ -27,9 +27,30 @@ The first account becomes administrator. Give the installer your email (`INITIAL
 else can. Right after that sign-up, WebBites asks who else may create an account: anyone, only the
 addresses or domains you list (`ana@example.com`, `@mycompany.com`), or nobody. Change it later in
 /admin → Settings → "Who can create an account" (or set `SIGNUP_MODE` = `open` | `allowlist` | `closed` and
-`SIGNUP_ALLOWLIST` in `.env`, which locks the field). It applies to email and Sign in with Apple sign-ups;
-existing accounts are unaffected. For a server that should not be reachable at all, put it behind a VPN or an
+`SIGNUP_ALLOWLIST` in `.env`, which locks the field). It applies to email and Sign in with Apple sign-ups,
+whether they come through the API or straight to Parse; existing accounts are unaffected. For a server that should not be reachable at all, put it behind a VPN or an
 authenticating proxy.
+
+## Who can read what
+
+Clients talk to Parse directly, with keys that ship in every app, so Parse itself decides. Each class is
+listed in `apps/parse/src/classAccess.js` with what a signed-in person may do with it, and a class that is
+not listed there is only for the servers (CI fails when one is missing). Within a class people reach their
+own rows only, whatever a query asks for. Parse applies the list at every start, so an older database is
+tightened by the update.
+
+To look for accounts and rows that an earlier version let in (administrators, rows without an owner, rows
+other people could change), run this in the `parse` container. It only reads, unless you add `--fix`:
+
+```bash
+docker compose exec parse node scripts/audit-access.js
+```
+
+## Changing a password
+
+A new password ends every other sign-in of that account: its Parse sessions, and the keys the web app and
+the browser extensions got when they signed in. Keys made by hand under Settings → Developer, and
+assistants connected over MCP, keep working until they are revoked there.
 
 ## Telemetry
 
@@ -41,7 +62,8 @@ anywhere beyond the sites themselves.
 ## Fetching pages
 
 The server fetches the addresses users save. It refuses private and loopback addresses, including after
-redirects. The screenshot service re-checks every request its browser makes and runs on its own network
+redirects, and connects to the address it checked. Stored pages and images that can hold scripts (HTML, SVG,
+XML) are served sandboxed. The screenshot service re-checks every request its browser makes and runs on its own network
 with only the API.
 
 ## Updates
