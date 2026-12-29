@@ -15,10 +15,18 @@ const notFound = () => new Parse.Error(Parse.Error.OBJECT_NOT_FOUND, 'Object not
 const pointerTo = (user) => Parse.User.createWithoutData(user.id);
 
 /** beforeSave: a new row belongs to whoever saves it; an existing one can't be taken, given away or opened up. */
+// Addresses that carry script or content instead of naming a page. Same rule as the API's utils/safeLink.ts.
+const isUnsafeLink = (url) => typeof url === 'string'
+  && /^(?:javascript|vbscript|data|blob|file|filesystem|view-source):/i.test(url.replace(/[\u0000-\u0020\u007f-\u009f]/g, ''));
+
 function guardOwnedSave(request) {
   if (request.master) return;
   const { object, original, user } = request;
   if (!user) throw forbidden('Sign in to save this.');
+  // The link is followed later, also by the people a board is shared with.
+  if (object.dirty('url') && isUnsafeLink(object.get('url'))) {
+    throw new Parse.Error(Parse.Error.VALIDATION_ERROR, 'This is not the address of a page.');
+  }
 
   if (!original) {
     const owner = object.get('user');

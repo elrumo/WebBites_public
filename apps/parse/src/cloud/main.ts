@@ -5,6 +5,7 @@ require('./userFuncs.js')
 require('./newMain.js')
 require('./notifications.js')
 require('./boardPulses.js')
+require('./fileHeaders.js')
 
 const MAX_NOTE_LENGTH = 1_000_000;
 

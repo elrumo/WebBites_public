@@ -28,9 +28,23 @@ guardOwnedSave({ object, user: user('me'), master: false });
 assert.equal(object.get('user').id, 'me', 'a row without an owner is yours');
 refuses(() => guardOwnedSave({ object: row({ user: user('you') }), user: user('me'), master: false }), 119);
 refuses(() => guardOwnedSave({ object: row({ user: user('you') }), master: false }), 119);
+
+// Links.
+for (const url of ['javascript:alert(1)', ' JavaScript:alert(1)', 'java\nscript:alert(1)', 'data:text/html,x']) {
+  refuses(() => guardOwnedSave({ object: row({ url }), user: user('me'), master: false }), 142);
+}
+for (const url of ['https://a.test', 'a.test', '', 'webbites://note/1']) guardOwnedSave({ object: row({ url }), user: user('me'), master: false });
 object = row({ user: user('you') });
 guardOwnedSave({ object, master: true });
 assert.equal(object.getACL(), null, 'the servers are not limited');
+
+// Stored files: markup is shown without scripts or an origin, everything else as it is.
+const { fileHeaders } = require('../src/cloud/fileHeaders');
+for (const name of ['page.html', 'x.HTM', 'icon.svg', 'parseUser=a_fileName=b.html', 'feed.xml']) {
+  assert.match(fileHeaders(name)['Content-Security-Policy'], /^sandbox; default-src 'none'/, name);
+}
+for (const name of ['photo.png', 'paper.pdf', 'html', '', undefined]) assert.equal(fileHeaders(name)['Content-Security-Policy'], undefined);
+assert.equal(fileHeaders('photo.png')['X-Content-Type-Options'], 'nosniff');
 
 // Existing rows.
 const original = stored({ user: pointer('me') });
