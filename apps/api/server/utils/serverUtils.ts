@@ -3,7 +3,6 @@ import { enqueueJob } from './jobs/index'
 import sharp from 'sharp';
 import { getOpenAI, getTextModel } from '#root/server/utils/aiClients';
 import { parseModelJson } from './modelJson.js';
-import https from 'https';
 import { promises as dns } from 'node:dns';
 import { unlink } from 'node:fs/promises';
 import { sendMail } from './mailer';
@@ -546,9 +545,6 @@ export async function fetchUrl(url: string, options: any = {}, funcName: string 
     try {
         const data = await $fetch(url, {
             signal: controller.signal,
-            agent: new https.Agent({
-                rejectUnauthorized: false
-            }),
             onRequest({ options }) {
                 // console.log(`[fetchUrl] Making request to ${url}`, {
                 //     method: options.method || 'GET',
@@ -646,9 +642,6 @@ export async function fetchUrlWithProgressiveTimeout(
             
             const response = await safeFetch(url, {
                 signal: controller.signal,
-                agent: new https.Agent({
-                    rejectUnauthorized: false
-                }),
                 ...options
             });
 

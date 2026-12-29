@@ -6,6 +6,7 @@
  */
 
 import { siteUrl } from './site';
+import { fetchStoredFile } from './clientMetadata';
 import Parse from 'parse/node.js';
 import crypto from 'crypto';
 import { makeOwnerAcl } from './boardUtils';
@@ -104,7 +105,7 @@ export async function findEnabledByToken(token: string): Promise<Parse.Object | 
 async function fetchExtracted(url: string | null): Promise<string | null> {
     if (!url || !/^https?:\/\//i.test(url)) return null;
     try {
-        const response = await fetch(url, { signal: AbortSignal.timeout(FILE_TIMEOUT_MS) });
+        const response = await fetchStoredFile(url, [], { signal: AbortSignal.timeout(FILE_TIMEOUT_MS) });
         if (!response.ok) return null;
         return (await response.text()).slice(0, FILE_MAX_CHARS);
     } catch {

@@ -1,7 +1,6 @@
 import Tesseract from 'tesseract.js';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
-import { toInternalUrl } from './internalUrl';
 import { log } from './bookmarkLogger'
 
 // Language data: the .traineddata files shipped in the image (the working directory), or whatever
@@ -90,24 +89,11 @@ async function createAndAddWorker(scheduler: Tesseract.Scheduler, workerId: numb
     scheduler.addWorker(worker);
 }
 
-export async function extractTextFromImage(input: string | Buffer): Promise<string> {
+export async function extractTextFromImage(image: Buffer): Promise<string> {
     try {
         const perfInit = performance.now();
-        let nodeBuffer: Buffer;
-
-        if (typeof input === 'string') {
-            // URL path (existing logic)
-            const response = await fetch(toInternalUrl(input));
-            const arrayBuffer = await response.arrayBuffer();
-            const imageBuffer = new Uint8Array(arrayBuffer);
-            nodeBuffer = Buffer.from(imageBuffer);
-        } else {
-            // Buffer path (faster, no fetch)
-            nodeBuffer = input;
-        }
-
         const scheduler = await initTesseractScheduler();
-        const result = await scheduler.addJob('recognize', nodeBuffer);
+        const result = await scheduler.addJob('recognize', image);
         jobCount++;
 
         const htmlText = convertOcrToHtml(result.data);
