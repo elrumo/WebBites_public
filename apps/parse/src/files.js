@@ -44,6 +44,19 @@ function validateFilename(filename) {
   }
 }
 
+const MARKUP_NAME = /\.(html?|xhtml|xht|svgz?|xml|xsl|mhtml?)$/i;
+const MARKUP_TYPE = /html|xml|svg|multipart|message\//i;
+
+/**
+ * The content type to store a file with. An object store serves a file as whatever type it was uploaded with,
+ * and the uploader says which: `notes.txt` sent as text/html would open as a page of the site. Files named as
+ * markup are served sandboxed (src/cloud/fileHeaders.js, and the proxy's /s3 rule), which goes by the name.
+ */
+function storedType(filename, contentType) {
+  if (!contentType || MARKUP_NAME.test(String(filename)) || !MARKUP_TYPE.test(String(contentType))) return contentType;
+  return 'application/octet-stream';
+}
+
 /** Parse's own file router expects a Parse.Error (a string would surface as a 500). */
 function asParseError(message) {
   if (!message) return null;
@@ -78,7 +91,7 @@ function buildFilesAdapter({ databaseURI }) {
   const prefix = env.str('S3_PREFIX', 'parse/').replace(/^\/+/, '');
   const publicUrl = env.trimSlash(env.required('S3_PUBLIC_URL', 'the URL browsers use to reach the storage, e.g. https://example.com/s3'));
 
-  return new S3Adapter({
+  const adapter = new S3Adapter({
     bucket,
     region: env.str('S3_REGION', 'auto'),
     bucketPrefix: prefix,
@@ -107,6 +120,9 @@ function buildFilesAdapter({ databaseURI }) {
     },
     validateFilename: (filename) => asParseError(validateFilename(filename)),
   });
+  const createFile = adapter.createFile.bind(adapter);
+  adapter.createFile = (filename, data, contentType, options) => createFile(filename, data, storedType(filename, contentType), options);
+  return adapter;
 }
 
-module.exports = { driver, buildFilesAdapter, validateFilename, ALLOWED_FILE_EXTENSIONS };
+module.exports = { driver, buildFilesAdapter, validateFilename, storedType, ALLOWED_FILE_EXTENSIONS };
