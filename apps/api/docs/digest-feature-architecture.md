@@ -24,6 +24,7 @@ Tests: `npm run test:digest`.
 subscriptions (not older than `subscribedAt`), at most 6 per feed and 48 overall, then one LiteLLM call
 (`AI_WRITING_MODEL`, or the default text model; 4000 max tokens, JSON answer, user's `aiLanguage`). The model only returns ids, grouping, headline
 and one-line blurbs; titles, links and images are copied from the candidates by id so it cannot invent a link.
+A writing model the endpoint refuses (400 or 404: it does not serve it) is followed by the default text model.
 An unusable answer or a failed call falls back to `buildFallbackDigest` (one section per busiest feed), so a
 due digest is never simply missing. Manual "write now" has a 10 minute cooldown.
 

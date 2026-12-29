@@ -250,27 +250,33 @@ export interface GenerateResult {
   emailed: boolean;
 }
 
-/** One model call for the digest text. Returns null on any failure so the fallback can step in. */
-async function writeWithAi(candidates: CandidateItem[], frequency: DigestFrequency, language: string, period: { from: Date; to: Date }): Promise<DigestPayload | null> {
-  try {
-    const model = getTextModel(aiWritingModel());
-    const completion = await getOpenAI('digest').chat.completions.create(
-      {
-        model,
-        messages: buildDigestMessages(candidates, frequency, language),
-        max_tokens: DIGEST_MAX_TOKENS,
-        temperature: 0.5,
-      } as any,
-      { timeout: 90_000, maxRetries: 1 },
-    );
-    const answer = completion?.choices?.[0]?.message?.content || '';
-    const payload = parseDigestAnswer(answer, candidates, period, model);
-    if (!payload) console.error('[digest] model answer unusable, using the fallback. finish:', completion?.choices?.[0]?.finish_reason);
-    return payload;
-  } catch (error: any) {
-    console.error('[digest] model call failed, using the fallback:', error?.status || '', error?.message);
-    return null;
+/**
+ * The digest text from the model. Returns null on any failure so the fallback can step in.
+ * A model the endpoint does not serve is refused at once (LiteLLM 400, OpenAI 404), so that case moves on to
+ * the default text model. Nothing slower does: the dispatcher's lock has no room for a second long call.
+ */
+export async function writeWithAi(candidates: CandidateItem[], frequency: DigestFrequency, language: string, period: { from: Date; to: Date }): Promise<DigestPayload | null> {
+  for (const model of new Set([getTextModel(aiWritingModel()), getTextModel()])) {
+    try {
+      const completion = await getOpenAI('digest').chat.completions.create(
+        {
+          model,
+          messages: buildDigestMessages(candidates, frequency, language),
+          max_tokens: DIGEST_MAX_TOKENS,
+          temperature: 0.5,
+        } as any,
+        { timeout: 90_000, maxRetries: 1 },
+      );
+      const answer = completion?.choices?.[0]?.message?.content || '';
+      const payload = parseDigestAnswer(answer, candidates, period, model);
+      if (!payload) console.error(`[digest] ${model} answer unusable, using the fallback. finish:`, completion?.choices?.[0]?.finish_reason);
+      return payload;
+    } catch (error: any) {
+      console.error(`[digest] ${model} call failed:`, error?.status || '', error?.message);
+      if (error?.status !== 400 && error?.status !== 404) return null;
+    }
   }
+  return null;
 }
 
 export async function storeDigest(userId: string, payload: DigestPayload, trigger: 'scheduled' | 'manual' | 'device'): Promise<Parse.Object> {

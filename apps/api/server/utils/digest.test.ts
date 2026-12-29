@@ -13,6 +13,8 @@ import { computeBookmarkStats, computeStreaks, classifyBookmarker, type StatsRow
 import { statsDigestEmail } from '../../emailTemplates/statsDigestTemplate';
 import crypto from 'node:crypto';
 import { EventEmitter } from 'node:events';
+import { createServer } from 'node:http';
+import type { AddressInfo } from 'node:net';
 import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -22,6 +24,7 @@ import { loadApnsConfig, apnsJwt, resetApnsTokenCache, sendApnsAlert, buildApnsP
 import { parsePushTokenBody, pushDigestToDevices, digestAlert } from './digestPush';
 import { userHasPlanFeature, clearUserFeatureMemo } from './plans';
 import dispatchTask from '../tasks/digest/dispatch';
+import { writeWithAi } from './digest';
 
 // ── Schedule ─────────────────────────────────────────────────────────────────
 // 07:30 in Madrid in January is 06:30 UTC; in July (CEST) it is 05:30 UTC.
@@ -392,9 +395,56 @@ async function dispatchTests() {
   assert.equal((await run()).result.due, 0, 'and it is not due twice');
 }
 
+// ── AI writing: a writing model the endpoint does not serve ──────────────────
+// webbites.io's default named a model its proxy does not list. The proxy answers
+// 400 at once, and the digest was then silently the no-AI one.
+async function aiWritingModelTests() {
+  let asked: string[] = [];
+  let reply: (model: string) => [number, unknown];
+  const server = createServer(async (req, res) => {
+    let body = '';
+    for await (const chunk of req) body += chunk;
+    const { model } = JSON.parse(body);
+    asked.push(model);
+    const [status, json] = reply(model);
+    res.writeHead(status, { 'content-type': 'application/json', 'x-should-retry': 'false' }).end(JSON.stringify(json));
+  });
+  await new Promise<void>((done) => server.listen(0, '127.0.0.1', done));
+  const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+  const env = { ...process.env };
+  Object.assign(process.env, { AI_API_STYLE: 'openai', AI_API_KEY: 'test', AI_API_BASE_URL: base, AI_TEXT_MODEL: 'default-model', AI_WRITING_MODEL: 'gone-model' });
+  const logError = console.error;
+  console.error = () => { };
+  const refused: [number, unknown] = [400, { error: { message: 'There are no healthy deployments for this model' } }];
+  const written: [number, unknown] = [200, { choices: [{ finish_reason: 'stop', message: { content: answer } }] }];
+  const write = () => { asked = []; return writeWithAi(candidates, 'morning', 'English', period); };
+  try {
+    reply = (model) => (model === 'gone-model' ? refused : written);
+    assert.deepEqual((await write())?.ai, { source: 'server', model: 'default-model' }, 'the default text model writes it instead');
+    assert.deepEqual(asked, ['gone-model', 'default-model']);
+
+    reply = () => refused;
+    assert.equal(await write(), null, 'both refused: the no-AI digest steps in');
+
+    reply = () => [500, { error: { message: 'down' } }];
+    assert.equal(await write(), null);
+    assert.deepEqual(asked, ['gone-model'], 'a slow or broken endpoint is not asked twice');
+
+    delete process.env.AI_WRITING_MODEL;
+    reply = () => refused;
+    await write();
+    assert.deepEqual(asked, ['default-model'], 'one model configured, one call');
+  } finally {
+    process.env = env;
+    console.error = logError;
+    server.close();
+  }
+}
+
 (async () => {
   await apnsTests();
   await planGatingTests();
   await dispatchTests();
+  await aiWritingModelTests();
   console.log('digest tests passed');
 })().catch((error) => { console.error(error); process.exit(1); });
