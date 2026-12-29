@@ -1,6 +1,7 @@
 const fetch = require('node-fetch');
 const Sentry = require("@sentry/node");
 const { normaliseTodoState, openedChanged } = require('../todoState');
+const { guardOwnedSave, guardOwnedDelete } = require('./ownership.js');
 // const { nodeProfilingIntegration } = require("@sentry/profiling-node");
 
 
@@ -40,6 +41,7 @@ async function getOrCreateUsageStats(user, monthStr) {
     stats.set('user', user);
     stats.set('month', monthStr);
     stats.set('bookmarksThisMonth', 0);
+    stats.setACL(new Parse.ACL()); // master key only
     await stats.save(null, { useMasterKey: true });
     return stats;
 }
@@ -285,6 +287,7 @@ function guardServerExtracted(request) {
 }
 
 Parse.Cloud.beforeSave("websites", async (request) => {
+    guardOwnedSave(request);
     // Not inside the try below: unlike the title default, this must not be
     // skipped by an error.
     guardServerExtracted(request);
@@ -310,6 +313,8 @@ Parse.Cloud.afterSave("websites", async (request) => {
 })
 
 Parse.Cloud.beforeDelete("websites", async (request) => {
+    guardOwnedDelete(request);
+
     let msgs = [];
 
     // The whole account is being deleted. Unpicking this bookmark from the

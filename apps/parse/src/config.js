@@ -77,6 +77,10 @@ const config = {
     duration: env.int('ACCOUNT_LOCKOUT_MINUTES', 5),
     unlockOnPasswordReset: true,
   },
+  passwordPolicy: {
+    // The link in a "forgot password" email. Without this it works until it is used, however old the email.
+    resetTokenValidityDuration: env.int('PASSWORD_RESET_HOURS', 24) * 60 * 60,
+  },
   preserveFileName: true,
   maxUploadSize: env.int('MAX_UPLOAD_MB', 500) * 1024 * 1024,
   fileUpload: {
@@ -88,7 +92,8 @@ const config = {
     enableForAuthenticatedUser: true,
   },
   liveQuery: {
-    classNames: ['_User', '_Session', 'bookmarksToImport', 'feedback', 'ImportSession', 'plans', 'spaces', 'userOptions', 'waitlist', 'websites', 'boardPulses'],
+    // Only what a client subscribes to: every event on these is offered to every open socket.
+    classNames: ['_User', 'bookmarksToImport', 'feedback', 'ImportSession', 'userOptions', 'websites', 'boardPulses'],
     ...(redisLiveQueryUrl ? { redisURL: redisLiveQueryUrl } : {}),
   },
   startLiveQueryServer: true,

@@ -1,4 +1,5 @@
 const { assignAdminToNewUser } = require('./instance.js');
+const { assertSignupAllowed } = require('./signupPolicy.js');
 const { markWaitlistAccountCreated } = require('./notifications.js');
 
 // Parse.Cloud.beforeDelete(Parse.User, async (request) => {
@@ -133,7 +134,10 @@ Parse.Cloud.beforeSave(Parse.User, async (request) => {
         return;
     }
 
-    console.log("FIRST TIME USER: ", user);
+    // The API checks this before it creates an account; a client can also ask Parse directly.
+    if (!request.master) await assertSignupAllowed(user);
+
+    console.log("FIRST TIME USER: ", user.get('username') ? 'with a username' : 'without a username');
 
     // With billing off (the self-hosted default) there are no plans: everyone is unlimited
     // and no `plans` row exists. A billing overlay sets BILLING_PROVIDER and, with it,
@@ -152,6 +156,7 @@ Parse.Cloud.beforeSave(Parse.User, async (request) => {
 
         websiteUrlsPointer = new WebsiteUrls();
         websiteUrlsPointer.set('urls', []);
+        websiteUrlsPointer.setACL(new Parse.ACL()); // master key only
         await websiteUrlsPointer.save(null, { useMasterKey: true });
 
         user.set('websiteUrls', websiteUrlsPointer);
