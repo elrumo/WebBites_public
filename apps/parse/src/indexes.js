@@ -14,6 +14,11 @@ const { MongoClient } = require('mongodb');
 const unique = { unique: true };
 const INDEXES = {
   _Session: [[{ _session_token: 1 }]],
+  // One App Store subscription, one account. Only accounts that have one are in it.
+  _User: [[
+    { appStoreOriginalTransactionId: 1 },
+    { unique: true, partialFilterExpression: { appStoreOriginalTransactionId: { $type: 'string' } } },
+  ]],
   websites: [
     [{ _p_user: 1, _updated_at: -1 }], // the apps' sync
     [{ _p_user: 1, _created_at: -1 }],
