@@ -3,8 +3,8 @@
  * A client works on its own rows, whatever the row's ACL says.
  *
  * Clients save some classes straight to Parse with the user's session. A row's `user` pointer decides
- * whose library it shows up in, and Parse does not check it: without this, anyone could save a row into
- * somebody else's account, and a row that was once saved without an ACL was open to everybody.
+ * whose library it shows up in, which Parse leaves to the app to check. This is that check, and it also
+ * covers rows from before every save had an ACL.
  *
  * The servers use the master key and are not limited here.
  */

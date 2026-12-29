@@ -16,7 +16,7 @@ defineRouteMeta({
 
 export default defineHandler(async (event) => {
   const userId = await resolveActingUserId(event);
-  const body = (await readBody(event).catch(() => ({}))) || {};
+  const body: any = (await readBody(event).catch(() => ({}))) || {};
   if (body.kind === 'stats' || body.kind === 'digest') {
     await requireCap('digestEmail', userId, 'You have asked for a lot of emails today. Try again tomorrow.');
   }
