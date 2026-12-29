@@ -224,8 +224,9 @@ services:
 
   # ---- optional: profile "rustfs" ----------------------------------------------------------------
   rustfs:
-    # S3-compatible object storage. Pin a release here once you have picked one.
-    image: rustfs/rustfs:latest
+    # S3-compatible object storage, pinned to a release so an image change cannot
+    # arrive unnoticed. Bump this deliberately when you want a newer RustFS.
+    image: rustfs/rustfs:1.1.0
     profiles: [rustfs]
     <<: [*restart, *logging]
     environment:

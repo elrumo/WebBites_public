@@ -22,6 +22,8 @@ spec:
         - name: rustfs
           image: {{ .Values.rustfs.image }}
           imagePullPolicy: {{ .Values.image.pullPolicy }}
+          securityContext:
+            {{- include "webbites.datastoreSecurity" . | nindent 12 }}
           env:
             {{- include "webbites.secretEnv" (dict "ctx" . "name" "RUSTFS_ACCESS_KEY") | nindent 12 }}
             {{- include "webbites.secretEnv" (dict "ctx" . "name" "RUSTFS_SECRET_KEY") | nindent 12 }}
@@ -84,6 +86,8 @@ spec:
         - name: init
           image: {{ .Values.rustfs.initImage }}
           imagePullPolicy: {{ .Values.image.pullPolicy }}
+          securityContext:
+            {{- include "webbites.containerSecurity" . | nindent 12 }}
           env:
             {{- include "webbites.secretEnv" (dict "ctx" . "name" "AWS_ACCESS_KEY_ID" "key" "RUSTFS_ACCESS_KEY") | nindent 12 }}
             {{- include "webbites.secretEnv" (dict "ctx" . "name" "AWS_SECRET_ACCESS_KEY" "key" "RUSTFS_SECRET_KEY") | nindent 12 }}

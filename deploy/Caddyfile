@@ -57,6 +57,15 @@
 
 	# --- object storage, when the `rustfs` profile is on -----------------------------------------
 	handle_path /s3/* {
+		# Stored files share this origin, so a file a browser would run as a page
+		# of this address must not be able to act as the site or as Parse. Markup
+		# (html, svg, xml, …) is served sandboxed with no origin of its own; other
+		# types (PDF, images, audio, video) are left alone so the browser still
+		# shows them. Parse applies the same rule to the files it serves
+		# (apps/parse/src/cloud/fileHeaders.js — keep the extension list in step).
+		header X-Content-Type-Options nosniff
+		@markup path_regexp (?i)\.(html?|xhtml|xht|svgz?|xml|xsl|mhtml?)$
+		header @markup Content-Security-Policy "sandbox; default-src 'none'; img-src data: https: http:; media-src data: https: http:; font-src data: https: http:; style-src 'unsafe-inline' https: http:"
 		reverse_proxy rustfs:9000
 	}
 

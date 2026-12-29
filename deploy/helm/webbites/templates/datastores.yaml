@@ -24,6 +24,8 @@ spec:
           # A single node is enough: nothing here uses transactions or change streams.
           image: {{ .Values.mongodb.image }}
           imagePullPolicy: {{ .Values.image.pullPolicy }}
+          securityContext:
+            {{- include "webbites.datastoreSecurity" . | nindent 12 }}
           ports:
             - name: mongodb
               containerPort: 27017
@@ -87,6 +89,8 @@ spec:
         - name: redis
           image: {{ .Values.redis.image }}
           imagePullPolicy: {{ .Values.image.pullPolicy }}
+          securityContext:
+            {{- include "webbites.datastoreSecurity" . | nindent 12 }}
           # Developer API keys and queued jobs live here, hence the append-only file.
           args: ["redis-server", "--appendonly", "yes", "--appendfsync", "everysec", "--save", "60", "1000"]
           ports:
@@ -144,6 +148,8 @@ spec:
         - name: meilisearch
           image: {{ .Values.meilisearch.image }}
           imagePullPolicy: {{ .Values.image.pullPolicy }}
+          securityContext:
+            {{- include "webbites.datastoreSecurity" . | nindent 12 }}
           env:
             - { name: MEILI_ENV, value: production }
             - { name: MEILI_NO_ANALYTICS, value: "true" }
