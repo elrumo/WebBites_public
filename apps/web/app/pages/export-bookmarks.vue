@@ -11,12 +11,13 @@
         </p>
 
         <!-- Browser Tabs using NuxtUI UTabs component -->
-        <UTabs :items="tabItems" class="w-full mb-8">
-            <template #icon="{ item, selected }">
-                <img :src="item.icon" class="w-6 h-6 mr-1" />
+        <!-- Phones have no room for seven names: icons only there, names kept for screen readers -->
+        <UTabs :items="tabItems" :ui="{ label: 'max-md:sr-only' }" class="w-full mb-8">
+            <template #leading="{ item }">
+                <img :src="item.icon" alt="" class="w-6 h-6" />
             </template>
 
-            <template #item="{ item }">
+            <template #content="{ item }">
                 <div v-html="item.content" />
             </template>
         </UTabs>
@@ -117,9 +118,9 @@ const browsers = [
     name: "Raindrop.io",
     icon: "/guide_resources/raindrop.png",
     steps: [
-      { key: "raindrop_1", image: "/wizard/export/raindrop-login.jpg" },
-      { key: "raindrop_2", image: "/wizard/export/raindrop-settings.jpg" },
-      { key: "raindrop_3", image: "/wizard/export/raindrop-export.jpg" },
+      { key: "raindrop_1" },
+      { key: "raindrop_2" },
+      { key: "raindrop_3" },
       { key: "raindrop_4", hasNote: true }
     ]
   }
