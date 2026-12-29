@@ -68,6 +68,8 @@ jobs:
           node-version: 22
       - run: npm ci --no-audit --no-fund
       - run: npx playwright install --with-deps chromium
+      # certutil, for the test certificate of the https checks (they are skipped without it).
+      - run: sudo apt-get install -y libnss3-tools
       - run: npm test
 
   web:
