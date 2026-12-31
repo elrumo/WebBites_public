@@ -85,6 +85,7 @@
     "test:boardAccess": "tsx server/utils/boardAccessRules.test.ts",
     "test:deviceAuthRules": "tsx server/utils/deviceAuthRules.test.ts",
     "test:userStorageKeys": "tsx server/utils/userStorageKeys.test.ts",
+    "test:accountFiles": "tsx server/utils/accountFiles.test.ts",
     "test:apiMetrics": "tsx server/utils/apiMetrics.test.ts",
     "test:appleTokens": "tsx server/utils/appleTokens.test.ts",
     "test:appleAuth": "tsx server/utils/appleAuth.test.ts",

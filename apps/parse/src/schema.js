@@ -80,6 +80,23 @@ module.exports = {
       },
     },
     {
+      // Files of deleted accounts that the file store refused to delete at the
+      // time (apps/api `server/utils/accountFiles.ts`). The task that retries
+      // them removes the row. The account is gone, so there is only its id; no
+      // client permission at all.
+      className: 'PendingFileDeletion',
+      fields: {
+        userId: { type: 'String' },
+        keys: { type: 'Array' },
+        sweep: { type: 'Boolean' },
+        attempts: { type: 'Number' },
+        lastError: { type: 'String' },
+      },
+      classLevelPermissions: {
+        find: {}, get: {}, count: {}, create: {}, update: {}, delete: {}, addField: {},
+      },
+    },
+    {
       // The ticks on the admin page's release checklists (the TestFlight
       // tab), one row per item. Read and written only by the web app's
       // admin routes (`server/api/admin/launchChecklist.*`) with the master
