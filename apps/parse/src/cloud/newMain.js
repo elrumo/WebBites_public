@@ -477,7 +477,7 @@ Parse.Cloud.beforeDelete(Parse.User, async (request) => {
 
     if (!response.ok) {
         const detail = await response.text().catch(() => '');
-        const message = `Could not delete this account's data (${response.status}). Nothing was deleted; please try again.`;
+        const message = `Could not finish deleting this account (${response.status}). Please try again.`;
         console.error('[beforeDelete _User]', message, detail);
         Sentry.captureException(new Error(`${message} ${detail}`));
         throw new Parse.Error(Parse.Error.SCRIPT_FAILED, message);

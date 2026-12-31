@@ -4,7 +4,11 @@
  * App Review §5.1.1(v) is about the data, not the row. Parse's
  * `beforeDelete(_User)` hook calls this and waits for it, so the `_User` row is
  * only destroyed once the cascade has actually succeeded — a failure leaves the
- * account intact and visibly failed rather than half-deleted.
+ * account in place and visibly failed, to be tried again.
+ *
+ * Files are the exception: a store that is down or refuses its key does not stop
+ * the deletion. What it still has to delete is written down and retried
+ * (`utils/accountFiles.ts`).
  *
  * It lives here rather than in Cloud Code because most of a user is not in
  * Parse: the API keys are in Redis, the search documents in Meilisearch, the
@@ -23,15 +27,15 @@
 
 import { HTTPError, defineHandler, readBody } from 'nitro/h3';
 import Parse from 'parse/node.js';
-import * as Minio from 'minio';
 import { revokeAllApiKeys, validateInternalApiKey } from '#root/server/utils/api-keys';
 import { removeUserFromMeilisearch } from '#root/server/utils/meilisearchTrash';
 import { runBillingHook } from '#root/server/utils/billing';
 import { captureException } from '#root/server/utils/sentry.js';
 import { revokeAppleTokens } from '#root/server/utils/appleTokens';
 import { getPlanId, getPlanSource, resolveUserPlan } from '#root/server/utils/plans';
-import { isOwnParseFileName, isStrayUserKey, parseFileNamesIn, storageKeysInRow, userStoragePrefixes } from '#root/server/utils/userStorageKeys';
-import { filesDriver, s3Settings } from '#root/server/utils/storage/config';
+import { isOwnParseFileName, isStrayUserKey, parseFileNamesIn, storageKeysInRow } from '#root/server/utils/userStorageKeys';
+import { filesDriver } from '#root/server/utils/storage/config';
+import { removeKeysOrDefer, sweepUserFilesOrDefer, userStorage, type UserStorage } from '#root/server/utils/accountFiles';
 import { eraseHelpbitesUser } from '#root/server/utils/helpbites';
 import { revokeAllOAuthGrants } from '#root/server/utils/oauthStore';
 import { defineRouteMeta } from 'nitro'
@@ -163,12 +167,12 @@ export default defineHandler(async (event) => {
         if (account) await recordDeletion(account);
 
         console.log(`[deleteUserData] ${userId}:`, deleted);
-        return { success: true, userId, deleted };
+        return { success: true, userId, deleted, filesPending: Boolean(storage?.failure) };
     } catch (error: any) {
         console.error(`[deleteUserData] Failed for ${userId}:`, error);
         captureException(error);
-        // The hook is waiting on this. Failing loudly keeps the account whole;
-        // returning success would delete the user and strand their data.
+        // The hook is waiting on this. Failing loudly keeps the account, so the user can
+        // try again; returning success would delete it and strand what is left of their data.
         throw new HTTPError({
             statusCode: 500,
             statusMessage: `Account data could not be deleted: ${error?.message || String(error)}`,
@@ -295,42 +299,6 @@ async function destroyUnclaimedEmailSubscriptions(email: string | undefined, use
     return unclaimed.length;
 }
 
-interface UserStorage {
-    client: Minio.Client;
-    bucket: string;
-}
-
-/** The bucket every upload lands in, or null where files are not kept in S3. */
-function userStorage(): UserStorage | null {
-    const settings = s3Settings();
-    if (!settings) return null;
-
-    const client = new Minio.Client({
-        endPoint: settings.endPoint,
-        port: settings.port,
-        useSSL: settings.useSSL,
-        accessKey: settings.accessKey,
-        secretKey: settings.secretKey,
-        region: settings.region,
-    });
-    return { client, bucket: settings.bucket };
-}
-
-/**
- * Remove objects by key, failing if the store refused any of them.
- *
- * `removeObjects` sends the batch in quiet mode and *resolves* with whatever
- * the store would not delete, so without the check a denied key reads as done
- * and the account goes with its file still there.
- */
-async function removeKeys(storage: UserStorage, keys: string[]): Promise<void> {
-    if (keys.length === 0) return;
-    const refused = await storage.client.removeObjects(storage.bucket, keys);
-    if (refused.length > 0) {
-        throw new Error(`Storage refused to delete ${refused.length} of ${keys.length} files, e.g. ${JSON.stringify(refused[0])}`);
-    }
-}
-
 /**
  * Delete the files some rows point at outside the user's prefixes.
  *
@@ -346,8 +314,7 @@ async function destroyStrayFiles(rows: Parse.Object[], userId: string, storage: 
     for (const row of rows) storageKeysInRow(row.toJSON(), storage.bucket, keys);
     const strays = [...keys].filter((key) => isStrayUserKey(key, userId));
 
-    await removeKeys(storage, strays);
-    return strays.length;
+    return removeKeysOrDefer(storage, userId, strays);
 }
 
 /**
@@ -397,25 +364,5 @@ async function destroyUserFiles(userId: string, storage: UserStorage | null): Pr
         if (filesDriver() === 's3') console.warn('[deleteUserData] S3 is not fully configured — skipping the file sweep');
         return 0;
     }
-    const { client, bucket } = storage;
-
-    // Two writers, two shapes. Parse Server's S3 adapter keys uploads
-    // `parse/user/<id>/…` (`generateKey` in parse-compose's config), while the
-    // backend's own `uploadToS3` writes `/userFiles/<id>/…` — with the leading
-    // slash it passes, hence both spellings.
-    const names: string[] = [];
-
-    for (const prefix of userStoragePrefixes(userId)) {
-        const found: string[] = await new Promise((resolve, reject) => {
-            const keys: string[] = [];
-            const stream = client.listObjectsV2(bucket, prefix, true);
-            stream.on('data', (item) => { if (item.name) keys.push(item.name); });
-            stream.on('end', () => resolve(keys));
-            stream.on('error', reject);
-        });
-        names.push(...found);
-    }
-
-    await removeKeys(storage, names);
-    return names.length;
+    return sweepUserFilesOrDefer(storage, userId);
 }

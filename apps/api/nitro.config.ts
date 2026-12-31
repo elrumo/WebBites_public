@@ -58,7 +58,9 @@ export default defineConfig({
     '*/15 * * * *': ['digest:dispatch', 'boards:wishlistTodos'],
     // Bookmark reminders that are due
     '*/5 * * * *': ['bookmarks:reminders'],
-    '5 * * * *': ['digest:statsDispatch']
+    '5 * * * *': ['digest:statsDispatch'],
+    // Files of deleted accounts that the file store refused to delete at the time
+    '40 * * * *': ['files:deletePending']
   },
   
   openAPI: {
